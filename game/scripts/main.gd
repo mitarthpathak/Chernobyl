@@ -70,6 +70,22 @@ func _enter_tree() -> void:
 
 
 func _exit_tree() -> void:
+	# the static caches hold textures and materials past the scene: let them go,
+	# or the engine finds them still in use at exit
+	PhotoTextures._cache.clear()
+	UserPhotos._small.clear()
+	UserPhotos._cuts.clear()
+	RoadEdges._tex.clear()
+	MillBay._photo_cache.clear()
+	MillKit._materials.clear()
+	TownDetail._ground.clear()
+	TownDetail._kits.clear()
+	HouseFronts._mats.clear()
+	SmallProps._mats.clear()
+	WindowAtlas._mats.clear()
+	MillHallDetail._kits.clear()
+	MillBay._paint = null
+	PhotoTextures._weed_mesh = null
 	if _catcher == null:
 		return
 	var errs := _catcher.taken()
