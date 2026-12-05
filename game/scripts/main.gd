@@ -70,6 +70,11 @@ func _enter_tree() -> void:
 
 
 func _exit_tree() -> void:
+	# a sound still playing at quit leaves its playback behind: stop them all
+	for n in find_children("*", "", true, false):
+		if n is AudioStreamPlayer or n is AudioStreamPlayer3D:
+			n.stop()
+			n.stream = null
 	# the static caches hold textures and materials past the scene: let them go,
 	# or the engine finds them still in use at exit
 	PhotoTextures._cache.clear()
