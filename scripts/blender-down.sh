@@ -25,15 +25,14 @@ stop() {
   kill -9 "$pid" 2>/dev/null || true
 }
 
-pidfile="$BLENDER_STATE_DIR/blender.pid"
-if [ -f "$pidfile" ]; then
-  stop "$(cat "$pidfile")" "Blender"
-  rm -f "$pidfile"
-fi
-# Anything else running this Blender build (e.g. one started by hand).
+# Every process running this Blender build: the one blender-up.sh started and
+# any started by hand. Only these are stopped. The pid file is not trusted on
+# its own: after the machine is restored from idle its processes are gone but
+# the file is not, and its pid may since belong to something else entirely.
 for pid in $(blender_pids); do
   stop "$pid" "Blender"
 done
+rm -f "$BLENDER_STATE_DIR/blender.pid"
 
 if [ "${1:-}" = "--all" ]; then
   for pid in $(pgrep -f "^Xvfb ${BLENDER_DISPLAY} " || true); do
