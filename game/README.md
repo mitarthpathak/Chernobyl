@@ -434,6 +434,18 @@ godot --path game -- --world=town --preset-shots --views=front_door,junction,sid
 godot --headless --path game --export-release "Halden Ridge Town" build_town/HaldenRidge.exe
 ```
 
+To run them all one after another, with a PASS/FAIL table at the end and
+each test's output kept in `.scratch/selftests/`:
+
+```bash
+scripts/game-selftests.sh               # the quick set (about 25 minutes): house, town, mill, wing, door, switch, prop, physics, feel, gfx, look, stability
+scripts/game-selftests.sh mill feel     # only these (--list shows the names)
+scripts/game-selftests.sh --all         # also camera and jump, 30+ minutes each
+```
+
+It exits non-zero if any test fails, and runs one Godot at a time (they take
+several gigabytes each).
+
 Every self-test (any `--...-selftest`) also counts the engine and script
 errors raised from the first frame to quit (`ErrorCatcher` in
 `scripts/error_catcher.gd`; warnings are not counted) and ends with
