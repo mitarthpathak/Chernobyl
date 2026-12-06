@@ -9,6 +9,23 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 log() { printf '[install-blender] %s\n' "$*" >&2; }
 
+# --- 0. Tools ---------------------------------------------------------------
+# Checked before anything is fetched: the Blender download and its extracted
+# tree are over a gigabyte, too much to spend on finding out that Xvfb is not
+# installed.
+required=(Xvfb uv)
+if [ ! -x "$BLENDER_BIN" ]; then
+  required+=(curl tar xz sha256sum)
+fi
+missing_tools=()
+for tool in "${required[@]}"; do
+  command -v "$tool" >/dev/null 2>&1 || missing_tools+=("$tool")
+done
+if [ ${#missing_tools[@]} -gt 0 ]; then
+  log "ERROR: required but not installed: ${missing_tools[*]}"
+  exit 1
+fi
+
 # --- 1. Blender -------------------------------------------------------------
 if [ -x "$BLENDER_BIN" ]; then
   log "Blender already installed at $BLENDER_HOME"
@@ -41,12 +58,6 @@ if [ -n "$missing" ]; then
   log "ERROR: system libraries missing for Blender: $missing"
   exit 1
 fi
-for tool in Xvfb uv; do
-  if ! command -v "$tool" >/dev/null 2>&1; then
-    log "ERROR: '$tool' is required but not installed"
-    exit 1
-  fi
-done
 
 # --- 2. MCP server and addon ------------------------------------------------
 series="$("$BLENDER_BIN" --version | awk '/^Blender/ {split($2, v, "."); print v[1] "." v[2]; exit}')"
