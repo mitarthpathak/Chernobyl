@@ -16,9 +16,30 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 log() { printf '[blender-up] %s\n' "$*" >&2; }
 listening() { (exec 3<>"/dev/tcp/127.0.0.1/${BLENDER_PORT}") 2>/dev/null; }
 
-if listening; then
+# The .blend to open, if one was given. Blender itself only logs a file it
+# cannot read and starts empty, so check it here where the caller sees it.
+blend=""
+if [ $# -gt 0 ] && [ "${1#-}" = "$1" ]; then
+  blend="$1"
+  if [ ! -f "$blend" ]; then
+    log "ERROR: no such .blend file: $blend"
+    exit 2
+  fi
+fi
+
+# Already up: say so, and say that a .blend given now is not opened, since
+# the running Blender keeps the scene it has.
+already_up() {
   log "already listening on ${BLENDER_HOST}:${BLENDER_PORT}"
+  if [ -n "$blend" ]; then
+    log "note: $blend was not opened; Blender was already running. Open it from a tool call:"
+    log "  bpy.ops.wm.open_mainfile(filepath=\"$(readlink -f "$blend")\")"
+  fi
   exit 0
+}
+
+if listening; then
+  already_up
 fi
 
 mkdir -p "$BLENDER_STATE_DIR"
@@ -26,8 +47,7 @@ exec 9>"$BLENDER_STATE_DIR/up.lock"
 flock 9
 # Someone else may have brought it up while we waited for the lock.
 if listening; then
-  log "already listening on ${BLENDER_HOST}:${BLENDER_PORT}"
-  exit 0
+  already_up
 fi
 
 # A Blender that is running but not listening can no longer be reached: the
