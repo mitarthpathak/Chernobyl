@@ -416,8 +416,9 @@ func _setup_environment() -> void:
 ## High: volumetric fog, SDFGI, screen-space reflections and occlusion.
 ## Low: none of those, cheaper shadows and a reduced render scale, aimed at
 ## integrated graphics such as Intel UHD 620.
-func set_quality(level: String) -> void:
-	quality = level
+func set_quality(wanted: String) -> void:
+	quality = _quality_name(wanted)
+	var level := quality
 	var env := world_env.environment
 	var high := level == "high"
 	env.volumetric_fog_enabled = high
@@ -472,11 +473,24 @@ func set_quality(level: String) -> void:
 		(get_node("LightingPresets") as LightingPresets).apply()
 
 
+## "high" or "low". The scripts test for one or the other ("high" in some
+## places, "low" in others), so anything else would leave the game half on
+## each: `--quality=Low` or a hand-edited settings file used to do that.
+## Case and spaces are forgiven; anything else falls back to the build's
+## default, with a warning.
+static func _quality_name(level: Variant) -> String:
+	var wanted := str(level).strip_edges().to_lower()
+	if wanted in ["high", "low"]:
+		return wanted
+	push_warning("quality '%s' is not high or low; using %s" % [level, BuildFlavor.default_quality()])
+	return BuildFlavor.default_quality()
+
+
 func _load_quality() -> void:
 	var config := ConfigFile.new()
 	var level := BuildFlavor.default_quality()
 	if config.load(BuildFlavor.settings_file()) == OK:
-		level = config.get_value("graphics", "quality", level)
+		level = str(config.get_value("graphics", "quality", level))
 		edges = config.get_value("graphics", "edges", edges)
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--quality="):
