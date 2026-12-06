@@ -55,6 +55,11 @@ const TURN_RATE := 10.0          # how fast the body turns to face where it is g
 ## First person, not aiming: the rifle up in the ready pose but this far
 ## (radians) below the line of sight, so it sits low in the view.
 const FP_READY_DROP := 0.21
+## G slings the rifle on the back and lets the arms hang (scripts/arms_relax.gd),
+## G again brings it back to the hands. Seconds for the whole change; the rifle
+## moves between hand and back half way through, while the arms are moving.
+const HOLSTER_TIME := 0.45
+const ArmsRelax := preload("res://scripts/arms_relax.gd")
 
 ## The reflex sight's reticle dot and its two lenses, in rifle space
 ## (rifle.py: rear lens gun u -0.036..-0.0345, front u 0.005..0.0065, z 0.054..0.0855,
@@ -80,6 +85,12 @@ var look_pitch := 0.0            # the camera's pitch (radians, + up): the spine
 var aiming := false
 var aim_yaw := 0.0               # where the camera looks, relative to the player: the body turns to it to aim
 var _fire_hold := 0.0            # after a shot from the hip the body faces the target for a moment
+var equipped := true             # the rifle in the hands; false: slung on the back (set_equipped)
+var arms: ArmsRelax              # the arms hanging down while the rifle is slung; null without a rifle
+var _holster := 0.0              # 0 the rifle in the hands, 1 on the back
+var _sling: BoneAttachment3D     # on the upper spine: where the rifle rides when slung
+var _sling_transform := Transform3D.IDENTITY
+var _hand_transform := Transform3D.IDENTITY
 
 var _player: AnimationPlayer
 var _tree: AnimationTree
@@ -112,7 +123,12 @@ func update(velocity: Vector3, on_floor: bool, delta: float) -> void:
 	var flat := Vector2(velocity.x, velocity.z).length()
 	_speed = lerpf(_speed, flat if on_floor else _speed, clampf(delta * 10.0, 0.0, 1.0))
 	# In first person the rifle is always up (aiming, or at the ready below the sight line).
-	_aim_amount = move_toward(_aim_amount, 1.0 if aiming or first_person else 0.0, delta * 6.0)
+	_holster = move_toward(_holster, 0.0 if equipped else 1.0, delta / HOLSTER_TIME)
+	var armed := equipped and _holster < 0.5
+	_place_rifle()
+	# Slung, nothing is aimed: the arms hang and the body just walks.
+	var raised := (aiming or first_person) and armed
+	_aim_amount = move_toward(_aim_amount, 1.0 if raised else 0.0, delta * 6.0)
 	_ready_drop = move_toward(_ready_drop, FP_READY_DROP if first_person and not aiming else 0.0, delta * 1.5)
 	_tree.set("parameters/locomotion/blend_position", _speed)
 	_tree.set("parameters/aim_blend/blend_amount", _aim_amount)
@@ -128,18 +144,22 @@ func update(velocity: Vector3, on_floor: bool, delta: float) -> void:
 		_tree.set("parameters/legs/blend_amount", _aim_amount)
 		_tree.set("parameters/aim_legs_rate/scale", _aim_rate(local, flat))
 	if aim_pose:
-		aim_pose.weight = move_toward(aim_pose.weight, 1.0 if aiming or first_person else _aim_amount, delta * 6.0)
+		# Without the rifle up, first person still tips the chest a little with the view.
+		var bend := 1.0 if raised else (0.3 if first_person else _aim_amount)
+		aim_pose.weight = move_toward(aim_pose.weight, bend, delta * 6.0)
 		aim_pose.pitch = look_pitch - _ready_drop
 		aim_pose.hide_head = first_person
 	if grip:
 		# Both hands on the rifle aiming, standing and walking; at a run the clip
 		# carries it in the right hand alone, so the left lets go on the way there.
 		var running := clampf((_speed - WALK_SPEED) / ((RUN_SPEED - WALK_SPEED) * 0.5), 0.0, 1.0)
-		grip.weight = maxf(_aim_amount, 1.0 - running)
+		grip.weight = maxf(_aim_amount, 1.0 - running) * (1.0 - smoothstep(0.0, 0.5, _holster))
+	if arms:
+		arms.weight = smoothstep(0.0, 1.0, _holster)
 	# Not aiming, the body turns to face the way it is moving; aiming, it faces
 	# where the camera looks and the legs walk on under it.
 	_fire_hold = maxf(_fire_hold - delta, 0.0)
-	var facing_target := aiming or _fire_hold > 0.0 or first_person
+	var facing_target := (aiming and armed) or _fire_hold > 0.0 or first_person
 	var want := aim_yaw
 	if not facing_target and flat > 0.3:
 		var body := (get_parent() as Node3D).global_transform.basis if get_parent() is Node3D else Basis.IDENTITY
@@ -183,7 +203,41 @@ func eye_position() -> Vector3:
 
 ## The reticle dot in world space: in first person the eye goes behind it to aim.
 func reticle_position() -> Vector3:
-	return rifle.global_transform * RETICLE if rifle else eye_position()
+	return rifle.global_transform * RETICLE if rifle and is_armed() else eye_position()
+
+
+## The rifle is in the hands and can aim and fire (not slung, nor on its way).
+func is_armed() -> bool:
+	return rifle != null and equipped and _holster < 0.01
+
+
+## G: the rifle from the hands to the back, or back again.
+func set_equipped(on: bool) -> void:
+	if rifle == null:
+		return
+	equipped = on
+	if not on:
+		_fire_hold = 0.0
+
+
+## Hand or back, by how far the change has gone.
+func _place_rifle() -> void:
+	if rifle == null or _sling == null:
+		return
+	var slung := _holster >= 0.5
+	var holder: Node = _sling if slung else _hand_attachment()
+	if rifle.get_parent() == holder:
+		return
+	rifle.get_parent().remove_child(rifle)
+	holder.add_child(rifle)
+	rifle.transform = _sling_transform if slung else _hand_transform
+	rifle.reset_physics_interpolation()
+	if aim_pose:
+		aim_pose.rifle = null if slung else rifle     # it reads the rifle from the right hand
+
+
+func _hand_attachment() -> Node:
+	return skeleton.get_node("RightHandAttachment")
 
 
 ## Seconds-to-full of the aim blend, 0..1: how far into aiming the pose is.
@@ -192,6 +246,8 @@ func aim_amount() -> float:
 
 
 func fire() -> void:
+	if rifle and not is_armed():
+		return
 	_fire_hold = 0.6
 	_tree.set("parameters/fire/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 
@@ -530,3 +586,36 @@ func _attach_rifle() -> void:
 	if not grip.setup(skeleton, rifle):
 		grip.queue_free()
 		grip = null
+	_hand_transform = rifle.transform
+	_make_sling()
+	arms = ArmsRelax.new()
+	arms.name = "ArmsRelax"
+	skeleton.add_child(arms)                     # last: over the grip and the clip's carry
+	if not arms.setup(skeleton, self):
+		arms.queue_free()
+		arms = null
+
+
+## Where the rifle rides when slung: across the back, the muzzle up behind the
+## right shoulder and the stock down by the left hip, its sight facing out.
+## Worked out in the rig's own frame (metres; the player faces -Z) from the
+## upper spine's rest pose, then put in that bone's space.
+func _make_sling() -> void:
+	var spine := _bone_ending("Spine2")
+	if spine == -1:
+		spine = _bone_ending("Spine1")
+	if spine == -1:
+		return
+	_sling = BoneAttachment3D.new()
+	_sling.name = "SlingAttachment"
+	skeleton.add_child(_sling)
+	_sling.bone_name = skeleton.get_bone_name(spine)
+	var rel := model.transform * _relative(skeleton, model)
+	var rest := skeleton.get_bone_global_rest(spine)
+	var at: Vector3 = rel * rest.origin
+	var muzzle := (Vector3.UP * 0.82 + Vector3.RIGHT * 0.57).normalized()
+	var out := Vector3.BACK - muzzle * Vector3.BACK.dot(muzzle)
+	var y := out.normalized()
+	var held := Basis(y.cross(muzzle), y, muzzle)
+	var grip_at := at + Vector3.BACK * 0.19 + Vector3.LEFT * 0.07 + Vector3.DOWN * 0.16
+	_sling_transform = (rel * rest).affine_inverse() * Transform3D(held, grip_at)

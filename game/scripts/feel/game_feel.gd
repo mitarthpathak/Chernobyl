@@ -162,7 +162,8 @@ func _setup_input() -> void:
 			InputMap.action_add_event(action, m)
 			InputMap.action_set_deadzone(action, 0.2)
 	var buttons := {"jump": JOY_BUTTON_A, "run": JOY_BUTTON_LEFT_STICK, "interact": JOY_BUTTON_X,
-		"flashlight": JOY_BUTTON_Y, "toggle_view": JOY_BUTTON_BACK, "pause": JOY_BUTTON_START, "objective": JOY_BUTTON_DPAD_UP}
+		"flashlight": JOY_BUTTON_Y, "toggle_view": JOY_BUTTON_BACK, "pause": JOY_BUTTON_START, "objective": JOY_BUTTON_DPAD_UP,
+		"toggle_weapon": JOY_BUTTON_DPAD_DOWN}
 	for action in buttons:
 		if InputMap.has_action(action):
 			var b := InputEventJoypadButton.new()
@@ -195,7 +196,7 @@ func _input(event: InputEvent) -> void:
 	if menu.is_open():
 		# behind the title screen or a menu, the game's own keys do nothing: F6
 		# used to start the free camera under the title and wake the player up
-		for action in ["cycle_preset", "settings_panel", "free_camera", "toggle_view", "flashlight", "interact", "jump"]:
+		for action in ["cycle_preset", "settings_panel", "free_camera", "toggle_view", "toggle_weapon", "flashlight", "interact", "jump"]:
 			if InputMap.has_action(action) and event.is_action(action):
 				get_viewport().set_input_as_handled()
 				return
@@ -214,10 +215,12 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT \
-			and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and player_has_control() and player.get("rig"):
+			and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and player_has_control() and player.call("weapon_ready"):
 		weapon.fired()                       # player.gd plays the shot clip itself
 	if event.is_action_pressed("flashlight") and player_has_control():
 		play_flat("click", -12.0)
+	if event.is_action_pressed("toggle_weapon") and not event.is_echo() and player_has_control() and player.get("rig"):
+		play_flat("click", -16.0, 0.6)       # the sling's buckle and the rifle against the back
 	if event.is_action_pressed("objective"):
 		hud.show_objective()
 	if event.is_action_pressed("help"):
@@ -237,7 +240,7 @@ func _gamepad(delta: float) -> void:
 	var lt := Input.get_joy_axis(0, JOY_AXIS_TRIGGER_LEFT)
 	player.force_aim = lt > 0.4
 	var rt := Input.get_joy_axis(0, JOY_AXIS_TRIGGER_RIGHT) > 0.5
-	if rt and not _joy_fire_down and player.get("rig"):
+	if rt and not _joy_fire_down and player.call("weapon_ready"):
 		player.rig.fire()
 		weapon.fired()
 	_joy_fire_down = rt
@@ -610,6 +613,32 @@ func _self_test() -> void:
 		var cam: Camera3D = player.get("camera")
 		print("TEST feel: a shot shakes the camera (%.2f) and flashes (%d), hit %s (from %s along %s): %s" % [
 			trauma, weapon.flash_count(), weapon.last_hit, cam.global_position, -cam.global_transform.basis.z, "PASS" if good else "FAIL"])
+	# G: the rifle slung on the back, the arms down, no aiming or firing; G again: back up
+	var rig = player.get("rig")
+	if rig and rig.rifle:
+		var g := InputEventAction.new()
+		g.action = "toggle_weapon"
+		g.pressed = true
+		Input.parse_input_event(g)
+		player.force_aim = true
+		for i in 40:
+			await get_tree().physics_frame
+		var on_back: bool = rig.rifle.get_parent().name == "SlingAttachment"
+		var arms_down: bool = rig.arms != null and rig.arms.weight > 0.95
+		var no_aim: bool = rig.aim_amount() < 0.05 and not player.call("weapon_ready")
+		var to_back: float = rig.rifle.global_position.distance_to(player.global_position + Vector3.UP * 1.3)
+		player.force_aim = false
+		var up := InputEventAction.new()
+		up.action = "toggle_weapon"
+		up.pressed = true
+		Input.parse_input_event(up)
+		for i in 40:
+			await get_tree().physics_frame
+		var in_hand: bool = rig.rifle.get_parent().name == "RightHandAttachment" and player.call("weapon_ready")
+		good = on_back and arms_down and no_aim and to_back < 0.45 and in_hand
+		ok = ok and good
+		print("TEST feel: G slings the rifle (on the back %s, %.2f m from the upper back, arms down %s, no aim %s) and G takes it up again (%s): %s" % [
+			on_back, to_back, arms_down, no_aim, in_hand, "PASS" if good else "FAIL"])
 	# Dev Mode: time and weather change at once, even paused; teleport works
 	var presets := main.get_node_or_null("LightingPresets")
 	menu.open_dev()

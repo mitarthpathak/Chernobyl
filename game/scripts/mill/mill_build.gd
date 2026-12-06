@@ -268,8 +268,9 @@ static func _room_a(mi: MillInterior, parent: Node3D) -> void:
 		k.box("iron", Vector3(x - 0.06, A_TOP - 0.35, z0), Vector3(x + 0.06, A_TOP, z1), MillProps.RUST)
 		k.box("iron", Vector3(x - 0.1, A_TOP - 0.38, z0), Vector3(x + 0.1, A_TOP - 0.33, z1), MillProps.RUST)
 		x += 3.2
-	# the conveyor from the dock door into the bay, its rollers seized
-	var cz := Vector2(138.9, 142.0)
+	# the conveyor from the dock door into the bay, its rollers seized. It stops
+	# 2 m short of the facade: the way left from the door to the fire door is clear.
+	var cz := Vector2(140.4, 142.1)
 	for cx: float in [5.8, 7.6]:
 		k.box("painted", Vector3(cx - 0.05, F + 0.55, cz.x), Vector3(cx + 0.05, F + 0.72, cz.y), MillProps.GREEN)
 		for z: float in [cz.x + 0.2, cz.y - 0.2]:
@@ -340,8 +341,6 @@ static func _room_a(mi: MillInterior, parent: Node3D) -> void:
 	var light := omni(parent, Vector3(3.0, A_TOP - 0.7, 140.05), Color(0.72, 0.95, 0.86), 1.5, 10.0, false)
 	mi.flickers.append({"light": light, "mat": tube_mat, "base": 1.5, "emit": 3.0, "seed": 3.0, "kind": "tube"})
 	mi.sound_at("buzz", Vector3(3.0, A_TOP - 0.6, 140.05), -14.0, true, parent)
-	# writing on the wall by the fire door
-	decal(parent, "scrawl_go_home.png", Vector3(FIRE_DOOR.end.x + 1.8, F + 1.9, z1 - 0.05), Vector3(0, 0, 1), 2.6, 1.0, 0.3)
 	decal(parent, "res://assets/town/textures/oil_stain.png", Vector3(3.0, F, 140.6), Vector3.DOWN, 2.4, 2.4, 0.4, Color(1, 1, 1, 0.9))
 	decal(parent, "res://assets/town/textures/water_streaks.png", Vector3(-4.0, F + 1.0, z1 - 0.05), Vector3(0, 0, 1), 3.0, 2.0, 0.3)
 	# the fire door into the spinning hall

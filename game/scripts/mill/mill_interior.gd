@@ -37,6 +37,9 @@ const VIEWS := {
 	"dock": [Vector3(6.0, -1.6, 129.5), Vector3(3.0, -1.2, 137.5)],
 	"doorway": [Vector3(3.0, -0.8, 134.6), Vector3(3.0, -1.0, 142.0)],
 	"receiving": [Vector3(-3.0, -0.6, 138.9), Vector3(12.0, -1.6, 142.4)],
+	# just inside the dock door: the way left (east) to the fire door and the wing
+	"entry_left": [Vector3(3.0, -0.75, 139.0), Vector3(14.0, -1.3, 140.8)],
+	"entry_right": [Vector3(3.0, -0.75, 139.0), Vector3(-8.0, -1.3, 140.8)],
 	"spinning_hall": [Vector3(9.0, -0.9, 144.0), Vector3(-3.0, 4.0, 154.0)],
 	"spinning_up": [Vector3(6.0, -0.8, 155.5), Vector3(-8.0, 9.0, 146.0)],
 	"weaving": [Vector3(4.5, -0.75, 158.5), Vector3(4.5, -0.6, 182.0)],
@@ -1132,6 +1135,14 @@ func _self_test() -> void:
 	ok = ok and good and held
 	print("TEST mill: at the desk the prompt offers the foreman's log %s, reading holds the player %s: %s" % [
 		good, held, "PASS" if good and held else "FAIL"])
+	# in at the dock door, the way left (east) along the facade to the fire door is open
+	await _place(Vector3(3.0, MillBuild.F + 0.05, 139.3))
+	await _walk(-PI / 2.0, 5.0, func() -> bool: return player.global_position.x > 8.6)
+	p = player.global_position
+	good = p.x > 8.6 and absf(p.z - 139.3) < 0.4
+	ok = ok and good
+	print("TEST mill: from the dock door straight left to x=%.2f z=%.2f (want x > 8.6, nothing in the way): %s" % [
+		p.x, p.z, "PASS" if good else "FAIL"])
 	# back out to the street side
 	await _place(Vector3(3.0, MillBuild.F + 0.05, 140.5))
 	await _walk(0.0, 8.0, func() -> bool: return player.global_position.z < 133.0)
