@@ -67,6 +67,9 @@ static func build(mi: MillInterior) -> void:
 
 # --- Helpers ----------------------------------------------------------------------
 
+const SLIVER := 0.005                # metres: thinner wall pieces are left out (see wall())
+
+
 ## A wall along x (thickness z0..z1) or along z (thickness x0..x1), from y0 to
 ## y1, with rectangular openings (Rect2: along-position, y, width, height).
 static func wall(k: MillKit, along_x: bool, a0: float, a1: float, t0: float, t1: float, y0: float, y1: float,
@@ -75,15 +78,20 @@ static func wall(k: MillKit, along_x: bool, a0: float, a1: float, t0: float, t1:
 	sorted.sort_custom(func(p: Rect2, q: Rect2) -> bool: return p.position.x < q.position.x)
 	var cur := a0
 	var pieces: Array = []      # [a0, a1, y0, y1]
+	# A Rect2 holds 32-bit floats, the wall's bounds 64-bit ones: a door cut from
+	# the floor, Rect2(x, F, ...), starts 0.00000008 m above F. Compared exactly,
+	# that left a sill of no height under every such door, whose top fought the
+	# floor and showed as a strip of wall paint across the doorway. Pieces
+	# thinner than SLIVER are not built.
 	for h: Rect2 in sorted:
-		if h.position.x > cur:
+		if h.position.x > cur + SLIVER:
 			pieces.append([cur, h.position.x, y0, y1])
-		if h.position.y > y0:
+		if h.position.y > y0 + SLIVER:
 			pieces.append([h.position.x, h.end.x, y0, h.position.y])
-		if h.end.y < y1:
+		if h.end.y < y1 - SLIVER:
 			pieces.append([h.position.x, h.end.x, h.end.y, y1])
 		cur = h.end.x
-	if cur < a1:
+	if cur < a1 - SLIVER:
 		pieces.append([cur, a1, y0, y1])
 	for p in pieces:
 		if along_x:
