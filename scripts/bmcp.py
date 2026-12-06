@@ -79,21 +79,33 @@ async def _run(args: argparse.Namespace) -> int:
                         print(json.dumps(tool.inputSchema, indent=2))
                 return 0
 
-            if args.command == "code":
-                if args.file == "-":
-                    source = sys.stdin.read()
-                else:
-                    # Run the file by path so __file__ is set and tracebacks name it.
-                    path = Path(args.file).resolve(strict=True)
-                    source = f"import runpy\nrunpy.run_path({str(path)!r}, run_name='__main__')\n"
-                name, arguments = "execute_blender_code", {"code": source}
-            elif args.command == "look":
-                name, arguments = "look", json.loads(args.arguments or "{}")
-            else:
-                name, arguments = args.tool, json.loads(args.arguments or "{}")
-
-            result = await session.call_tool(name, arguments)
+            result = await session.call_tool(args.name, args.call_arguments)
             return _print_result(result, Path(args.out))
+
+
+class UsageError(Exception):
+    """A mistake in the command line, reported before Blender is started."""
+
+
+def _request(args: argparse.Namespace) -> tuple[str, dict]:
+    """The tool to call and its arguments, checked before anything starts."""
+    if args.command == "code":
+        if args.file == "-":
+            source = sys.stdin.read()
+        else:
+            path = Path(args.file).expanduser().resolve()
+            if not path.is_file():
+                raise UsageError(f"{'not a file' if path.exists() else 'no such file'}: {path}")
+            # Run the file by path so __file__ is set and tracebacks name it.
+            source = f"import runpy\nrunpy.run_path({str(path)!r}, run_name='__main__')\n"
+        return "execute_blender_code", {"code": source}
+    try:
+        arguments = json.loads(args.arguments or "{}")
+    except json.JSONDecodeError as error:
+        raise UsageError(f"the tool arguments are not valid JSON: {error}") from None
+    if not isinstance(arguments, dict):
+        raise UsageError("the tool arguments must be a JSON object, such as '{\"code\": \"...\"}'")
+    return ("look" if args.command == "look" else args.tool), arguments
 
 
 def main() -> int:
@@ -117,6 +129,11 @@ def main() -> int:
 
     args = parser.parse_args()
     if args.command != "tools":
+        try:
+            args.name, args.call_arguments = _request(args)
+        except UsageError as error:
+            sys.stderr.write(f"bmcp: {error}\n")
+            return 2
         # The server starts Blender in the background and connects lazily; a
         # one-shot command would race that, so wait for Blender here first.
         up = subprocess.run([str(SCRIPTS / "blender-up.sh")], stdout=sys.stderr,
