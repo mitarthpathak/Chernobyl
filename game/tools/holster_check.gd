@@ -57,8 +57,12 @@ func _run() -> void:
 			rig.update(velocity, true, 1.0 / 60.0)
 			await process_frame
 		for view in [["back", Vector3(0.5, 1.45, 2.6)], ["side", Vector3(2.8, 1.3, 0.2)],
-				["front", Vector3(-0.4, 1.3, -2.8)], ["back_close", Vector3(0.35, 1.55, 1.3)]]:
-			cam.look_at_from_position(view[1], Vector3(0, 1.05, 0))
+				["front", Vector3(-0.4, 1.3, -2.8)], ["back_close", Vector3(0.35, 1.55, 1.3)],
+				["face", Vector3(-0.12, 1.66, -0.75)], ["face_side", Vector3(-0.6, 1.64, -0.45)]]:
+			var close: bool = String(view[0]).begins_with("face")
+			var head := rig.eye_position() + Vector3(0, -0.04, 0.03)
+			cam.fov = 30.0 if close else 40.0
+			cam.look_at_from_position(view[1] if not close else head + (view[1] - Vector3(0, 1.66, 0)), head if close else Vector3(0, 1.05, 0))
 			await process_frame
 			await RenderingServer.frame_post_draw
 			var image := root.get_viewport().get_texture().get_image()

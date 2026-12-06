@@ -61,6 +61,7 @@ const FP_READY_DROP := 0.21
 const HOLSTER_TIME := 0.45
 const LEAN_SPRINT := 0.15        # radians the chest leans forward at a full sprint
 const ArmsRelax := preload("res://scripts/arms_relax.gd")
+const Physique := preload("res://scripts/physique.gd")
 
 ## The reflex sight's reticle dot and its two lenses, in rifle space
 ## (rifle.py: rear lens gun u -0.036..-0.0345, front u 0.005..0.0065, z 0.054..0.0855,
@@ -289,6 +290,8 @@ func _build() -> bool:
 	# Mixamo characters face +Z; the player walks towards -Z.
 	model.rotation.y = PI
 	_fit_height()
+	if not "--flat-look" in OS.get_cmdline_user_args():
+		CharacterLook.apply(model)          # normal and roughness maps, stubble, wet eyes (character_look.gd)
 
 	_player = AnimationPlayer.new()
 	_player.name = "Clips"
@@ -306,6 +309,13 @@ func _build() -> bool:
 		return false
 	_player.add_animation_library("", library)
 	_build_tree(library)
+	# first of the modifiers: the build of the body, before anything moves it
+	if not "--no-physique" in OS.get_cmdline_user_args():
+		var build := Physique.new()
+		build.name = "Physique"
+		skeleton.add_child(build)
+		if not build.setup(skeleton, self):
+			build.queue_free()
 	aim_pose = AimPose.new()
 	aim_pose.name = "AimPose"
 	skeleton.add_child(aim_pose)                 # before the grip: the grip reads the hand after the spine moves
