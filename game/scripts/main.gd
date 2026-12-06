@@ -631,4 +631,4 @@ func _self_test() -> void:
 		await get_tree().physics_frame
 	print("TEST fell out of the world, put back at y=%.2f: %s" % [
 		player.global_position.y, "PASS" if player.global_position.y > -1.0 else "FAIL"])
-	get_tree().quit()
+	await ErrorCatcher.quit_quietly(get_tree())        # the landing sound still playing leaked at exit

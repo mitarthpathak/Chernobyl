@@ -684,4 +684,4 @@ func _self_test() -> void:
 	ok = ok and good
 	print("TEST feel: pause menu pauses %s, resume unpauses %s: %s" % [paused, not get_tree().paused, "PASS" if good else "FAIL"])
 	print("TEST feel-selftest passed: ", ok)
-	get_tree().quit()
+	await ErrorCatcher.quit_quietly(get_tree())        # ambience and footsteps still playing leaked at exit
