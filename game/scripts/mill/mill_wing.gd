@@ -284,23 +284,101 @@ static func _window(mi: MillInterior, k: MillKit, f: MillKit, root: Node3D, yaw:
 ## A school chair: black seat and back on chrome legs, facing +z turned by yaw.
 static func chair(f: MillKit, at: Vector3, yaw: float, tilt := 0.0) -> void:
 	var b := Basis(Vector3.UP, yaw) * Basis(Vector3.FORWARD, tilt)
-	f.obox("plastic", Transform3D(b, at + b * Vector3(0, 0.45, 0)), Vector3(0.42, 0.04, 0.4))
-	f.obox("plastic", Transform3D(b * Basis(Vector3.RIGHT, -0.12), at + b * Vector3(0, 0.74, -0.21)), Vector3(0.4, 0.3, 0.03))
+	var dark := Color(0.16, 0.16, 0.17)
+	# the seat: a moulded shell, thicker at its rim, its front edge rolled down
+	f.obox("plastic", Transform3D(b, at + b * Vector3(0, 0.45, 0.01)), Vector3(0.42, 0.035, 0.38))
+	f.obox("plastic", Transform3D(b * Basis(Vector3.RIGHT, 0.75), at + b * Vector3(0, 0.432, 0.205)), Vector3(0.42, 0.03, 0.05))
+	for sx: float in [-1.0, 1.0]:
+		f.obox("plastic", Transform3D(b, at + b * Vector3(sx * 0.2, 0.462, 0.0)), Vector3(0.024, 0.022, 0.36))
+	# the back: two panels at a slight angle, a curve across the sitter's back
+	for sx: float in [-1.0, 1.0]:
+		f.obox("plastic", Transform3D(b * Basis(Vector3.UP, sx * 0.14) * Basis(Vector3.RIGHT, -0.12),
+				at + b * Vector3(sx * 0.1, 0.74, -0.205 + 0.012)), Vector3(0.21, 0.28, 0.028))
+	f.obox("plastic", Transform3D(b * Basis(Vector3.RIGHT, -0.12), at + b * Vector3(0, 0.885, -0.24)), Vector3(0.4, 0.03, 0.04))
+	# the frame: legs, side rails under the seat, a stretcher, the back posts
 	for lx: float in [-0.18, 0.18]:
 		for lz: float in [-0.17, 0.17]:
-			f.rod("chrome", at + b * Vector3(lx, 0, lz), at + b * Vector3(lx, 0.44, lz), 0.012, 5)
-		f.rod("chrome", at + b * Vector3(lx, 0.44, -0.18), at + b * Vector3(lx, 0.88, -0.22), 0.01, 5)
+			f.rod("chrome", at + b * Vector3(lx, 0.012, lz), at + b * Vector3(lx, 0.44, lz), 0.012, 6)
+			f.cylinder("plastic", at + b * Vector3(lx, 0, lz), b * Vector3(0, 0.014, 0), 0.016, 8, dark)   # the glides
+		f.rod("chrome", at + b * Vector3(lx, 0.425, -0.17), at + b * Vector3(lx, 0.425, 0.17), 0.009, 5)
+		f.rod("chrome", at + b * Vector3(lx, 0.44, -0.18), at + b * Vector3(lx, 0.88, -0.22), 0.01, 6)
+		# the seat's fixing plate where frame meets shell
+		f.obox("painted", Transform3D(b, at + b * Vector3(lx, 0.43, 0.0)), Vector3(0.03, 0.006, 0.12), dark)
+	f.rod("chrome", at + b * Vector3(-0.18, 0.16, 0.0), at + b * Vector3(0.18, 0.16, 0.0), 0.008, 5)
 	if tilt == 0.0:
 		f.collider_box(Transform3D(b, at + b * Vector3(0, 0.4, 0)), Vector3(0.44, 0.8, 0.44))
 
 
+## A pressed-steel staff locker from lo to hi, its door on the +x face: a
+## plinth set back under it, the door's folded edge proud of the carcass, a
+## recessed latch with the paint worn round it, and stamped vents top and bottom.
+static func steel_locker(f: MillKit, lo: Vector3, hi: Vector3, col: Color, seed: int) -> void:
+	var dark := Color(0.05, 0.05, 0.055)
+	var base := 0.09
+	var fx := hi.x                 # the carcass front
+	# plinth, set back 25 mm: the locker stands on it, a shadow line at the floor
+	f.box("painted", Vector3(lo.x, lo.y, lo.z + 0.02), Vector3(fx - 0.025, lo.y + base, hi.z - 0.02), col.darkened(0.55))
+	# carcass (the collider), its top a slightly sloped cap
+	f.box("room_metal", Vector3(lo.x, lo.y + base, lo.z), Vector3(fx, hi.y, hi.z), col, true)
+	f.box("room_metal", Vector3(lo.x, hi.y, lo.z - 0.005), Vector3(fx + 0.01, hi.y + 0.02, hi.z + 0.005), col.darkened(0.1))
+	# the door: a panel 8 mm proud, its edges folded back (a lip on each side)
+	var z0 := lo.z + 0.022
+	var z1 := hi.z - 0.022
+	var y0 := lo.y + base + 0.03
+	var y1 := hi.y - 0.03
+	f.box("room_metal", Vector3(fx, y0, z0), Vector3(fx + 0.008, y1, z1), col.lightened(0.04))
+	f.box("room_metal", Vector3(fx, y0, z0 - 0.004), Vector3(fx + 0.016, y1, z0 + 0.008), col.darkened(0.05))
+	f.box("room_metal", Vector3(fx, y0, z1 - 0.008), Vector3(fx + 0.016, y1, z1 + 0.004), col.darkened(0.05))
+	f.box("room_metal", Vector3(fx, y0 - 0.004, z0), Vector3(fx + 0.016, y0 + 0.008, z1), col.darkened(0.05))
+	f.box("room_metal", Vector3(fx, y1 - 0.008, z0), Vector3(fx + 0.016, y1 + 0.004, z1), col.darkened(0.05))
+	# the gap round the door
+	f.box("dark", Vector3(fx - 0.001, y0 - 0.008, z0 - 0.008), Vector3(fx + 0.0005, y1 + 0.008, z1 + 0.008), dark)
+	# stamped vents: louvre lips over dark slots, five at the top and five at the bottom
+	var zm := (z0 + z1) * 0.5
+	for band_y: float in [y1 - 0.2, y0 + 0.08]:
+		for k in 5:
+			var vy := band_y + k * 0.024
+			f.box("dark", Vector3(fx + 0.0085, vy, zm - 0.11), Vector3(fx + 0.0095, vy + 0.01, zm + 0.11), dark)
+			f.obox("room_metal", Transform3D(Basis(Vector3.BACK, 0.6), Vector3(fx + 0.012, vy + 0.012, zm)), Vector3(0.012, 0.004, 0.22), col.lightened(0.08))
+	# the latch: a recessed cup, a chrome lift handle in it, worn bare round it
+	var ly := lo.y + 1.02
+	var lzc := z1 - 0.07
+	f.box("iron", Vector3(fx + 0.0085, ly - 0.075, lzc - 0.035), Vector3(fx + 0.0095, ly + 0.075, lzc + 0.035), Color(0.62, 0.6, 0.56))   # bare steel
+	f.box("dark", Vector3(fx + 0.0092, ly - 0.05, lzc - 0.022), Vector3(fx + 0.0098, ly + 0.05, lzc + 0.022), dark)
+	f.box("chrome", Vector3(fx + 0.004, ly - 0.04, lzc - 0.012), Vector3(fx + 0.014, ly + 0.04, lzc + 0.012), Color(0.75, 0.74, 0.72))
+	f.cylinder("chrome", Vector3(fx + 0.009, ly + 0.11, lzc), Vector3(0.008, 0, 0), 0.012, 8, Color(0.6, 0.58, 0.55))   # the padlock hasp's eye
+	# a number plate, and grime where hands pushed the door shut
+	f.box("plaster", Vector3(fx + 0.0085, y1 - 0.08, zm - 0.04), Vector3(fx + 0.0095, y1 - 0.05, zm + 0.04), Color(0.82, 0.8, 0.72))
+	f.box("painted", Vector3(fx + 0.0084, ly - 0.25, lzc - 0.09), Vector3(fx + 0.0089, ly + 0.2, lzc + 0.03), col.darkened(0.25))
+
+
 ## A table: top on four legs.
 static func table(f: MillKit, c: Vector3, w: float, d: float, h := 0.76, top := "varnish", top_col := WOOD_TOP) -> void:
+	# the top: a laminated board (the collider), a darker edge band proud of it all round
 	f.box(top, c + Vector3(-w * 0.5, h - 0.04, -d * 0.5), c + Vector3(w * 0.5, h, d * 0.5), top_col, true)
+	var band := top_col.darkened(0.55)
+	var e := 0.012
+	f.box("plastic", c + Vector3(-w * 0.5 - e, h - 0.042, -d * 0.5 - e), c + Vector3(w * 0.5 + e, h + 0.002, -d * 0.5), band)
+	f.box("plastic", c + Vector3(-w * 0.5 - e, h - 0.042, d * 0.5), c + Vector3(w * 0.5 + e, h + 0.002, d * 0.5 + e), band)
+	f.box("plastic", c + Vector3(-w * 0.5 - e, h - 0.042, -d * 0.5), c + Vector3(-w * 0.5, h + 0.002, d * 0.5), band)
+	f.box("plastic", c + Vector3(w * 0.5, h - 0.042, -d * 0.5), c + Vector3(w * 0.5 + e, h + 0.002, d * 0.5), band)
+	# underneath: a steel apron frame the legs bolt into, and a centre rail
+	var steel := Color(0.3, 0.3, 0.29)
+	var ix := w * 0.5 - 0.06
+	var iz := d * 0.5 - 0.06
+	f.box("painted", c + Vector3(-ix, h - 0.12, -iz - 0.01), c + Vector3(ix, h - 0.04, -iz + 0.01), steel)
+	f.box("painted", c + Vector3(-ix, h - 0.12, iz - 0.01), c + Vector3(ix, h - 0.04, iz + 0.01), steel)
+	f.box("painted", c + Vector3(-ix - 0.01, h - 0.12, -iz), c + Vector3(-ix + 0.01, h - 0.04, iz), steel)
+	f.box("painted", c + Vector3(ix - 0.01, h - 0.12, -iz), c + Vector3(ix + 0.01, h - 0.04, iz), steel)
+	f.box("painted", c + Vector3(-ix, h - 0.07, -0.015), c + Vector3(ix, h - 0.04, 0.015), steel)
 	for sx: float in [-1.0, 1.0]:
 		for sz: float in [-1.0, 1.0]:
-			var p := c + Vector3(sx * (w * 0.5 - 0.06), 0, sz * (d * 0.5 - 0.06))
-			f.box("painted", p - Vector3(0.025, 0, 0.025), p + Vector3(0.025, h - 0.04, 0.025), Color(0.3, 0.3, 0.29))
+			var p := c + Vector3(sx * ix, 0, sz * iz)
+			f.box("painted", p - Vector3(0.025, -0.012, 0.025), p + Vector3(0.025, h - 0.04, 0.025), steel)
+			f.box("plastic", p - Vector3(0.028, 0, 0.028), p + Vector3(0.028, 0.014, 0.028), Color(0.12, 0.12, 0.12))   # the foot
+			# a corner gusset tying leg to apron
+			f.obox("painted", Transform3D(Basis(Vector3.UP, atan2(-sz, -sx) + PI * 0.25), p + Vector3(-sx * 0.05, h - 0.1, -sz * 0.05)),
+					Vector3(0.1, 0.05, 0.008), steel.darkened(0.15))
 
 
 ## A lab bench: a wooden top on a closed plywood body, from lo to hi in x and z.
@@ -1196,10 +1274,10 @@ static func _staff_room(f: MillKit) -> void:
 	f.box("fabric", Vector3(32.75, U + 0.42, 149.6), Vector3(32.98, U + 0.85, 151.9), Color(0.4, 0.3, 0.24))
 	for z: float in [149.6, 151.75]:
 		f.box("fabric", Vector3(32.2, U + 0.42, z), Vector3(32.98, U + 0.6, z + 0.15), Color(0.38, 0.28, 0.22))
-	# lockers by the door
+	# lockers by the door: a bank of four pressed-steel lockers, fronts to +x
 	for i in 4:
 		var lz := 149.3 + i * 0.5
-		f.box("painted", Vector3(26.6, U, lz), Vector3(27.05, U + 1.85, lz + 0.48), Color(0.32, 0.38, 0.42), true)
+		steel_locker(f, Vector3(26.6, U, lz), Vector3(27.05, U + 1.85, lz + 0.48), Color(0.32, 0.38, 0.42), i)
 	fan(f, Vector3(29.8, U_TOP, 152.6), 0.7)
 
 
