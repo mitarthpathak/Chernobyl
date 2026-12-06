@@ -26,3 +26,23 @@ func taken() -> Array[String]:
 	var out := errors.duplicate()
 	_lock.unlock()
 	return out
+
+
+## Ends a self-test without leaving a sound behind. A sound still playing, or
+## started on the last frame (a prop's knock, a footstep, a door), when the tree
+## quits keeps its playback in the audio server, and the engine ends with
+## "N resources still in use at exit". So: pause the tree (physics stops, so no
+## more knocks; GameFeel stops restarting its ambience), stop every player and
+## timer, give the audio thread a moment to let the playbacks go, then quit.
+## The mill's own quit (mill_interior.gd, _quit_quietly) does the same.
+static func quit_quietly(tree: SceneTree) -> void:
+	tree.paused = true
+	for n in tree.root.find_children("*", "", true, false):
+		if n is AudioStreamPlayer or n is AudioStreamPlayer3D:
+			n.stop()
+		elif n is Timer:
+			(n as Timer).stop()
+	await tree.create_timer(0.25, true, false, true).timeout
+	for i in 3:
+		await tree.process_frame
+	tree.quit()

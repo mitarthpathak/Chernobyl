@@ -41,7 +41,7 @@ func _camera_run() -> void:
 	await _cam_sweep("the mill's east wing, ground floor", wing, F + 2.2, F + 1.2, 3.0)
 	await _cam_sweep("the mill's east wing, upper floor", wing, W.U + 2.0, W.U + 1.0, 3.0, W.U - 0.5)
 	print("TEST camera-selftest passed: ", ok)
-	get_tree().quit()
+	await ErrorCatcher.quit_quietly(get_tree())     # no sound left playing at exit
 
 
 func _cam_sweep(label: String, rects: Array, from_y: float, top: float, step: float, bottom := -INF) -> void:

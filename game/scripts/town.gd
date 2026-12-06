@@ -806,7 +806,7 @@ func _self_test() -> void:
 	print("TEST west end: stopped at x=%.1f (barriers at -29, edge wall at -31)" % player.global_position.x)
 	await _fallen_tree_checks(player)
 	await _camera_checks(player)
-	get_tree().quit()
+	await ErrorCatcher.quit_quietly(get_tree())     # no footstep left playing at exit
 
 
 ## The fallen tree at the east end (scripts/world/fallen_tree.gd): walking
