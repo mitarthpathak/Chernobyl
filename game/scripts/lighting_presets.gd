@@ -915,11 +915,15 @@ func _load_settings() -> void:
 			frozen = false
 		elif arg.begins_with("--brightness="):
 			brightness = clampf(float(arg.get_slice("=", 1)), BRIGHTNESS_MIN, BRIGHTNESS_MAX)
-	if "--preset-shots" in args or "--town-perf" in args or "--selftest" in args or "--town-selftest" in args \
-			or "--switch-selftest" in args or "--door-selftest" in args \
-			or "--prop-selftest" in args or "--camera-selftest" in args \
-			or "--jump-selftest" in args:
-		frozen = true              # tests and screenshots never run the clock
+	# Tests and screenshots never run the clock, and never write the player's
+	# settings: a running clock saves itself every game hour. GameFeel keeps the
+	# one list of the runs that have nobody at the keyboard (--no-title only
+	# skips the title screen of a game someone is playing).
+	for arg in args:
+		if arg in GameFeel.TEST_ARGS and arg != "--no-title":
+			frozen = true
+			_no_save = true
+			break
 
 
 ## Load what is there first, so the [graphics] section main.gd writes is kept.
