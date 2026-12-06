@@ -34,7 +34,7 @@ func taken() -> Array[String]:
 ## "N resources still in use at exit". So: pause the tree (physics stops, so no
 ## more knocks; GameFeel stops restarting its ambience), stop every player and
 ## timer, give the audio thread a moment to let the playbacks go, then quit.
-## The mill's own quit (mill_interior.gd, _quit_quietly) does the same.
+## The mill's _quit_quietly (mill_interior.gd) stops its one-shots, then calls this.
 static func quit_quietly(tree: SceneTree) -> void:
 	tree.paused = true
 	for n in tree.root.find_children("*", "", true, false):
