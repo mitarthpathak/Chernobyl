@@ -143,7 +143,9 @@ static func _shell(k: MillKit) -> void:
 	for r: Rect2 in [Rect2(X0, Z0, STAIR.position.x - X0, Z1 - Z0), Rect2(STAIR.position.x, Z0, X1 - STAIR.position.x, STAIR.position.y - Z0)]:
 		k.box("ceiling", Vector3(r.position.x, G_TOP, r.position.y), Vector3(r.end.x, U - 0.03, r.end.y), Color.WHITE, true, "+y")
 		k.box("tile", Vector3(r.position.x, U - 0.03, r.position.y), Vector3(r.end.x, U, r.end.y), Color.WHITE, true, "-y")
-	k.box("ceiling", Vector3(X0, U_TOP, Z0), Vector3(X1, U_TOP + 0.25, Z1), Color.WHITE, false, "+y")
+	# its top face too: from above, the bottom face alone is too thin a shadow and
+	# the sky leaked in as a bright line where every wall meets the ceiling
+	k.box("ceiling", Vector3(X0, U_TOP, Z0), Vector3(X1, U_TOP + 0.25, Z1), Color.WHITE, false)
 	# outer walls: south (the facade side) and east, with their windows
 	# the ground floor's south and east walls face the reception office (the lobby)
 	room_wall(k, true, X0 - 0.3, X1 + 0.3, Z0 - 0.3, Z0, F, G_TOP, _window_holes(F, true), false)

@@ -259,7 +259,7 @@ static func _room_a(mi: MillInterior, parent: Node3D) -> void:
 	var z0 := A_Z.x
 	var z1 := A_Z.y
 	k.box("floor", Vector3(x0, F - 0.3, z0), Vector3(x1, F, z1 + 0.6), Color(0.8, 0.78, 0.74), true, "-y")
-	k.box("tin", Vector3(x0, A_TOP, z0), Vector3(x1, A_TOP + 0.12, z1), Color(0.6, 0.56, 0.52), false, "+y")
+	k.box("tin", Vector3(x0, A_TOP, z0), Vector3(x1, A_TOP + 0.12, z1), Color(0.6, 0.56, 0.52), false)   # top face too: a thick shadow, no sky at the wall tops
 	wall(k, false, z0, z1 + 0.6, x0 - 0.3, x0, F, A_TOP)
 	wall(k, false, z0, z1 + 0.6, x1, x1 + 0.3, F, A_TOP)
 	# the north wall is the facade's back face (cut open by MillInterior); the south wall
@@ -379,7 +379,7 @@ static func _room_b(mi: MillInterior, parent: Node3D) -> void:
 	var hole := Rect2(0.0, 146.0, 6.0, 5.0)
 	for r in [Rect2(x0, z0 - 0.6, hole.position.x - x0, z1 - z0 + 1.2), Rect2(hole.end.x, z0 - 0.6, x1 - hole.end.x, z1 - z0 + 1.2),
 			Rect2(hole.position.x, z0 - 0.6, hole.size.x, hole.position.y - z0 + 0.6), Rect2(hole.position.x, hole.end.y, hole.size.x, z1 + 0.6 - hole.end.y)]:
-		k.box("wood", Vector3(r.position.x, B_TOP, r.position.y), Vector3(r.end.x, B_TOP + 0.25, r.end.y), Color(0.5, 0.45, 0.4), false, "+y")
+		k.box("wood", Vector3(r.position.x, B_TOP, r.position.y), Vector3(r.end.x, B_TOP + 0.25, r.end.y), Color(0.5, 0.45, 0.4), false)   # top face too: a thick shadow, no sky at the wall tops
 	# roof beams across, some ending at the hole, one hanging down into it
 	var bx := x0 + 2.0
 	while bx < x1:
