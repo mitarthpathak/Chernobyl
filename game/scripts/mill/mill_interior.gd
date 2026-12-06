@@ -1143,7 +1143,7 @@ func _self_test() -> void:
 	print("TEST mill: back out down the steps to z=%.2f y=%.2f, zone %s, town shown %s: %s" % [
 		p.z, p.y, zone, town.visible, "PASS" if good else "FAIL"])
 	print("TEST mill-selftest passed: ", ok)
-	get_tree().quit()
+	_quit_quietly()
 
 
 ## Walks towards a point (x and z), turning to it as it goes; true once there.
@@ -1215,7 +1215,7 @@ func _wing_test() -> void:
 				await _print_blocker()
 				break
 	print("TEST wing-selftest passed: %s" % ok)
-	get_tree().quit()
+	_quit_quietly()
 
 
 ## `-- --world=town --mill-shots`: screenshots of the inside, and quit.
@@ -1276,4 +1276,18 @@ func _shots() -> void:
 		var path := "%s/%s_%s.png" % [out, view, main.quality]
 		get_viewport().get_texture().get_image().save_png(path)
 		print("SHOT ", path)
+	_quit_quietly()
+
+
+## A self-test's quit: the sounds stopped and a few frames given, so the audio
+## server lets their playbacks go first (otherwise, now and then, a drip or a
+## whisper started in the last frame was "still in use at exit").
+func _quit_quietly() -> void:
+	for n in get_tree().root.find_children("*", "", true, false):
+		if n is AudioStreamPlayer or n is AudioStreamPlayer3D:
+			n.stop()
+	set_process(false)
+	_oneshots.clear()
+	for i in 3:
+		await get_tree().process_frame
 	get_tree().quit()
