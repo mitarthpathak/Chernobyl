@@ -127,4 +127,4 @@ func _run() -> void:
 	var nodes_after := get_tree().get_node_count()
 	_check("no nodes left behind", nodes_after <= nodes_before + 5, "%d before, %d after" % [nodes_before, nodes_after])
 	print("TEST switch-selftest passed: ", ok)
-	get_tree().quit()
+	await ErrorCatcher.quit_quietly(get_tree())     # no sound left playing at exit

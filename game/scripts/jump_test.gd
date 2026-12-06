@@ -37,7 +37,7 @@ func _jump_run() -> void:
 	await _jump_sweep("the mill's east wing, upper floor", wing, W.U + 2.0, W.U + 1.0, 3.0, W.U - 0.5)
 	await _jump_sweep("the town, its roads and the mill yard", WorldSurround.PLAY, 4.0, 1.2, 12.0)
 	print("TEST jump-selftest passed: ", ok)
-	get_tree().quit()
+	await ErrorCatcher.quit_quietly(get_tree())     # no landing left playing at exit
 
 
 func _jump_sweep(label: String, rects: Array, from_y: float, top: float, step: float, bottom := -INF) -> void:

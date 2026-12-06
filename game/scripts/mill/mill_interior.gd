@@ -1290,15 +1290,12 @@ func _shots() -> void:
 	_quit_quietly()
 
 
-## A self-test's quit: the sounds stopped and a few frames given, so the audio
-## server lets their playbacks go first (otherwise, now and then, a drip or a
-## whisper started in the last frame was "still in use at exit").
+## A self-test's quit: no more one-shots, then ErrorCatcher.quit_quietly (the
+## tree paused, every sound stopped and a quarter of a second given), so the
+## audio server lets their playbacks go first. Three frames were not always
+## enough: a drip, the horn or a whisper was still "in use at exit", and
+## GameFeel started its ambience again on the next frame.
 func _quit_quietly() -> void:
-	for n in get_tree().root.find_children("*", "", true, false):
-		if n is AudioStreamPlayer or n is AudioStreamPlayer3D:
-			n.stop()
 	set_process(false)
 	_oneshots.clear()
-	for i in 3:
-		await get_tree().process_frame
-	get_tree().quit()
+	await ErrorCatcher.quit_quietly(get_tree())

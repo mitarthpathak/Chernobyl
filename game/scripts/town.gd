@@ -36,6 +36,13 @@ const NO_SHADOW_PREFIXES := ["puddles", "decals_", "detail_", "road_markings", "
 const INSTANCED_PREFIXES := ["milltree_", "millpole_", "grass_", "weed_", "leaf_pile_", "manhole_", "mailbox_", "trash_can_", "tree_", "edgetree_", "pole_P", "streetlamp_P", "shrub_", "yard_drum_"]
 ## Simple cylinder colliders: name prefix -> [radius, height].
 const CYLINDERS := {"tree_": [0.26, 4.0], "pole_P": [0.17, 8.0], "trash_can_": [0.31, 0.9], "hydrant_": [0.14, 0.75]}
+## Street furniture on the walkable ground that had no collision, so the player
+## walked straight through it: the county road's telegraph poles (on its west
+## verge, inside the edge wall at x -1.6) and the mailboxes on the sidewalks
+## (the house world's own mailbox is solid). Same as CYLINDERS, but put in
+## after WorldPass has dressed the streets, so nothing it sets on the ground
+## (verge litter, stones, decals) lands on top of one.
+const LATE_CYLINDERS := {"millpole_": [0.17, 8.0], "mailbox_": [0.2, 0.9]}
 ## Small props that fade out with distance (metres). Fog hides them sooner.
 ## Decals and street detail come from Blender in 24 m sectors ("decals_3_7"), so
 ## each sector is culled and faded on its own.
@@ -102,6 +109,7 @@ var _chunks: Array = []          # [MultiMeshInstance3D, fade distance on High, 
 var _leaves: FallingLeaves       # scripts/falling_leaves.gd
 var _life: TownLife              # scripts/town_life.gd: moths at the lamps, crows by day
 var _shadow_timer := 0.0
+var _late_cylinders: Array = []  # [position, radius, height, name] for LATE_CYLINDERS
 
 
 func _enter_tree() -> void:
@@ -136,6 +144,9 @@ func _ready() -> void:
 	_noise.frequency = 1.0
 	MillInterior.attach(self)           # the way into the mill, and its inside (scripts/mill/)
 	WorldPass.attach(self)              # detail, cars, the open Mill Road (scripts/world/)
+	for c: Array in _late_cylinders:
+		_cylinder_body(town, c[3], c[0], c[1], c[2])
+	stats["bodies"] += _late_cylinders.size()
 	print("mill road trees and clumps seated: ", seated)
 	print("town ready: %d collision bodies, %d meshes kept, %d instanced into %d multimeshes (%d of them culled chunks), %d street lights" % [
 		stats["bodies"], stats["meshes"], stats["instanced"], stats["multimeshes"], stats.get("chunks", 0), _street_lights.size()])
@@ -542,6 +553,9 @@ func _setup_town(town: Node3D) -> Dictionary:
 			if n.begins_with(prefix) and not n.contains("transformer") and absf(mi.rotation.x) < 0.5:
 				_add_cylinder(town, mi, CYLINDERS[prefix][0], CYLINDERS[prefix][1])
 				stats["bodies"] += 1
+		for prefix in LATE_CYLINDERS:
+			if n.begins_with(prefix) and absf(mi.rotation.x) < 0.5:
+				_late_cylinders.append([mi.position, LATE_CYLINDERS[prefix][0] * mi.scale.x, LATE_CYLINDERS[prefix][1], "col_" + n])
 		for prefix in FADE_PREFIXES:
 			if n.begins_with(prefix):
 				mi.visibility_range_end = FADE_PREFIXES[prefix]
@@ -640,16 +654,20 @@ func _lawn_material(mi: MeshInstance3D) -> void:
 
 
 func _add_cylinder(town: Node3D, mi: MeshInstance3D, radius: float, height: float) -> void:
+	_cylinder_body(town, "col_" + String(mi.name), mi.position, radius * mi.scale.x, height)
+
+
+func _cylinder_body(town: Node3D, body_name: String, at: Vector3, radius: float, height: float) -> void:
 	var body := StaticBody3D.new()
-	body.name = "col_" + String(mi.name)
+	body.name = body_name
 	var shape := CollisionShape3D.new()
 	var cyl := CylinderShape3D.new()
-	cyl.radius = radius * mi.scale.x
+	cyl.radius = radius
 	cyl.height = height
 	shape.shape = cyl
 	shape.position.y = height / 2.0
 	body.add_child(shape)
-	body.position = mi.position
+	body.position = at
 	town.add_child(body)
 
 
@@ -785,6 +803,21 @@ func _self_test() -> void:
 		dock.z, dock.y, "PASS" if dock.z >= 135.4 and absf(dock.y + 2.455) < 0.15 else "FAIL"])
 	if dock.z < 135.4:
 		print("TEST   blocked by %s" % await _blocker(player))
+	# The county road's telegraph poles stand on its west verge, inside the
+	# edge wall (x -1.6): walking at one (millpole_1, x -0.67, z 79) stops at it.
+	player.global_position = Vector3(0.9, -0.9, 79.0)
+	player.reset_physics_interpolation()
+	await _walk(player, PI / 2.0, 2.5)
+	var pole_x := player.global_position.x
+	print("TEST Mill Road telegraph pole stops the player: stopped at x=%.2f (pole at -0.67, edge wall at -1.6; want > -0.5): %s" % [
+		pole_x, "PASS" if pole_x > -0.5 else "FAIL"])
+	# and the mailbox by the gate (mailbox_0, x 2.92..3.14), walking west along the sidewalk
+	player.global_position = Vector3(5.0, -0.35, 8.9)
+	player.reset_physics_interpolation()
+	await _walk(player, PI / 2.0, 1.6)
+	var box_x := player.global_position.x
+	print("TEST sidewalk mailbox stops the player: stopped at x=%.2f (its box ends at 3.14; want > 3.1): %s" % [
+		box_x, "PASS" if box_x > 3.1 else "FAIL"])
 	var bay: Dictionary = get_node("WorldPass").stats.get("mill_bay", {}) if has_node("WorldPass") else {}
 	print("TEST mill receiving bay: %s: %s" % [bay, "PASS" if bay.get("tyre_triangles_cut", 0) > 0 and bay.get("bumpers", 0) == 2 else "FAIL"])
 	# Up a curb from the road onto the sidewalk.
@@ -806,7 +839,7 @@ func _self_test() -> void:
 	print("TEST west end: stopped at x=%.1f (barriers at -29, edge wall at -31)" % player.global_position.x)
 	await _fallen_tree_checks(player)
 	await _camera_checks(player)
-	get_tree().quit()
+	await ErrorCatcher.quit_quietly(get_tree())     # no footstep left playing at exit
 
 
 ## The fallen tree at the east end (scripts/world/fallen_tree.gd): walking
@@ -817,7 +850,10 @@ func _self_test() -> void:
 ## the branches.
 func _fallen_tree_checks(player: CharacterBody3D) -> void:
 	var stump := find_child("fallen_tree_stump", true, false) as Node3D
-	for lane: Array in [["north sidewalk", 8.95], ["road", 11.6], ["road centre", 14.2], ["road", 16.6], ["south sidewalk", 19.0], ["lawn by the stump", 20.4]]:
+	# [lane, z, start x]: the north sidewalk's run starts past the
+	# mailbox_7 (x 31.8), which is solid and stands in that lane
+	for lane: Array in [["north sidewalk", 8.95, 32.4], ["road", 11.6, 25.0], ["road centre", 14.2, 25.0], ["road", 16.6, 25.0],
+			["south sidewalk", 19.0, 25.0], ["lawn by the stump", 20.4, 25.0]]:
 		var z: float = lane[1]
 		# where the first thing in the way is, by the tree's own geometry
 		var first := 38.5 - 0.1                     # the edge fence
@@ -827,7 +863,7 @@ func _fallen_tree_checks(player: CharacterBody3D) -> void:
 		if stump and absf(stump.global_position.z - z) < 0.36 + 0.3:
 			first = minf(first, stump.global_position.x - sqrt(maxf(0.0, pow(0.36 + 0.28, 2) - pow(stump.global_position.z - z, 2))) + 0.28)
 		var want := first - 0.28
-		player.global_position = Vector3(25.0, 0.2, z)
+		player.global_position = Vector3(lane[2], 0.2, z)
 		player.velocity = Vector3.ZERO
 		for i in 20:
 			await get_tree().physics_frame

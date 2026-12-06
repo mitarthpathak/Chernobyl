@@ -159,5 +159,4 @@ func _run() -> void:
 	print("TEST props: ran into %d of %d props (%d with no room around them), %d went wrong: %s" % [
 		tried, bodies.size(), skipped, bad.size(), "PASS" if good else "FAIL"])
 	print("TEST prop-selftest passed: ", ok)
-	await get_tree().create_timer(4.0).timeout      # let the last knocks' sounds end
-	get_tree().quit()
+	await ErrorCatcher.quit_quietly(get_tree())     # no knock left playing at exit
