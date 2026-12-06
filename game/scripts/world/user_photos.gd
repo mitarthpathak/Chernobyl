@@ -62,10 +62,48 @@ static func small(file: String) -> Texture2D:
 		img.clear_mipmaps()
 	if img.get_width() > 512:
 		img.resize(512, 512 * img.get_height() / img.get_width(), Image.INTERPOLATE_BILINEAR)
+	if img.detect_alpha() == Image.ALPHA_NONE:
+		img = _soft_edged(img, file)
 	img.generate_mipmaps()
 	var out := ImageTexture.create_from_image(img)
 	_small[file] = out
 	return out
+
+
+## A decal paints its whole texture, so a photo with no alpha (leaf_litter.png,
+## lawn_dead.png) lay on the lawn as a hard-edged square. Give it a ragged, soft
+## edge instead: opaque in the middle, fading out over the outer third along a
+## rounded outline that noise breaks up, different for each photo.
+static func _soft_edged(img: Image, file: String) -> Image:
+	var mask := _edge_mask(hash(file))
+	mask.resize(img.get_width(), img.get_height(), Image.INTERPOLATE_BILINEAR)
+	var fade := mask.get_data()                # one byte a pixel
+	var out := img.duplicate() as Image
+	out.convert(Image.FORMAT_RGBA8)
+	var rgba := out.get_data()
+	for i in fade.size():
+		rgba[i * 4 + 3] = fade[i]
+	return Image.create_from_data(out.get_width(), out.get_height(), false, Image.FORMAT_RGBA8, rgba)
+
+
+## The edge fade at 128 x 128 (it is scaled up smoothly): a rounded square
+## (|x|^4 + |y|^4 = 1) whose rim is pushed in and out by noise.
+static func _edge_mask(salt: int) -> Image:
+	const N := 128
+	var noise := FastNoiseLite.new()
+	noise.seed = salt
+	noise.frequency = 0.035
+	noise.fractal_octaves = 3
+	var mask := Image.create_empty(N, N, false, Image.FORMAT_L8)
+	for y in N:
+		for x in N:
+			var u := (x + 0.5) / N * 2.0 - 1.0
+			var v := (y + 0.5) / N * 2.0 - 1.0
+			var r := pow(pow(absf(u), 4.0) + pow(absf(v), 4.0), 0.25)
+			var edge := 1.0 - r + noise.get_noise_2d(x, y) * 0.14
+			var a := smoothstep(0.0, 0.32, edge)
+			mask.set_pixel(x, y, Color(a, a, a))
+	return mask
 
 
 static func photo(file: String) -> Texture2D:
