@@ -1316,6 +1316,9 @@ const TUBES := [
 	[24.6, 142.4, "U", false], [29.0, 142.4, "U", true], [35.3, 141.0, "U", false],
 	[24.0, 147.5, "U", false], [31.0, 147.5, "U", false], [35.3, 147.8, "U", false],
 	[22.4, 152.8, "U", false], [25.2, 153.6, "U", true], [29.8, 151.0, "U", false],
+	# the training room's door end: with only the middle tube working, the
+	# tables nearest the doorway stood black against a lit back wall
+	[21.9, 144.4, "U", false],
 ]
 
 
