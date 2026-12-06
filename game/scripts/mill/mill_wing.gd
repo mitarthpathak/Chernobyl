@@ -95,6 +95,8 @@ static func build(mi: MillInterior, parent: Node3D) -> void:
 	_staff_room(f)
 	k.build(root, "wing")
 	f.build(root, "wing_things")
+	_fans.build(root, "wing_fans", false)
+	_fans = MillKit.new()
 	_lights(mi, root)
 	_signs(mi, root)
 	MillWingDetail.build(mi, root)      # doors, fittings, clutter, stains (mill_wing_detail.gd)
@@ -272,11 +274,11 @@ static func _window(mi: MillInterior, k: MillKit, f: MillKit, root: Node3D, yaw:
 				Vector3(0.1, top - bottom, 0.012))
 	if opened:
 		# low and close to the glass, so the sill and the radiator take it first
-		var cool := MillBuild.omni(root, c + b * Vector3(0, -0.75, 0.42), DAY_COOL, 0.3, 3.2)
+		var cool := MillBuild.omni(root, c + b * Vector3(0, -0.75, 0.42), DAY_COOL, 0.3, 3.2, true)
 		cool.light_specular = 0.0          # no hot spot reflected in the glass
 		mi.window_lights.append([cool, 0.5, 2.6])
 		return
-	var light := MillBuild.omni(root, c + b * Vector3(0, 0.2, 1.1), DAY, 0.1, 6.5)
+	var light := MillBuild.omni(root, c + b * Vector3(0, 0.2, 1.1), DAY, 0.1, 6.5, true)   # shadowed: not through the walls
 	light.light_specular = 0.3
 	mi.window_lights.append([light, 0.08, 2.0])
 
@@ -322,8 +324,15 @@ static func instrument(f: MillKit, at: Vector3, yaw: float, seed: int) -> void:
 		f.cylinder("plastic", at + b * Vector3(size.x * 0.12 + i * 0.07, size.y * 0.35, size.z * 0.5), b * Vector3(0, 0, 0.025), 0.016, 8)
 
 
+## The ceiling fans, built on their own without shadows: their blades hang
+## just below the tubes, and every tube casts shadows (MillInterior), so the
+## blades threw great black wedges across the rooms.
+static var _fans := MillKit.new()
+
+
 ## A ceiling fan hanging from `at`, its blades still.
-static func fan(f: MillKit, at: Vector3, turn: float) -> void:
+static func fan(at: Vector3, turn: float) -> void:
+	var f := _fans
 	f.rod("chrome", at, at - Vector3(0, 0.42, 0), 0.015, 6)
 	f.cylinder("painted", at - Vector3(0, 0.56, 0), Vector3(0, 0.14, 0), 0.1, 12, CREAM)
 	for i in 3:
@@ -1148,7 +1157,7 @@ static func _training_room(f: MillKit) -> void:
 	f.box("varnish", lec + Vector3(-0.3, 0, -0.25), lec + Vector3(0.3, 1.0, 0.25), Color(0.5, 0.36, 0.24), true)
 	f.obox("varnish", Transform3D(Basis(Vector3.FORWARD, 0.35), lec + Vector3(0.02, 1.08, 0)), Vector3(0.7, 0.04, 0.56), WOOD_TOP)
 	for c in 3:
-		fan(f, Vector3(23.6 + c * 3.4, U_TOP, 142.4), 0.3 * c)
+		fan(Vector3(23.6 + c * 3.4, U_TOP, 142.4), 0.3 * c)
 
 
 static func _office(f: MillKit) -> void:
@@ -1158,7 +1167,7 @@ static func _office(f: MillKit) -> void:
 	f.box("plaster", Vector3(35.4, U + 0.76, 142.1), Vector3(35.7, U + 0.8, 142.5), Color(0.9, 0.88, 0.8))
 	cabinet(f, Vector3(36.8, U, 145.5), Vector3(37.38, U + 1.35, 146.18), 0, Color(0.48, 0.5, 0.48))
 	shelf_unit(f, Vector3(33.25, U, 139.2), Vector3(33.65, U + 2.0, 141.6), 17)
-	fan(f, Vector3(35.3, U_TOP, 142.4), 1.0)
+	fan(Vector3(35.3, U_TOP, 142.4), 1.0)
 
 
 static func _records(f: MillKit) -> void:
@@ -1202,7 +1211,7 @@ static func _staff_room(f: MillKit) -> void:
 	for i in 4:
 		var lz := 149.3 + i * 0.5
 		f.box("painted", Vector3(26.6, U, lz), Vector3(27.05, U + 1.85, lz + 0.48), Color(0.32, 0.38, 0.42), true)
-	fan(f, Vector3(29.8, U_TOP, 152.6), 0.7)
+	fan(Vector3(29.8, U_TOP, 152.6), 0.7)
 
 
 # --- Lights and signs -------------------------------------------------------------------
@@ -1273,7 +1282,7 @@ static func _lights(mi: MillInterior, root: Node3D) -> void:
 		var base := 0.7 if key else (0.5 if dim else 1.35)
 		var emit := 4.2 if key else (1.0 if dim else 3.2)
 		mat.emission_energy_multiplier = emit
-		var light := MillBuild.omni(root, at + Vector3(0, -0.35, 0), TUBE, base, 7.0, i % 6 == 1)
+		var light := MillBuild.omni(root, at + Vector3(0, -0.35, 0), TUBE, base, 7.0, true)
 		light.distance_fade_enabled = true
 		light.distance_fade_begin = 30.0
 		light.distance_fade_length = 8.0

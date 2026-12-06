@@ -459,6 +459,14 @@ func set_quality(wanted: String) -> void:
 	viewport.use_taa = taa
 	viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED if taa else Viewport.SCREEN_SPACE_AA_SMAA
 	viewport.positional_shadow_atlas_size = 4096 if high else 2048
+	# Slots for the shadows of lamps, bulbs and tubes. The mill's every light casts
+	# shadows (so none shines through a wall), some forty in the wing alone: the
+	# default 85 slots ran out and lights lost half their shadow, leaving half a
+	# room black. The nearest lights still get the big slots.
+	viewport.positional_shadow_atlas_quad_0 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_4
+	viewport.positional_shadow_atlas_quad_1 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_16
+	viewport.positional_shadow_atlas_quad_2 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_64
+	viewport.positional_shadow_atlas_quad_3 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_64
 	RenderingServer.directional_shadow_atlas_set_size(4096 if high else 2048, true)
 	if moon:
 		moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if high \
