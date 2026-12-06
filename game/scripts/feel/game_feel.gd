@@ -10,7 +10,7 @@ extends Node
 ## - the camera: a step's bob, a dip on landing, a slow breathing sway when
 ##   standing, a little shake on a shot or a hard landing, a wider view when
 ##   running (third person);
-## - stamina: a run lasts about eight seconds, then the player walks, out of
+## - stamina: a sprint (Shift) lasts about twenty seconds, then the player walks, out of
 ##   breath, until it comes back;
 ## - mouse sensitivity and invert-Y from the settings, and the gamepad: left
 ##   stick moves, right stick looks, A jumps, left stick click runs, X uses, Y
@@ -26,8 +26,8 @@ const TEST_ARGS := ["--selftest", "--town-selftest", "--shots", "--preset-shots"
 	"--preset-check", "--mill-selftest", "--wing-selftest", "--mill-shots", "--feel-selftest", "--feel-shots", "--no-title",
 	"--gfx-selftest", "--gfx-shots", "--physics-selftest", "--stability-selftest", "--switch-selftest", "--door-selftest", "--prop-selftest", "--camera-selftest", "--jump-selftest"]
 const BASE_SENSITIVITY := 0.0025
-const STAMINA_SECONDS := 8.0       # a full run
-const STAMINA_BACK := 5.5          # seconds to recover fully, walking or standing
+const STAMINA_SECONDS := 20.0      # a full sprint
+const STAMINA_BACK := 8.0          # seconds to recover fully, walking or standing
 ## The player's house and the mill, where the street's sound fades out.
 const HOUSE := Rect2(-0.5, -8.5, 8.8, 9.0)
 const MILL := Rect2(-44.0, 138.3, 82.0, 45.0)
@@ -589,10 +589,11 @@ func _self_test() -> void:
 	print("TEST feel: walked %.1f m, %d footsteps heard on %s: %s" % [walked, steps, ground_kind(), "PASS" if good else "FAIL"])
 	# running empties the stamina and the player slows to a walk
 	if "can_sprint" in player:
-		stamina = 0.05
+		stamina = 0.02
+		player.face(player.body_yaw() + PI)      # back the way it walked: open ground, not the wall
 		Input.action_press("run")
 		Input.action_press("move_forward")
-		for i in 60:
+		for i in 180:
 			await get_tree().physics_frame
 		var speed := Vector2(player.velocity.x, player.velocity.z).length()
 		Input.action_release("move_forward")
@@ -616,28 +617,28 @@ func _self_test() -> void:
 	# G: the rifle slung on the back, the arms down, no aiming or firing; G again: back up
 	var rig = player.get("rig")
 	if rig and rig.rifle:
+		rig.set_equipped(true)              # it starts slung: up first, then G
+		for i in 40:
+			await get_tree().physics_frame
 		var g := InputEventAction.new()
 		g.action = "toggle_weapon"
 		g.pressed = true
 		Input.parse_input_event(g)
-		player.force_aim = true
 		for i in 40:
 			await get_tree().physics_frame
 		var on_back: bool = rig.rifle.get_parent().name == "SlingAttachment"
 		var arms_down: bool = rig.arms != null and rig.arms.weight > 0.95
 		var no_aim: bool = rig.aim_amount() < 0.05 and not player.call("weapon_ready")
 		var to_back: float = rig.rifle.global_position.distance_to(player.global_position + Vector3.UP * 1.3)
-		player.force_aim = false
-		var up := InputEventAction.new()
-		up.action = "toggle_weapon"
-		up.pressed = true
-		Input.parse_input_event(up)
+		# aiming (the right mouse button) takes it off the back, as in GTA V
+		player.force_aim = true
 		for i in 40:
 			await get_tree().physics_frame
+		player.force_aim = false
 		var in_hand: bool = rig.rifle.get_parent().name == "RightHandAttachment" and player.call("weapon_ready")
 		good = on_back and arms_down and no_aim and to_back < 0.45 and in_hand
 		ok = ok and good
-		print("TEST feel: G slings the rifle (on the back %s, %.2f m from the upper back, arms down %s, no aim %s) and G takes it up again (%s): %s" % [
+		print("TEST feel: G slings the rifle (on the back %s, %.2f m from the upper back, arms down %s, no aim %s) and aiming draws it again (%s): %s" % [
 			on_back, to_back, arms_down, no_aim, in_hand, "PASS" if good else "FAIL"])
 	# Dev Mode: time and weather change at once, even paused; teleport works
 	var presets := main.get_node_or_null("LightingPresets")

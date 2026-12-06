@@ -17,7 +17,8 @@ const WALK_SPEED := CharacterRig.WALK_SPEED      # matched to the character's wa
 const RUN_SPEED := CharacterRig.RUN_SPEED
 const JUMP_VELOCITY := 2.9                        # about 0.6 s in the air: as long as the jump clip's flight
 const MOUSE_SENSITIVITY := 0.0025
-const ACCELERATION := 12.0
+const ACCELERATION := 7.0        # m/s²: walk in a quarter second, sprint in about 0.7 s
+const BRAKING := 10.0
 const ARM_LENGTH := 1.9
 const ARM_LENGTH_AIMING := 1.15
 const SHOULDER := Vector3(0.32, 0.0, 0.0)          # the third-person camera, over the right shoulder
@@ -414,9 +415,14 @@ func _physics_process(delta: float) -> void:
 	var target := direction * speed
 	# On the ground the feet grip; in the air there is next to no control, so a
 	# jump carries the speed it was made with (it used to steer like on the ground).
-	var accel := ACCELERATION if is_on_floor() else ACCELERATION * AIR_CONTROL
-	velocity.x = move_toward(velocity.x, target.x, accel * delta)
-	velocity.z = move_toward(velocity.z, target.z, accel * delta)
+	# The body has weight: it gets up to speed over a few steps (a sprint
+	# takes most of a second) and stops in a step or two, as in RDR2 or GTA V.
+	var flat := Vector3(velocity.x, 0.0, velocity.z)
+	var speeding_up := target.length() > flat.length() and (flat.length() < 0.2 or target.dot(flat) > 0.0)
+	var accel := (ACCELERATION if speeding_up else BRAKING) if is_on_floor() else ACCELERATION * AIR_CONTROL
+	flat = flat.move_toward(target, accel * delta)
+	velocity.x = flat.x
+	velocity.z = flat.z
 	var before := velocity
 	var y_before := global_position.y
 	move_and_slide()
@@ -426,7 +432,10 @@ func _physics_process(delta: float) -> void:
 	_catch_fall(delta)
 
 	var aiming := force_aim or (Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED)
-	aiming = aiming and (rig == null or rig.equipped)     # nothing to aim with the rifle slung
+	# As in GTA V: the rifle rides slung on the back until the player aims,
+	# which takes it off the back and up; G slings it again.
+	if aiming and rig and rig.rifle and not rig.equipped and not input_locked:
+		rig.set_equipped(true)
 	if rig:
 		rig.aiming = aiming
 		rig.aim_yaw = _pivot.rotation.y

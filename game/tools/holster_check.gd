@@ -50,9 +50,10 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 
 	rig.set_equipped(false)
-	for pose in [["idle", Vector3.ZERO], ["walk", Vector3(0, 0, -CharacterRig.WALK_SPEED)]]:
+	for pose in [["idle", Vector3.ZERO], ["walk", Vector3(0, 0, -CharacterRig.WALK_SPEED)],
+			["sprint", Vector3(0, 0, -CharacterRig.RUN_SPEED)]]:
 		var velocity: Vector3 = pose[1]
-		for i in 50:
+		for i in 50 + int(OS.get_cmdline_user_args().has("--late")) * 7:
 			rig.update(velocity, true, 1.0 / 60.0)
 			await process_frame
 		for view in [["back", Vector3(0.5, 1.45, 2.6)], ["side", Vector3(2.8, 1.3, 0.2)],

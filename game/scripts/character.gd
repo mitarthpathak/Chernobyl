@@ -34,7 +34,7 @@ const CLIPS := {"idle": true, "walk": true, "run": true, "rifle_aim": true, "fir
 const AIM_LEG_CLIPS := ["strafe_left", "strafe_right", "walk_back"]
 const HEIGHT := 1.80
 const WALK_SPEED := 1.6          # the player's walk and run (player.gd); the clips are sped up to match
-const RUN_SPEED := 4.2
+const RUN_SPEED := 5.0           # Shift: the sprint
 ## The ground speed each clip was made for, measured from how fast its planted
 ## foot slides back (tools/anim_measure.gd). Playing a clip at any other speed
 ## makes the feet skate, so the clips are played faster or slower to match.
@@ -59,6 +59,7 @@ const FP_READY_DROP := 0.21
 ## G again brings it back to the hands. Seconds for the whole change; the rifle
 ## moves between hand and back half way through, while the arms are moving.
 const HOLSTER_TIME := 0.45
+const LEAN_SPRINT := 0.15        # radians the chest leans forward at a full sprint
 const ArmsRelax := preload("res://scripts/arms_relax.gd")
 
 ## The reflex sight's reticle dot and its two lenses, in rifle space
@@ -85,12 +86,14 @@ var look_pitch := 0.0            # the camera's pitch (radians, + up): the spine
 var aiming := false
 var aim_yaw := 0.0               # where the camera looks, relative to the player: the body turns to it to aim
 var _fire_hold := 0.0            # after a shot from the hip the body faces the target for a moment
-var equipped := true             # the rifle in the hands; false: slung on the back (set_equipped)
+var equipped := false            # the rifle in the hands; false (the start): slung on the back (set_equipped)
 var arms: ArmsRelax              # the arms hanging down while the rifle is slung; null without a rifle
-var _holster := 0.0              # 0 the rifle in the hands, 1 on the back
+var _holster := 1.0              # 0 the rifle in the hands, 1 on the back (where it starts)
 var _sling: BoneAttachment3D     # on the upper spine: where the rifle rides when slung
 var _sling_transform := Transform3D.IDENTITY
 var _hand_transform := Transform3D.IDENTITY
+var _accel := Vector3.ZERO       # the body's acceleration, smoothed: for the lean
+var _last_velocity := Vector3.ZERO
 
 var _player: AnimationPlayer
 var _tree: AnimationTree
@@ -156,6 +159,20 @@ func update(velocity: Vector3, on_floor: bool, delta: float) -> void:
 		grip.weight = maxf(_aim_amount, 1.0 - running) * (1.0 - smoothstep(0.0, 0.5, _holster))
 	if arms:
 		arms.weight = smoothstep(0.0, 1.0, _holster)
+		arms.aim = _aim_amount
+		# how far into a sprint, and the lean: forward into the sprint and into
+		# speeding up, back when pulling up, sideways into a turn
+		arms.run = move_toward(arms.run, clampf((_speed - WALK_SPEED * 1.4) / (RUN_SPEED - WALK_SPEED * 1.4), 0.0, 1.0), delta * 3.0)
+		var v := Vector3(velocity.x, 0.0, velocity.z)
+		if on_floor and delta > 0.0:
+			_accel = _accel.lerp((v - _last_velocity) / delta, clampf(delta * 6.0, 0.0, 1.0))
+		_last_velocity = v
+		var basis_now := global_transform.basis.orthonormalized()
+		var ahead := (basis_now * Vector3.FORWARD).dot(_accel)
+		var side := (basis_now * Vector3.RIGHT).dot(_accel)
+		var want_lean := Vector2(clampf(side * 0.035, -0.16, 0.16),
+			arms.run * LEAN_SPRINT + clampf(ahead * 0.022, -0.09, 0.1)) if on_floor else Vector2.ZERO
+		arms.lean = arms.lean.lerp(want_lean, clampf(delta * 5.0, 0.0, 1.0))
 	# Not aiming, the body turns to face the way it is moving; aiming, it faces
 	# where the camera looks and the legs walk on under it.
 	_fire_hold = maxf(_fire_hold - delta, 0.0)
