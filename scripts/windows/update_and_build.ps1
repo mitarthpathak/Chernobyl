@@ -100,6 +100,28 @@ foreach ($b in $builds) {
     }
 }
 
+# --- Tidy: shortcuts and .exe files from builds under an earlier name -----------
+# Anything this script made before that is no longer one of $builds: a shortcut
+# pointing into game\build*, or a .exe/.pck left beside the current builds.
+$current = $builds | ForEach-Object { Join-Path $Repo $_.Exe }
+$names = $builds | ForEach-Object { "$($_.Name).lnk" }
+foreach ($dir in @($Repo, $desktop)) {
+    Get-ChildItem -Path $dir -Filter "*.lnk" -ErrorAction SilentlyContinue | ForEach-Object {
+        if ($names -contains $_.Name) { return }
+        $target = $shell.CreateShortcut($_.FullName).TargetPath
+        if ($target -and $target.StartsWith((Join-Path $Repo "game\build"), [StringComparison]::OrdinalIgnoreCase)) {
+            Write-Host "Removing old shortcut: $($_.FullName)"
+            Remove-Item $_.FullName -Force
+        }
+    }
+}
+foreach ($exe in $current) {
+    $keep = [IO.Path]::GetFileNameWithoutExtension($exe)
+    Get-ChildItem -Path (Split-Path $exe) -File -ErrorAction SilentlyContinue |
+        Where-Object { $_.Extension -in ".exe", ".pck" -and $_.BaseName -ne $keep } |
+        ForEach-Object { Write-Host "Removing old build: $($_.FullName)"; Remove-Item $_.FullName -Force }
+}
+
 Step "Done"
 Write-Host "Double-click 'Chernobyl (Night)' or 'Chernobyl (Day)' in $Repo or on the Desktop."
 Write-Host "In the game: V = first person / third person, F4 = time and weather."
