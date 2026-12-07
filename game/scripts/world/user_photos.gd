@@ -106,22 +106,32 @@ static func _edge_mask(salt: int) -> Image:
 	return mask
 
 
+static var _exists := {}
+static func has_photo(file: String) -> bool:
+	if not _exists.has(file):
+		_exists[file] = ResourceLoader.exists(USER + file)
+	return _exists[file]
+
+
 static func photo(file: String) -> Texture2D:
-	if not ResourceLoader.exists(USER + file):
+	if not has_photo(file):
 		return null
 	return load(USER + file)
 
 
-## The photo that replaces texture `t`, or null.
-static func _for(t: Texture2D) -> Texture2D:
+## The file name of the photo that replaces texture `t`, or "". Only the name:
+## a decal takes the photo's small copy (small()), and loading the full photo
+## for each of the town's thousand-odd decals, only to drop it again, took
+## seconds at every start.
+static func _for(t: Texture2D) -> String:
 	if t == null or t.resource_path == "" or t.resource_path.begins_with(USER):
-		return null
+		return ""
 	var name := t.resource_path.get_file()
 	if REPLACE.has(name):
-		return photo(REPLACE[name])
-	if name in NOT_BY_NAME:
-		return null
-	return photo(name)
+		name = REPLACE[name]
+	elif name in NOT_BY_NAME:
+		return ""
+	return name if has_photo(name) else ""
 
 
 static func swap_all(root: Node) -> Dictionary:
@@ -133,8 +143,8 @@ static func swap_all(root: Node) -> Dictionary:
 		if n is Decal:
 			var d := n as Decal
 			var p := _for(d.texture_albedo)
-			if p != null:
-				d.texture_albedo = small(p.resource_path.get_file())
+			if p != "":
+				d.texture_albedo = small(p)
 				d.texture_normal = null
 				out["decals"] += 1
 		elif n is GeometryInstance3D:
@@ -164,9 +174,10 @@ static func swap_all(root: Node) -> Dictionary:
 
 
 static func _swap(m: BaseMaterial3D) -> bool:
-	var p := _for(m.albedo_texture)
-	if p == null and BY_MATERIAL.has(m.resource_name):
-		p = photo(BY_MATERIAL[m.resource_name])
+	var name := _for(m.albedo_texture)
+	if name == "" and BY_MATERIAL.has(m.resource_name):
+		name = BY_MATERIAL[m.resource_name]
+	var p := photo(name) if name != "" else null
 	if p == null:
 		return false
 	m.albedo_texture = p
@@ -402,9 +413,7 @@ static func _tree_bits(wp: WorldPass, root: Node3D, rng: RandomNumberGenerator) 
 
 static func _decal(wp: WorldPass, file: String, at: Vector3, into: Vector3, w: float, h: float, depth := 0.5,
 		tint := Color.WHITE, up := Vector3.UP, fade := 60.0) -> Decal:
-	var d := wp.decal(USER + file, at, into, w, h, depth, tint, up, fade)
-	d.texture_albedo = small(file)
-	return d
+	return wp.decal(small(file), at, into, w, h, depth, tint, up, fade)
 
 
 ## One plaque of the four in house_numbers.png (12, 14, 16, 18, left to right).

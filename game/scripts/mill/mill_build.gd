@@ -100,10 +100,14 @@ static func wall(k: MillKit, along_x: bool, a0: float, a1: float, t0: float, t1:
 			k.box(key, Vector3(t0, p[2], p[0]), Vector3(t1, p[3], p[1]), color, true, "", grime)
 
 
-static func decal(parent: Node3D, tex: String, at: Vector3, into: Vector3, width: float, height: float,
+## `tex`: a texture, or a file (in TEXDIR unless a full res:// path).
+static func decal(parent: Node3D, tex: Variant, at: Vector3, into: Vector3, width: float, height: float,
 		depth := 0.4, tint := Color.WHITE, up := Vector3.UP) -> Decal:
 	var d := Decal.new()
-	d.texture_albedo = load(tex if tex.begins_with("res://") else TEXDIR + tex)
+	if tex == null or tex is Texture2D:
+		d.texture_albedo = tex
+	else:
+		d.texture_albedo = load(tex if (tex as String).begins_with("res://") else TEXDIR + tex)
 	d.modulate = tint
 	d.size = Vector3(width, depth, height)
 	var y := -into.normalized()

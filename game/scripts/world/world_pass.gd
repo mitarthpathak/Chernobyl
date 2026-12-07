@@ -118,9 +118,12 @@ func _find_meshes() -> void:
 
 # --- Helpers -------------------------------------------------------------------------------
 
-func decal(tex: String, at: Vector3, into: Vector3, w: float, h: float, depth := 0.5, tint := Color.WHITE,
+## `tex`: a texture, or a file (in TEX unless a full res:// path).
+func decal(tex: Variant, at: Vector3, into: Vector3, w: float, h: float, depth := 0.5, tint := Color.WHITE,
 		up := Vector3.UP, fade := 60.0) -> Decal:
-	var d := MillBuild.decal(self, tex if tex.begins_with("res://") else TEX + tex, at, into, w, h, depth, tint, up)
+	if tex is String and not (tex as String).begins_with("res://"):
+		tex = TEX + tex
+	var d := MillBuild.decal(self, tex, at, into, w, h, depth, tint, up)
 	d.distance_fade_begin = fade
 	d.distance_fade_length = 12.0
 	stats["decals"] = stats.get("decals", 0) + 1
