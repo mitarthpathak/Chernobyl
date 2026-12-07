@@ -1,4 +1,4 @@
-# Blender-Fable-5.2
+# Chernobyl
 
 Storage and tooling for Blender projects that Claude builds through the
 [MCP for Blender](https://github.com/ahujasid/blender-mcp) server. Everything

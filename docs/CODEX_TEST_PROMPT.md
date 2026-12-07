@@ -1,7 +1,7 @@
 You are working in a Godot 4.7.2 + Blender 4.5 game project on Windows 10, in PowerShell.
 
 Project folder (a git worktree): D:\blender\Blender-Fable-5.2\.claude\worktrees\house
-Branch: claude/sweet-fermat-oxmviq (remote: origin)
+Branch: main (remote: origin)
 
 DO NOT touch the main folder D:\blender\Blender-Fable-5.2 itself (it is on the old town-v1 branch with an
 abandoned merge). DO NOT commit, push, rebase, reset --hard or delete anything. DO NOT edit
@@ -21,8 +21,8 @@ STEP 1 - Get every change from the branch
 3. If anything is still modified or untracked, list it for me, then
    `git stash push -u -m "before-pull"` and tell me exactly what was stashed.
 4. `git lfs install --local`
-   `git fetch origin claude/sweet-fermat-oxmviq`
-   `git merge --ff-only origin/claude/sweet-fermat-oxmviq`
+   `git fetch origin main`
+   `git merge --ff-only origin/main`
    `git lfs pull`
 5. Print `git log --oneline -8`. HEAD must be 0214894 or newer.
 6. Check that no Git LFS pointer files are left: list every .png .jpg .glb .gltf .bin .blend .fbx under

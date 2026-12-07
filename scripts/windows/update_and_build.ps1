@@ -14,7 +14,7 @@
 param(
     [switch]$NoPull,
     [string]$Godot = "",
-    [string]$Branch = "claude/sweet-fermat-oxmviq"
+    [string]$Branch = "main"
 )
 
 $ErrorActionPreference = "Stop"
