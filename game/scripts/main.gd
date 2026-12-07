@@ -146,7 +146,7 @@ func _setup_input() -> void:
 		"move_forward": [KEY_W, KEY_UP], "move_back": [KEY_S, KEY_DOWN],
 		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
 		"jump": [KEY_SPACE], "run": [KEY_SHIFT], "interact": [KEY_E], "toggle_quality": [KEY_F1], "toggle_fps": [KEY_F3], "flashlight": [KEY_F],
-		"toggle_view": [KEY_V],
+		"toggle_view": [KEY_V], "toggle_weapon": [KEY_G],
 	}
 	for action in keys:
 		if not InputMap.has_action(action):
@@ -653,4 +653,4 @@ func _self_test() -> void:
 		await get_tree().physics_frame
 	print("TEST fell out of the world, put back at y=%.2f: %s" % [
 		player.global_position.y, "PASS" if player.global_position.y > -1.0 else "FAIL"])
-	get_tree().quit()
+	await ErrorCatcher.quit_quietly(get_tree())        # the landing sound still playing leaked at exit

@@ -229,7 +229,7 @@ func _look_selftest() -> void:
 	print("TEST world menu: opens %s, closes %s" % [open, not _panel.visible])
 	var held := await _input_checks()
 	print("TEST look-selftest passed: ", ok and time_hours > start and flying and back and open and held)
-	get_tree().quit()
+	await ErrorCatcher.quit_quietly(get_tree())     # no sound left playing at exit
 
 
 ## With the World menu open the player stands still; with the free camera

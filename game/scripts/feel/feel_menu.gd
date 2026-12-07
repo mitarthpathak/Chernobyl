@@ -437,7 +437,7 @@ func _build_controls() -> void:
 	_controls_box.add_child(grid)
 	for row in [["", "Keyboard and mouse", "Gamepad"], ["Move", "W A S D", "Left stick"], ["Look", "Mouse", "Right stick"],
 			["Run", "Shift", "Left stick click"], ["Jump", "Space", "A"], ["Use, open, read", "E", "X"], ["Flashlight", "F", "Y"],
-			["First person", "V", "Back"], ["Aim / fire", "Right / left mouse", "LT / RT"], ["Objective", "Tab", "D-pad up"],
+			["First person", "V", "Back"], ["Aim / fire", "Right / left mouse", "LT / RT"], ["Rifle up / slung", "G", "D-pad down"], ["Objective", "Tab", "D-pad up"],
 			["Pause", "Esc", "Start"], ["Dev Mode", "F10", ""], ["Player to free camera", "F7", ""]]:
 		for i in 3:
 			var l := Label.new()

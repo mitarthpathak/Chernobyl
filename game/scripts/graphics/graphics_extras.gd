@@ -563,7 +563,7 @@ func _self_test() -> void:
 	ok = ok and good
 	print("TEST gfx: High turns on depth of field, mist and 16x filtering, Low turns them off: %s" % ("PASS" if good else "FAIL"))
 	print("TEST gfx-selftest passed: ", ok)
-	get_tree().quit()
+	await ErrorCatcher.quit_quietly(get_tree())     # no sound left playing at exit
 
 
 ## `-- --gfx-shots [--out=dir]`: views for checking. Needs a window.

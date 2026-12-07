@@ -178,5 +178,4 @@ func _run() -> void:
 	print("TEST doors: with nobody in the way all %d open and shut fully%s: %s" % [
 		doors.size(), (" except " + ", ".join(stuck)) if stuck else "", "PASS" if free else "FAIL"])
 	print("TEST door-selftest passed: ", ok)
-	await get_tree().create_timer(3.0).timeout     # let the last door sounds end before quitting
-	get_tree().quit()
+	await ErrorCatcher.quit_quietly(get_tree())     # no door sound left playing at exit
