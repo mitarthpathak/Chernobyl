@@ -483,6 +483,60 @@ func mill_lights() -> void:
 	var fill := MillBuild.omni(self, Vector3(3.0, 0.5, 134.5), MERCURY, 0.6, 9.0)
 	fill.name = "street_wallpack_fill"
 	fill.light_specular = 0.2
+	_gooseneck_lamps()
+
+
+## The gooseneck lamps over the dock doors (projects/03-town/tk/mill_road.py,
+## facade_detail) were all dead, so from the road the way in was only a gap
+## between the cold wall packs. The two over dock 04 (the way in) and dock 05
+## (the truck) burn again: warm tungsten under the shade, a pool on the dock
+## edge and the yard in front. Street lights by name, so off by day.
+const GOOSENECKS := [3.0, 11.0]                  # x of each lamp; dock 03's at -5 stays dead
+const TUNGSTEN := Color(1.0, 0.74, 0.46)
+
+
+func _gooseneck_lamps() -> void:
+	var disc := CylinderMesh.new()
+	disc.top_radius = 0.075
+	disc.bottom_radius = 0.075
+	disc.height = 0.012
+	disc.radial_segments = 10
+	disc.rings = 1
+	var glow := StandardMaterial3D.new()
+	glow.resource_name = "tube_on_gooseneck"     # the presets dim it with the street lights
+	glow.albedo_color = TUNGSTEN
+	glow.emission_enabled = true
+	glow.emission = TUNGSTEN
+	glow.emission_energy_multiplier = 6.0
+	disc.material = glow
+	for i in GOOSENECKS.size():
+		var x: float = GOOSENECKS[i]
+		var at := Vector3(x, Y_YARD + 4.186, 136.23)    # just under the dirty glass in the shade
+		var bulb := MeshInstance3D.new()
+		bulb.name = "gooseneck_glow_%d" % i
+		bulb.mesh = disc
+		bulb.position = at
+		bulb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(bulb)
+		var spot := SpotLight3D.new()
+		spot.name = "street_gooseneck_%d" % i
+		var from := at + Vector3(0, -0.04, 0)
+		spot.transform = Transform3D.IDENTITY.looking_at(Vector3(x, Y_YARD, 133.4) - from, Vector3.UP)
+		spot.position = from
+		spot.light_color = TUNGSTEN
+		spot.light_energy = 9.0 if i == 0 else 6.0
+		spot.spot_range = 11.0
+		spot.spot_angle = 58.0
+		spot.spot_attenuation = 1.2
+		spot.spot_angle_attenuation = 1.4
+		spot.light_volumetric_fog_energy = 2.5
+		spot.shadow_enabled = i == 0              # the way in: the bollards and the nosing throw shadows
+		spot.shadow_bias = 0.05
+		spot.distance_fade_enabled = true
+		spot.distance_fade_begin = 70.0
+		spot.distance_fade_length = 12.0
+		spot.light_bake_mode = Light3D.BAKE_DISABLED
+		add_child(spot)
 
 
 var _failing: SpotLight3D

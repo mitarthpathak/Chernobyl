@@ -272,4 +272,4 @@ func _self_test() -> void:
 	ok = ok and good
 	print("TEST physics: a shot's impulse moved a cardboard box %.2f m: %s" % [shoved, "PASS" if good else "FAIL"])
 	print("TEST physics-selftest passed: ", ok)
-	get_tree().quit()
+	await ErrorCatcher.quit_quietly(get_tree())     # no knock left playing at exit

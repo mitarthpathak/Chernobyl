@@ -66,7 +66,7 @@ func _run() -> void:
 	ok = ok and errs.is_empty()
 	print("TEST stability: %d engine or script errors while the game ran: %s" % [errs.size(), "PASS" if errs.is_empty() else "FAIL"])
 	print("TEST stability-selftest passed: ", ok)
-	get_tree().quit()
+	await ErrorCatcher.quit_quietly(get_tree())     # no sound left playing at exit
 
 
 func _space() -> PhysicsDirectSpaceState3D:

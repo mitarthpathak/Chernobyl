@@ -146,7 +146,7 @@ func _setup_input() -> void:
 		"move_forward": [KEY_W, KEY_UP], "move_back": [KEY_S, KEY_DOWN],
 		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
 		"jump": [KEY_SPACE], "run": [KEY_SHIFT], "interact": [KEY_E], "toggle_quality": [KEY_F1], "toggle_fps": [KEY_F3], "flashlight": [KEY_F],
-		"toggle_view": [KEY_V],
+		"toggle_view": [KEY_V], "toggle_weapon": [KEY_G],
 	}
 	for action in keys:
 		if not InputMap.has_action(action):
@@ -472,8 +472,19 @@ func set_quality(wanted: String) -> void:
 		moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if high \
 			else DirectionalLight3D.SHADOW_ORTHOGONAL
 	for lamp in _lamp_lights:
-		# On Low only the lamps the player walks past keep shadows.
-		lamp.shadow_enabled = high or String(lamp.name).contains("hall_table")
+		# Every lamp keeps its shadow on Low too: without one, a lamp lit the
+		# rooms beside it straight through the walls (the bedside lamp on the
+		# landing, the kitchen tube in the hall). Low keeps them cheaper: a
+		# lamp more than 14 m away drops its shadow (from there on it is only
+		# seen through windows, where a leak does not show). The shadows stay
+		# cubes: two hemispheres put the seam through the lampshade round the
+		# bulb, and the shade then shadowed the whole room.
+		lamp.shadow_enabled = true
+		var street := String(lamp.name).contains("sodium")      # lights the whole street: never fades
+		lamp.distance_fade_enabled = not high and not street
+		lamp.distance_fade_begin = 40.0
+		lamp.distance_fade_length = 8.0
+		lamp.distance_fade_shadow = 14.0
 	if _hud:
 		_hud.text = "WASD move   Shift run   Space jump   Mouse look   V view   E door   F flashlight   F1 quality: %s   F3 FPS   Esc free mouse" \
 			% level.capitalize()
@@ -653,4 +664,4 @@ func _self_test() -> void:
 		await get_tree().physics_frame
 	print("TEST fell out of the world, put back at y=%.2f: %s" % [
 		player.global_position.y, "PASS" if player.global_position.y > -1.0 else "FAIL"])
-	get_tree().quit()
+	await ErrorCatcher.quit_quietly(get_tree())        # the landing sound still playing leaked at exit

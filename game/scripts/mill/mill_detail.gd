@@ -106,7 +106,7 @@ static func _receiving(mi: MillInterior, root: Node3D, rng: RandomNumberGenerato
 	k.cylinder("painted", Vector3(-2.8, F + 0.17, 139.5), Vector3(0.36, 0.02, 0.1), 0.16, 12, Color(0.3, 0.4, 0.45), false, 0.13)
 	k.cylinder("painted", Vector3(10.7, F + 0.25, z1 - 0.12), Vector3(0, 0.55, 0), 0.08, 10, Color(0.7, 0.1, 0.08))
 	# broken boards, flattened cartons, wool torn off the bales
-	debris(k, rng, Vector3(9.0, F, 139.6), Vector2(1.5, 0.6), 10, ["wood", "plywood", "wood"])
+	debris(k, rng, Vector3(12.3, F, 141.9), Vector2(1.2, 0.45), 10, ["wood", "plywood", "wood"])    # by the pallets, off the way in
 	for i in 5:
 		k.obox("cardboard", Transform3D(Basis(Vector3.UP, rng.randf() * TAU), Vector3(rng.randf_range(-1.0, 4.0), F + 0.006, rng.randf_range(139.0, 142.2))),
 			Vector3(rng.randf_range(0.5, 0.9), 0.012, rng.randf_range(0.4, 0.7)), Color(0.75, 0.62, 0.45))
@@ -137,7 +137,7 @@ static func _receiving(mi: MillInterior, root: Node3D, rng: RandomNumberGenerato
 	MillWingDetail.poster(root, Vector3(12.2, F + 1.5, z1 - 0.01), PI, 0, Vector2(0.5, 0.5))
 	for x: float in [-6.4, 1.6, 8.8, 13.6]:
 		decal(root, PhotoTextures.GEN + "rust_streaks.png", Vector3(x, 0.5, z0), Vector3(0, 0, -1), 0.5, 1.4, 0.3)
-	for fp: Array in [[Vector3(3.0, F, 139.6), Vector3(0.6, 0, 1)], [Vector3(6.0, F, 142.0), Vector3(1, 0, 0.3)], [Vector3(-0.6, F, 141.2), Vector3(-1, 0, 0)]]:
+	for fp: Array in [[Vector3(3.0, F, 139.6), Vector3(0.6, 0, 1)], [Vector3(6.8, F, 139.4), Vector3(1, 0, 0.15)], [Vector3(-0.6, F, 141.2), Vector3(-1, 0, 0)]]:
 		decal(root, PhotoTextures.GEN + "dirt_footprints.png", fp[0], Vector3.DOWN, 1.0, 2.0, 0.3, Color(1, 1, 1, 0.85), (fp[1] as Vector3).normalized())
 
 

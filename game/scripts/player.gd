@@ -4,8 +4,9 @@ extends CharacterBody3D
 ##
 ## If the Mixamo character files are in res://assets/character/ the capsule is
 ## replaced by the animated human holding the rifle (scripts/character.gd):
-## hold the right mouse button to aim, click the left to fire. Without those
-## files nothing changes.
+## hold the right mouse button to aim, click the left to fire, G to sling the
+## rifle on the back (no aiming or firing) and G again to take it back up.
+## Without those files nothing changes.
 ##
 ## V switches between this over-the-shoulder camera and first person: the
 ## camera at the character's eyes (its head hidden), the body always facing
@@ -16,7 +17,8 @@ const WALK_SPEED := CharacterRig.WALK_SPEED      # matched to the character's wa
 const RUN_SPEED := CharacterRig.RUN_SPEED
 const JUMP_VELOCITY := 2.9                        # about 0.6 s in the air: as long as the jump clip's flight
 const MOUSE_SENSITIVITY := 0.0025
-const ACCELERATION := 12.0
+const ACCELERATION := 7.0        # m/s²: walk in a quarter second, sprint in about 0.7 s
+const BRAKING := 10.0
 const ARM_LENGTH := 1.9
 const ARM_LENGTH_AIMING := 1.15
 const SHOULDER := Vector3(0.32, 0.0, 0.0)          # the third-person camera, over the right shoulder
@@ -171,12 +173,26 @@ func set_first_person(on: bool) -> void:
 func _eye_target() -> Vector3:
 	if rig == null:
 		return Vector3(0.0, EYE_HEIGHT, 0.0)
-	if rig.rifle == null:
+	if rig.rifle == null or not rig.equipped:
 		return rig.eye_position() - global_position
 	var view := camera.global_transform.basis.orthonormalized()
 	var at_ready: Vector3 = view * Vector3(-READY_LEFT, READY_UP, READY_BACK)
 	var aimed: Vector3 = view * Vector3(0.0, 0.0, EYE_RELIEF)
 	return rig.reticle_position() + at_ready.lerp(aimed, _ads) - global_position
+
+
+## G: sling the rifle on the back, or take it back up. Returns whether it is
+## now in the hands.
+func toggle_weapon() -> bool:
+	if rig == null or rig.rifle == null:
+		return false
+	rig.set_equipped(not rig.equipped)
+	return rig.equipped
+
+
+## The rifle is up and can fire: in the hands, not slung or on its way.
+func weapon_ready() -> bool:
+	return rig != null and rig.is_armed()
 
 
 ## Turn the player to `yaw`, with the camera behind it and the body facing the
@@ -370,11 +386,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		# and scrolling over a freed pointer used to capture it again.
 		if event.button_index != MOUSE_BUTTON_LEFT and event.button_index != MOUSE_BUTTON_RIGHT:
 			return
-		if rig and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and event.button_index == MOUSE_BUTTON_LEFT:
+		if rig and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and event.button_index == MOUSE_BUTTON_LEFT \
+				and weapon_ready():
 			rig.fire()
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif event.is_action_pressed("toggle_view"):
 		set_first_person(not first_person)
+	elif event.is_action_pressed("toggle_weapon") and not event.is_echo():
+		toggle_weapon()
 	elif event.is_action_pressed("flashlight"):
 		flashlight.visible = not flashlight.visible
 	elif event.is_action_pressed("ui_cancel"):
@@ -398,9 +417,14 @@ func _physics_process(delta: float) -> void:
 	var target := direction * speed
 	# On the ground the feet grip; in the air there is next to no control, so a
 	# jump carries the speed it was made with (it used to steer like on the ground).
-	var accel := ACCELERATION if is_on_floor() else ACCELERATION * AIR_CONTROL
-	velocity.x = move_toward(velocity.x, target.x, accel * delta)
-	velocity.z = move_toward(velocity.z, target.z, accel * delta)
+	# The body has weight: it gets up to speed over a few steps (a sprint
+	# takes most of a second) and stops in a step or two, as in RDR2 or GTA V.
+	var flat := Vector3(velocity.x, 0.0, velocity.z)
+	var speeding_up := target.length() > flat.length() and (flat.length() < 0.2 or target.dot(flat) > 0.0)
+	var accel := (ACCELERATION if speeding_up else BRAKING) if is_on_floor() else ACCELERATION * AIR_CONTROL
+	flat = flat.move_toward(target, accel * delta)
+	velocity.x = flat.x
+	velocity.z = flat.z
 	var before := velocity
 	var y_before := global_position.y
 	move_and_slide()
@@ -410,6 +434,10 @@ func _physics_process(delta: float) -> void:
 	_catch_fall(delta)
 
 	var aiming := force_aim or (Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED)
+	# As in GTA V: the rifle rides slung on the back until the player aims,
+	# which takes it off the back and up; G slings it again.
+	if aiming and rig and rig.rifle and not rig.equipped and not input_locked:
+		rig.set_equipped(true)
 	if rig:
 		rig.aiming = aiming
 		rig.aim_yaw = _pivot.rotation.y

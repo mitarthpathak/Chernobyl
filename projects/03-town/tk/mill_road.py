@@ -348,7 +348,7 @@ def receiving_yard():
         gate.tube([(3.76,-121.17,z+1.38-a),(3.80+0.03*(k%2),-121.12,z+1.33-a),
                    (3.76,-121.17,z+1.28-a)],0.013,"metal_rust",segments=4)
     gate.box((0.78,-121.36,z+3.24),(7,-121.12,z+3.93),"metal_painted",color=(0.16,0.20,0.17))
-    iron_letters(gate,"H LDEN  MIL S",3.9,-121.08,z+3.36,0.58)
+    iron_letters(gate,"CHERN BYL  MIL S",3.9,-121.08,z+3.36,0.58)
     # Returning wing fences enclose the yard behind the gate.
     for x in (-8.97,18.97):
         gate.box((x-0.10,-137,z),(x+0.10,-121,z+2.24),"brick")

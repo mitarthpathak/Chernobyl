@@ -1,18 +1,26 @@
 class_name WindLitter
 extends Node3D
 ## Paper on the move (WorldPass.build calls attach()): sheets of old
-## newspaper and flyers blown along the streets in gusts, skipping, flipping
-## and sliding, and two plastic bags caught on the fences, flapping.
+## newspaper and flyers blown along the streets in gusts, and two plastic bags
+## caught on the fences, flapping.
 ##
-## A sheet travels down the wind over road, pavement and paths; where the
-## ground under it is anything else (a lawn, a wall, the edge) or it has gone
-## far enough, it starts again upwind. The ground is found by ray each frame,
-## so the sheets follow the kerbs and the camber. Only while the town is shown.
+## Each sheet is a light flat thing with a little grip on the ground. It lies
+## still until a gust beats that grip, then slides and turns with the wind,
+## and a strong gust gets under an edge and lifts it: it tumbles over once or
+## twice, falls slowly and lands flat, face up or face down. The gusts run
+## down the street, so neighbouring sheets go together. Over anything but
+## road, pavement and paths (a lawn, a kerb it cannot climb, a wall) it is
+## caught and lies there; caught, or at the end of its run, it goes back
+## upwind only while neither place is in view. The ground is found by ray, so
+## the sheets follow the kerbs and the camber. Only while the town is shown.
 
 const SHEETS := 12
 const BAG_WIND := Vector3(0.94, 0.0, 0.34)
 const OK_GROUND := ["ground_road", "ground_sidewalks", "ground_paths"]
 const RUN := 34.0                               # metres a sheet goes before it starts again
+const WIND := 4.2                               # m/s at the top of a gust
+const FALL := 0.9                               # m/s: paper does not fall faster than this
+const REST := 5.0                               # seconds caught before it may start again (out of view)
 ## Where the sheets start, and the way each street funnels the wind: east
 ## along Ashgrove Street (road z 10.2..18.1), south down Mill Road (x 0..7).
 const STARTS := [[Vector3(-28.0, 0, 11.5), Vector3(0.97, 0, 0.12)], [Vector3(-24.0, 0, 14.5), Vector3(0.98, 0, 0.05)],
@@ -23,10 +31,29 @@ const STARTS := [[Vector3(-28.0, 0, 11.5), Vector3(0.97, 0, 0.12)], [Vector3(-24
 	[Vector3(1.0, 0, 36.0), Vector3(0.0, 0, 1.0)], [Vector3(-14.0, 0, 13.0), Vector3(0.95, 0, 0.2)]]
 var wp: WorldPass
 var rng := RandomNumberGenerator.new()
-var _sheets: Array = []       # [node, start, pos, travelled, seed, spin, alive]
+var _sheets: Array[Sheet] = []
 var _bags: Array = []         # [node, anchor, seed]
 var _t := 0.0
 var stats := {"sheets": 0, "bags": 0}
+
+
+class Sheet:
+	var node: MeshInstance3D
+	var start: Vector3
+	var dir: Vector3              # down the street, the way the wind funnels
+	var pos: Vector3              # on the ground under it
+	var vel := Vector3.ZERO       # flat
+	var height := 0.0             # above the ground while it flies
+	var vy := 0.0
+	var yaw := 0.0
+	var spin := 0.0               # rad/s about the vertical
+	var roll := 0.0               # about its own width: 0 face up, PI face down, between while it tumbles
+	var roll_rate := 0.0
+	var travelled := 0.0
+	var grip := 0.5               # how hard it must blow (0..1) to move it
+	var seed := 0.0
+	var caught := 0.0             # seconds lying caught
+	var air := 0.0                # 0 lying, 1 in the air: eases the flutter in and out
 
 
 static func attach(world_pass: WorldPass) -> Dictionary:
@@ -57,10 +84,24 @@ func _build() -> Dictionary:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.visibility_range_end = 60.0
 		add_child(mi)
-		var start := Vector3(s.x, float(g[1]), s.z)
+		var sheet := Sheet.new()
+		sheet.node = mi
+		sheet.start = Vector3(s.x, float(g[1]), s.z)
+		sheet.dir = dir
+		sheet.seed = rng.randf() * 100.0
+		sheet.grip = rng.randf_range(0.3, 0.45) if i % 3 == 0 else rng.randf_range(0.4, 0.62)    # flyers are lighter
+		sheet.yaw = atan2(dir.x, dir.z) + rng.randf_range(-1.2, 1.2)
+		sheet.roll = PI if rng.randf() < 0.4 else 0.0
 		# spread them along their runs so they are not all at the start
 		var along := rng.randf() * 6.0
-		_sheets.append([mi, start, start + dir * along, along, rng.randf() * 100.0, rng.randf_range(-1.0, 1.0), dir])
+		var there := wp._surface(s.x + dir.x * along, s.z + dir.z * along)
+		if not there.is_empty() and String(there[0]) in OK_GROUND:
+			sheet.pos = Vector3(s.x + dir.x * along, float(there[1]), s.z + dir.z * along)
+			sheet.travelled = along
+		else:
+			sheet.pos = sheet.start
+		_sheets.append(sheet)
+		_pose(sheet, 0.0)
 	# plastic bags snagged on the fences: a few cards that flap round their anchor
 	for at: Vector3 in [Vector3(-31.0, 0.0, 30.0), Vector3(38.6, 0.0, 12.0)]:
 		var bag := Node3D.new()
@@ -106,31 +147,8 @@ func _process(delta: float) -> void:
 		return
 	delta = minf(delta, 0.1)
 	_t += delta
-	for s: Array in _sheets:
-		var node: MeshInstance3D = s[0]
-		var seed: float = s[4]
-		var gust := _gust(seed)
-		var speed := gust * gust * 3.2
-		var pos: Vector3 = s[2]
-		var dir: Vector3 = s[6]
-		pos += (dir + dir.cross(Vector3.UP) * 0.25 * sin(_t * 0.7 + seed)).normalized() * speed * delta
-		var travelled: float = float(s[3]) + speed * delta
-		var g := wp._surface(pos.x, pos.z)
-		if g.is_empty() or not (String(g[0]) in OK_GROUND) or travelled > RUN:
-			pos = s[1]
-			travelled = 0.0
-			g = wp._surface(pos.x, pos.z)
-		var ground: float = float(g[1]) if not g.is_empty() else pos.y
-		# it lifts and skips when the gust is up, and lies flat when it drops
-		var hop := maxf(sin(_t * (4.0 + gust * 3.0) + seed), 0.0) * gust * gust * 0.35
-		pos.y = ground
-		s[2] = pos
-		s[3] = travelled
-		var flip := float(s[5]) * _t * 3.0 * gust
-		var lie := Basis(Vector3.RIGHT, -PI / 2.0)
-		var b := Basis(Vector3.UP, atan2(dir.x, dir.z) + sin(_t * 0.5 + seed) * 0.6) \
-			* Basis(Vector3.RIGHT, lerpf(0.0, sin(flip) * 1.2, gust)) * lie
-		node.transform = Transform3D(b, pos + Vector3(0, 0.012 + hop, 0))
+	for sheet in _sheets:
+		_blow(sheet, delta)
 	for bag: Array in _bags:
 		var n: Node3D = bag[0]
 		var seed: float = bag[2]
@@ -138,3 +156,74 @@ func _process(delta: float) -> void:
 		n.rotation = Vector3(sin(_t * 9.0 + seed) * 0.5 * gust, atan2(BAG_WIND.x, BAG_WIND.z) + sin(_t * 2.0 + seed) * 0.3,
 			-0.6 * gust + sin(_t * 13.0 + seed) * 0.25 * gust)
 		n.position = (bag[1] as Vector3) + BAG_WIND * gust * 0.12
+
+
+func _blow(s: Sheet, delta: float) -> void:
+	# the gust where this sheet is: it runs down the street, so neighbours go together
+	var gust := _gust(s.seed * 0.08 - s.pos.dot(s.dir) * 0.35)
+	var flying := s.height > 0.0 or s.vy > 0.0
+	# on the ground it moves only while the gust beats its grip
+	var push := 1.0 if flying else clampf((gust - s.grip) / 0.22, 0.0, 1.0)
+	var veer := s.dir.cross(Vector3.UP) * 0.3 * sin(_t * 0.23 + s.seed)
+	var wind := (s.dir + veer).normalized() * gust * WIND * push
+	s.vel += (wind - s.vel) * clampf((1.8 if flying else 1.1) * delta, 0.0, 1.0)
+	if not flying:
+		s.vel = s.vel.move_toward(Vector3.ZERO, (1.0 - push) * 4.0 * delta)    # friction: it stops quickly
+	var speed := s.vel.length()
+	# a strong gust gets under an edge and lifts it
+	if not flying and push > 0.7 and speed > 1.2 and rng.randf() < delta * 0.35 * push:
+		s.vy = rng.randf_range(0.9, 1.9) * push
+		s.roll_rate = rng.randf_range(4.0, 7.5) * (1.0 if rng.randf() < 0.5 else -1.0)
+		flying = true
+	if flying:
+		s.vy = maxf(s.vy - 5.5 * delta, -FALL)
+		s.height += s.vy * delta
+		s.roll += s.roll_rate * delta
+		s.roll_rate = move_toward(s.roll_rate, 0.0, 2.0 * delta)
+		if s.height <= 0.0:
+			s.height = 0.0
+			s.vy = 0.0
+			s.roll_rate = 0.0
+	else:
+		# lying: settle flat, face up or face down, whichever is nearer
+		s.roll = move_toward(s.roll, roundf(s.roll / PI) * PI, 5.0 * delta)
+	# it turns as it goes, and stops turning when it stops
+	var turn := sin(_t * 0.9 + s.seed * 3.0) * minf(speed, 2.5) * (1.6 if flying else 0.8)
+	s.spin = lerpf(s.spin, turn, clampf(3.0 * delta, 0.0, 1.0))
+	s.yaw += s.spin * delta
+	if speed > 0.01:
+		var next := s.pos + s.vel * delta
+		var g := wp._surface(next.x, next.z)
+		if not g.is_empty() and String(g[0]) in OK_GROUND and s.travelled < RUN:
+			s.travelled += speed * delta
+			s.pos = Vector3(next.x, float(g[1]), next.z)
+			s.caught = 0.0
+		else:
+			s.vel = Vector3.ZERO           # against the kerb, the lawn, the wall: it lies there
+			s.caught += delta
+	elif s.travelled >= RUN:
+		s.caught += delta
+	s.air = move_toward(s.air, 1.0 if flying else 0.0, 4.0 * delta)
+	if s.caught > REST and not flying and not _seen(s.pos) and not _seen(s.start):
+		s.pos = s.start
+		s.travelled = 0.0
+		s.caught = 0.0
+		s.vel = Vector3.ZERO
+	_pose(s, speed)
+
+
+func _pose(s: Sheet, speed: float) -> void:
+	# sliding, the leading edge lifts and flutters a little
+	var edge := minf(speed * 0.1, 0.22) * (0.6 + 0.4 * sin(_t * 11.0 + s.seed)) * (1.0 - s.air)
+	var wobble := sin(_t * 6.0 + s.seed) * 0.35 * s.air
+	var b := Basis(Vector3.UP, s.yaw) * Basis(Vector3.FORWARD, wobble) \
+		* Basis(Vector3.RIGHT, s.roll + edge) * Basis(Vector3.RIGHT, -PI / 2.0)
+	s.node.transform = Transform3D(b, s.pos + Vector3(0, 0.012 + s.height, 0))
+
+
+## Whether a camera could see this spot: then a sheet does not jump there or away.
+func _seen(p: Vector3) -> bool:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return false
+	return cam.global_position.distance_to(p) < 60.0 and cam.is_position_in_frustum(p + Vector3.UP * 0.05)
