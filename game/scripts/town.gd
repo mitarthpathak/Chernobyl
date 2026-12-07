@@ -690,8 +690,10 @@ func _walk(player: CharacterBody3D, yaw: float, seconds: float, stop: Callable =
 
 
 ## Walks towards a point on the ground (x and z only), turning to it as it goes.
-## True once within half a metre, false if the time runs out first.
+## True once within half a metre, false if the time runs out first or the
+## player fell out of the world on the way (and was put back).
 func _walk_to(player: CharacterBody3D, target: Vector3, seconds: float) -> bool:
+	var falls: int = player.get("falls")
 	Input.action_press("move_forward")
 	var arrived := false
 	for i in int(seconds * 60.0):
@@ -705,6 +707,9 @@ func _walk_to(player: CharacterBody3D, target: Vector3, seconds: float) -> bool:
 	Input.action_release("move_forward")
 	for i in 10:
 		await get_tree().physics_frame
+	if int(player.get("falls")) > falls:
+		print("TEST fell out of the world on the way to %s" % target)
+		return false
 	return arrived
 
 

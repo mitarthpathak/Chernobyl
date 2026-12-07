@@ -1150,7 +1150,10 @@ func _self_test() -> void:
 
 
 ## Walks towards a point (x and z), turning to it as it goes; true once there.
+## A fall out of the world on the way counts as not getting there, though the
+## player is put back and may walk on (a hole in the floor is a failure).
 func _walk_to(target: Vector3, seconds: float) -> bool:
+	var falls: int = player.get("falls")
 	Input.action_press("move_forward")
 	var arrived := false
 	for i in int(seconds * 60.0):
@@ -1164,6 +1167,9 @@ func _walk_to(target: Vector3, seconds: float) -> bool:
 	Input.action_release("move_forward")
 	for i in 8:
 		await get_tree().physics_frame
+	if int(player.get("falls")) > falls:
+		print("TEST fell out of the world on the way to %s" % target)
+		return false
 	return arrived
 
 

@@ -141,6 +141,14 @@ static func _window_holes(floor_y: float, south: bool) -> Array:
 
 static func _shell(k: MillKit) -> void:
 	k.box("tile", Vector3(X0, F - 0.3, Z0), Vector3(X1, F, Z1), Color.WHITE, true, "-y")
+	# the floor through the two doors in from the mill: the halls' floors stop at
+	# their own walls and this one at the wing's, which left the depth of the wall
+	# (0.3 m at door B, 0.6 m at door C) open under each doorway, and the player
+	# could drop through it out of the world
+	var db := MillGuide.WING_DOOR_B
+	var dc := MillGuide.WING_DOOR_C
+	k.box("concrete", Vector3(X0 - 0.3, F - 0.3, db.position.x), Vector3(X0, F, db.end.x), Color(0.8, 0.78, 0.74), true, "-y")
+	k.box("concrete", Vector3(dc.position.x, F - 0.3, Z1), Vector3(dc.end.x, F, Z1 + 0.6), Color(0.8, 0.78, 0.74), true, "-y")
 	# the floor between, with the stairwell open over the flight
 	for r: Rect2 in [Rect2(X0, Z0, STAIR.position.x - X0, Z1 - Z0), Rect2(STAIR.position.x, Z0, X1 - STAIR.position.x, STAIR.position.y - Z0)]:
 		k.box("ceiling", Vector3(r.position.x, G_TOP, r.position.y), Vector3(r.end.x, U - 0.03, r.end.y), Color.WHITE, true, "+y")
