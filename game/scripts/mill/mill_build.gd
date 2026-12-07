@@ -1,6 +1,6 @@
 class_name MillBuild
 extends RefCounted
-## Builds the inside of the Halden mill (scripts/mill/mill_interior.gd calls
+## Builds the inside of the Chernobyl mill (scripts/mill/mill_interior.gd calls
 ## build()). Godot coordinates; the mill's outside is projects/03-town's
 ## tk/store.py `mill()` and tk/mill_road.py `receiving_yard()`, and every room
 ## here sits inside those walls:
@@ -67,6 +67,9 @@ static func build(mi: MillInterior) -> void:
 
 # --- Helpers ----------------------------------------------------------------------
 
+const SLIVER := 0.005                # metres: thinner wall pieces are left out (see wall())
+
+
 ## A wall along x (thickness z0..z1) or along z (thickness x0..x1), from y0 to
 ## y1, with rectangular openings (Rect2: along-position, y, width, height).
 static func wall(k: MillKit, along_x: bool, a0: float, a1: float, t0: float, t1: float, y0: float, y1: float,
@@ -75,15 +78,20 @@ static func wall(k: MillKit, along_x: bool, a0: float, a1: float, t0: float, t1:
 	sorted.sort_custom(func(p: Rect2, q: Rect2) -> bool: return p.position.x < q.position.x)
 	var cur := a0
 	var pieces: Array = []      # [a0, a1, y0, y1]
+	# A Rect2 holds 32-bit floats, the wall's bounds 64-bit ones: a door cut from
+	# the floor, Rect2(x, F, ...), starts 0.00000008 m above F. Compared exactly,
+	# that left a sill of no height under every such door, whose top fought the
+	# floor and showed as a strip of wall paint across the doorway. Pieces
+	# thinner than SLIVER are not built.
 	for h: Rect2 in sorted:
-		if h.position.x > cur:
+		if h.position.x > cur + SLIVER:
 			pieces.append([cur, h.position.x, y0, y1])
-		if h.position.y > y0:
+		if h.position.y > y0 + SLIVER:
 			pieces.append([h.position.x, h.end.x, y0, h.position.y])
-		if h.end.y < y1:
+		if h.end.y < y1 - SLIVER:
 			pieces.append([h.position.x, h.end.x, h.end.y, y1])
 		cur = h.end.x
-	if cur < a1:
+	if cur < a1 - SLIVER:
 		pieces.append([cur, a1, y0, y1])
 	for p in pieces:
 		if along_x:
@@ -92,10 +100,14 @@ static func wall(k: MillKit, along_x: bool, a0: float, a1: float, t0: float, t1:
 			k.box(key, Vector3(t0, p[2], p[0]), Vector3(t1, p[3], p[1]), color, true, "", grime)
 
 
-static func decal(parent: Node3D, tex: String, at: Vector3, into: Vector3, width: float, height: float,
+## `tex`: a texture, or a file (in TEXDIR unless a full res:// path).
+static func decal(parent: Node3D, tex: Variant, at: Vector3, into: Vector3, width: float, height: float,
 		depth := 0.4, tint := Color.WHITE, up := Vector3.UP) -> Decal:
 	var d := Decal.new()
-	d.texture_albedo = load(tex if tex.begins_with("res://") else TEXDIR + tex)
+	if tex == null or tex is Texture2D:
+		d.texture_albedo = tex
+	else:
+		d.texture_albedo = load(tex if (tex as String).begins_with("res://") else TEXDIR + tex)
 	d.modulate = tint
 	d.size = Vector3(width, depth, height)
 	var y := -into.normalized()
@@ -251,7 +263,7 @@ static func _room_a(mi: MillInterior, parent: Node3D) -> void:
 	var z0 := A_Z.x
 	var z1 := A_Z.y
 	k.box("floor", Vector3(x0, F - 0.3, z0), Vector3(x1, F, z1 + 0.6), Color(0.8, 0.78, 0.74), true, "-y")
-	k.box("tin", Vector3(x0, A_TOP, z0), Vector3(x1, A_TOP + 0.12, z1), Color(0.6, 0.56, 0.52), false, "+y")
+	k.box("tin", Vector3(x0, A_TOP, z0), Vector3(x1, A_TOP + 0.12, z1), Color(0.6, 0.56, 0.52), false)   # top face too: a thick shadow, no sky at the wall tops
 	wall(k, false, z0, z1 + 0.6, x0 - 0.3, x0, F, A_TOP)
 	wall(k, false, z0, z1 + 0.6, x1, x1 + 0.3, F, A_TOP)
 	# the north wall is the facade's back face (cut open by MillInterior); the south wall
@@ -371,7 +383,7 @@ static func _room_b(mi: MillInterior, parent: Node3D) -> void:
 	var hole := Rect2(0.0, 146.0, 6.0, 5.0)
 	for r in [Rect2(x0, z0 - 0.6, hole.position.x - x0, z1 - z0 + 1.2), Rect2(hole.end.x, z0 - 0.6, x1 - hole.end.x, z1 - z0 + 1.2),
 			Rect2(hole.position.x, z0 - 0.6, hole.size.x, hole.position.y - z0 + 0.6), Rect2(hole.position.x, hole.end.y, hole.size.x, z1 + 0.6 - hole.end.y)]:
-		k.box("wood", Vector3(r.position.x, B_TOP, r.position.y), Vector3(r.end.x, B_TOP + 0.25, r.end.y), Color(0.5, 0.45, 0.4), false, "+y")
+		k.box("wood", Vector3(r.position.x, B_TOP, r.position.y), Vector3(r.end.x, B_TOP + 0.25, r.end.y), Color(0.5, 0.45, 0.4), false)   # top face too: a thick shadow, no sky at the wall tops
 	# roof beams across, some ending at the hole, one hanging down into it
 	var bx := x0 + 2.0
 	while bx < x1:

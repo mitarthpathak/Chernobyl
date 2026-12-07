@@ -1,4 +1,4 @@
-"""Town plan for Halden Ridge: every dimension of the town in one place.
+"""Town plan for Chernobyl: every dimension of the town in one place.
 
 Pure data, no bpy. The layout drawing (layout.py), the Blender build
 (build.py) and the Godot town script all read this file, so a change here
@@ -188,7 +188,7 @@ LOTS = (
                  wear=0.7, door_at=2.9, storeys=1, kind="cottage", apron=(1.9, -1.8, 4.8, 0.0)),
         lawn="overgrown", fence="none"),
     Lot("L5", "17 Ashgrove Street", (8.6, -40.0, 38.5, -19.7),
-        "Halden Ridge Community Hospital, closed: two storeys of brick and ribbon windows, the emergency bay at the east end.",
+        "Chernobyl Community Hospital, closed: two storeys of brick and ribbon windows, the emergency bay at the east end.",
         KitHouse(22.0, 13.0, "n", (33.0, -23.5), "flat", "entry", "putty", trim="trim_grey",
                  wear=0.75, door_at=9.5, kind="hospital", apron=(0.0, -3.6, 22.0, 0.0)),
         lawn="dead", fence="none"),

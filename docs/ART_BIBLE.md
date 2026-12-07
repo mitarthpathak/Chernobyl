@@ -4,7 +4,7 @@ One page. Everything built for this project should be checked against it.
 
 ## Setting
 
-**Halden Ridge**, a fictional small town in the north-eastern United States,
+**Chernobyl**, a fictional small town in the north-eastern United States,
 **late 1990s**. A mill town past its best: the mill has closed, half the
 street is empty, the rest is hanging on. Inspired by classic foggy-town
 survival horror, but every building, name and sign is our own. Nothing is

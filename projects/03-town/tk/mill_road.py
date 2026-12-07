@@ -1,4 +1,4 @@
-"""The county road and receiving yard south of Halden Ridge. Plan coordinates in metres."""
+"""The county road and receiving yard south of Chernobyl. Plan coordinates in metres."""
 import math
 import random
 

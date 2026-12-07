@@ -1,6 +1,6 @@
 class_name MillInterior
 extends Node3D
-## The way into the Halden mill, and everything inside it.
+## The way into the Chernobyl mill, and everything inside it.
 ##
 ## town.gd calls MillInterior.attach(self) once the town is set up. Then:
 ##
@@ -879,10 +879,13 @@ func _apply_quality(q: String) -> void:
 		s.visible = not high
 	_moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if high else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	_dust.amount = 220 if high else 90
+	# Every lamp, bulb and tube casts shadows at both qualities. Without them a
+	# light shines straight through the walls into the rooms next door: the
+	# wing's failing tubes never had shadows, and on Low no light did.
 	for f in flickers:
 		var l := f["light"] as Light3D
-		if l is OmniLight3D and f["kind"] in ["bulb", "lamp"]:
-			l.shadow_enabled = high
+		if l is OmniLight3D and f["kind"] in ["bulb", "lamp", "tube"]:
+			l.shadow_enabled = true
 
 
 var _base_exposure := 1.8
@@ -1147,7 +1150,10 @@ func _self_test() -> void:
 
 
 ## Walks towards a point (x and z), turning to it as it goes; true once there.
+## A fall out of the world on the way counts as not getting there, though the
+## player is put back and may walk on (a hole in the floor is a failure).
 func _walk_to(target: Vector3, seconds: float) -> bool:
+	var falls: int = player.get("falls")
 	Input.action_press("move_forward")
 	var arrived := false
 	for i in int(seconds * 60.0):
@@ -1161,6 +1167,9 @@ func _walk_to(target: Vector3, seconds: float) -> bool:
 	Input.action_release("move_forward")
 	for i in 8:
 		await get_tree().physics_frame
+	if int(player.get("falls")) > falls:
+		print("TEST fell out of the world on the way to %s" % target)
+		return false
 	return arrived
 
 

@@ -1,4 +1,4 @@
-"""Build Halden Ridge in Blender from plan.py.
+"""Build Chernobyl in Blender from plan.py.
 
 Runs in Blender (4.5 or later), in the background:
 
@@ -264,15 +264,28 @@ def save_and_export(scene):
     keep = [o for o in bpy.data.objects if not any(c.name == "kit" for c in o.users_collection)]
     for o in keep:
         o.select_set(True)
+    # The exporter of Blender 5.x writes an active colour attribute as 16-bit
+    # colour clamped to 0..1 (4.x wrote floats). Some tints here are above 1
+    # (the hospital's concrete, tail lamps, plastic), so keep them as floats.
+    from io_scene_gltf2.blender.com import conversion as gltf_conv
+    component_type = gltf_conv.get_component_type
+    gltf_conv.get_component_type = lambda t: component_type("FLOAT_COLOR" if t == "BYTE_COLOR" else t)
+    try:
+        _export_gltf()
+    finally:
+        gltf_conv.get_component_type = component_type
+    copy_lawn_textures()
+    size = sum(f.stat().st_size for f in GLB.parent.rglob("*") if f.is_file() and f.suffix != ".import")
+    print("exported", GLB, size // 1024, "KB with textures")
+
+
+def _export_gltf():
     bpy.ops.export_scene.gltf(
         filepath=str(GLB), export_format="GLTF_SEPARATE", export_texture_dir="textures", use_selection=True, export_apply=False,
         export_lights=True, export_cameras=False, export_extras=True, export_yup=True,
         export_image_format="AUTO", export_vertex_color="ACTIVE", export_all_vertex_colors=False,
         export_texcoords=True, export_normals=True, export_materials="EXPORT",
     )
-    copy_lawn_textures()
-    size = sum(f.stat().st_size for f in GLB.parent.rglob("*") if f.is_file() and f.suffix != ".import")
-    print("exported", GLB, size // 1024, "KB with textures")
 
 
 def stats():

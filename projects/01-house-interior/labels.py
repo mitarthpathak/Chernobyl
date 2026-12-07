@@ -3,7 +3,7 @@
     python3 projects/01-house-interior/labels.py
 
 Everything on the sheet is an original design for the fictional town of
-Halden Ridge in 1997: no real brand, publication or person. The props use it
+Chernobyl in 1997: no real brand, publication or person. The props use it
 through one material (`print`), so all the boxes, papers and pictures in the
 house cost a game engine a single texture.
 
@@ -208,7 +208,7 @@ def draw() -> "Image.Image":
                         (0.95, 0.43)], (74, 86, 70))
     s.rect("calendar", 0.05, 0.36, 0.95, 0.43, (58, 82, 96))
     s.text("calendar", 0.5, 0.49, "OCTOBER 1997", "serif", 26, ink)
-    s.text("calendar", 0.5, 0.965, "HALDEN RIDGE SAVINGS & LOAN", "narrow", 15, (90, 30, 26))
+    s.text("calendar", 0.5, 0.965, "CHERNOBYL SAVINGS & LOAN", "narrow", 15, (90, 30, 26))
     for col, letter in enumerate("SMTWTFS"):
         s.text("calendar", 0.11 + col * 0.13, 0.545, letter, "sans", 15, red if col == 0 else ink)
     day = 1
@@ -256,7 +256,7 @@ def draw() -> "Image.Image":
 
     # Newspaper front page.
     s.fill("newspaper", (204, 198, 180))
-    s.text("newspaper", 0.5, 0.055, "Halden Ridge Courier", "italic", 30, ink)
+    s.text("newspaper", 0.5, 0.055, "Chernobyl Courier", "italic", 30, ink)
     s.rect("newspaper", 0.04, 0.095, 0.96, 0.10, ink)
     s.text("newspaper", 0.5, 0.118, "TUESDAY, OCTOBER 14, 1997            35 CENTS", "narrow", 12, ink)
     s.rect("newspaper", 0.04, 0.135, 0.96, 0.138, ink)
@@ -293,7 +293,7 @@ def draw() -> "Image.Image":
     s.ellipse("pizza", 0.5, 0.5, 0.36, 0.36, None, outline=(150, 44, 36), width=10)
     s.text("pizza", 0.5, 0.42, "SAL'S", "serif", 62, (150, 44, 36))
     s.text("pizza", 0.5, 0.55, "PIZZA & SUBS", "sans", 30, (40, 80, 50))
-    s.text("pizza", 0.5, 0.64, "MAIN ST · HALDEN RIDGE", "narrow", 18, ink)
+    s.text("pizza", 0.5, 0.64, "MAIN ST · CHERNOBYL", "narrow", 18, ink)
     s.text("pizza", 0.5, 0.92, "HOT  &  FRESH", "sans", 26, (150, 44, 36))
     s.soften("pizza", 1.0, 8, 0.10, (120, 96, 60))
 
@@ -404,7 +404,7 @@ def draw() -> "Image.Image":
 
     # A typed letter, and a poster off a telephone pole.
     s.fill("letter", (224, 220, 206))
-    s.text("letter", 0.5, 0.07, "HALDEN RIDGE POWER & LIGHT", "serif", 17, ink)
+    s.text("letter", 0.5, 0.07, "CHERNOBYL POWER & LIGHT", "serif", 17, ink)
     s.rect("letter", 0.08, 0.10, 0.92, 0.104, ink)
     s.text("letter", 0.5, 0.18, "NOTICE OF DISCONNECTION", "sans", 20, (150, 30, 26))
     s.lines("letter", 0.10, 0.26, 0.90, 0.80, 24, (70, 70, 74), 0.2, 2)

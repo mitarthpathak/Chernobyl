@@ -5,9 +5,9 @@
 #   powershell -ExecutionPolicy Bypass -File scripts\windows\update_and_build.ps1 [-NoPull] [-Godot <path>]
 #
 # What you get (not committed, rebuilt each time):
-#   game\build_town\HaldenRidge.exe      the town at night (03:00 Foggy, High)
-#   game\build\day\HaldenRidgeDay.exe    the town by day (10:00 Clear, Low)
-#   "Halden Ridge (Night).lnk" and "Halden Ridge (Day).lnk" next to this
+#   game\build_town\Chernobyl.exe      the town at night (03:00 Foggy, High)
+#   game\build\day\ChernobylDay.exe    the town by day (10:00 Clear, Low)
+#   "Chernobyl (Night).lnk" and "Chernobyl (Day).lnk" next to this
 #   repository's README, and on the Desktop.
 # Third person and first person are the same game: V switches between them.
 
@@ -81,8 +81,8 @@ python projects/03-town/godot_imports.py
 
 # --- Build ---------------------------------------------------------------------
 $builds = @(
-    @{ Preset = "Halden Ridge Town"; Exe = "game\build_town\HaldenRidge.exe"; Name = "Halden Ridge (Night)" },
-    @{ Preset = "Halden Ridge Day";  Exe = "game\build\day\HaldenRidgeDay.exe"; Name = "Halden Ridge (Day)" }
+    @{ Preset = "Chernobyl Town"; Exe = "game\build_town\Chernobyl.exe"; Name = "Chernobyl (Night)" },
+    @{ Preset = "Chernobyl Day";  Exe = "game\build\day\ChernobylDay.exe"; Name = "Chernobyl (Day)" }
 )
 $shell = New-Object -ComObject WScript.Shell
 $desktop = [Environment]::GetFolderPath("Desktop")
@@ -100,6 +100,28 @@ foreach ($b in $builds) {
     }
 }
 
+# --- Tidy: shortcuts and .exe files from builds under an earlier name -----------
+# Anything this script made before that is no longer one of $builds: a shortcut
+# pointing into game\build*, or a .exe/.pck left beside the current builds.
+$current = $builds | ForEach-Object { Join-Path $Repo $_.Exe }
+$names = $builds | ForEach-Object { "$($_.Name).lnk" }
+foreach ($dir in @($Repo, $desktop)) {
+    Get-ChildItem -Path $dir -Filter "*.lnk" -ErrorAction SilentlyContinue | ForEach-Object {
+        if ($names -contains $_.Name) { return }
+        $target = $shell.CreateShortcut($_.FullName).TargetPath
+        if ($target -and $target.StartsWith((Join-Path $Repo "game\build"), [StringComparison]::OrdinalIgnoreCase)) {
+            Write-Host "Removing old shortcut: $($_.FullName)"
+            Remove-Item $_.FullName -Force
+        }
+    }
+}
+foreach ($exe in $current) {
+    $keep = [IO.Path]::GetFileNameWithoutExtension($exe)
+    Get-ChildItem -Path (Split-Path $exe) -File -ErrorAction SilentlyContinue |
+        Where-Object { $_.Extension -in ".exe", ".pck" -and $_.BaseName -ne $keep } |
+        ForEach-Object { Write-Host "Removing old build: $($_.FullName)"; Remove-Item $_.FullName -Force }
+}
+
 Step "Done"
-Write-Host "Double-click 'Halden Ridge (Night)' or 'Halden Ridge (Day)' in $Repo or on the Desktop."
+Write-Host "Double-click 'Chernobyl (Night)' or 'Chernobyl (Day)' in $Repo or on the Desktop."
 Write-Host "In the game: V = first person / third person, F4 = time and weather."

@@ -404,7 +404,7 @@ def new_decals():
     leaf_sheet()
     station_signs()
     poster("sign_closed_store", (214, 208, 190), (34, 32, 30), [
-        ("CLOSED", 76, True), ("", 20, False), ("Thank you,", 34, False), ("Halden Ridge", 40, True), ("", 16, False),
+        ("CLOSED", 76, True), ("", 20, False), ("Thank you,", 34, False), ("Chernobyl", 40, True), ("", 16, False),
         ("1964 - 1995", 40, False)], tear=False)
     weed_tuft()
     tyre_marks()
@@ -418,7 +418,7 @@ def new_decals():
         ("MISSING", 64, True), ("<photo>", 0, False), ("TOBY", 44, True), ("grey tabby, white paws", 22, False),
         ("last seen on Mill Road", 22, False), ("call 555-0148", 30, True)])
     poster("poster_meeting", (206, 200, 170), ink, [
-        ("TOWN MEETING", 40, True), ("", 12, False), ("What happens to", 26, False), ("the HALDEN MILL?", 30, True),
+        ("TOWN MEETING", 40, True), ("", 12, False), ("What happens to", 26, False), ("the CHERNOBYL MILL?", 30, True),
         ("", 12, False), ("Grange Hall", 28, False), ("Thursday 7 pm", 28, False), ("", 12, False),
         ("All residents welcome", 22, False)])
     poster("poster_yardsale", (222, 198, 120), ink, [

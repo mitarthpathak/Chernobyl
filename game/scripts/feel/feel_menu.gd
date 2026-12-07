@@ -11,7 +11,7 @@ extends CanvasLayer
 ## sensitivity, invert Y, field of view, head bob, volume, music, brightness
 ## and graphics quality; kept in the settings file.
 
-const TITLE := "HALDEN RIDGE"
+const TITLE := "CHERNOBYL"
 const TAGLINE := "The mill bus never came back."
 ## Where the title camera drifts: from, to, look at (town; the house world uses its hallway).
 const TITLE_TOWN := [Vector3(13.0, 3.2, 19.0), Vector3(8.0, 2.6, 22.0), Vector3(3.0, 1.0, 40.0)]

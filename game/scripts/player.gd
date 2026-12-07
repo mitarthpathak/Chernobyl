@@ -113,7 +113,7 @@ func _ready() -> void:
 	_arm.add_child(camera)
 	camera.make_current()
 
-	# Flashlight: off for now. It will be the player's main light later.
+	# Flashlight: off at the start; F switches it (_unhandled_input).
 	flashlight = SpotLight3D.new()
 	flashlight.name = "Flashlight"
 	flashlight.light_color = Color(1.0, 0.96, 0.88)
@@ -296,6 +296,7 @@ var _kick_shape: CapsuleShape3D
 ## lowest ground anywhere (the mill yard) is at -3.2.
 const FALL_LIMIT := -25.0
 var _safe_spot := Vector3.INF     # the last place the player stood on the floor
+var falls := 0                 # times _catch_fall has put the player back (the self-tests check it)
 var _safe_timer := 0.0
 
 
@@ -310,6 +311,7 @@ func _catch_fall(delta: float) -> void:
 		global_position = _safe_spot + Vector3(0.0, 0.1, 0.0)
 		velocity = Vector3.ZERO
 		reset_physics_interpolation()
+		falls += 1
 		push_warning("Player fell out of the world; put back at %s" % _safe_spot)
 
 

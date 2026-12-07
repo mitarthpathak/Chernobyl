@@ -235,7 +235,7 @@ def main():
     leaf_litter()
     oil_stain()
     sign("sign_road_closed", ["ROAD", "CLOSED"], (176, 70, 30), (232, 226, 210))
-    sign("sign_for_sale", ["FOR SALE", "HALDEN REALTY"], (210, 205, 190), (120, 30, 25))
+    sign("sign_for_sale", ["FOR SALE", "CHERNOBYL REALTY"], (210, 205, 190), (120, 30, 25))
     import detail_maps                      # detail-pass decals, flat sets, normal + ORM maps
     detail_maps.run()
 

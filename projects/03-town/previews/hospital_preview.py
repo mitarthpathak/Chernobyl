@@ -1,4 +1,4 @@
-"""Preview of the Halden Ridge Community Hospital (tk/hospital.py) on its own.
+"""Preview of the Chernobyl Community Hospital (tk/hospital.py) on its own.
 
 Builds the hospital as the town will (plan.house_frame), on a plain ground
 plane with the sidewalk and Ashgrove Street in front, a stand-in for the
@@ -57,7 +57,7 @@ def hospital_lot():
     house = plan.KitHouse(width=22.0, depth=13.0, facing="n", origin=(33.0, -23.5), roof="flat", porch="entry",
                           paint="putty", trim="trim_grey", wear=0.75, door_at=9.5)
     return plan.Lot("H", "21 Ashgrove Street", (8.6, -40.0, 38.5, -19.7),
-                    "Halden Ridge Community Hospital, closed in 1995.", house=house)
+                    "Chernobyl Community Hospital, closed in 1995.", house=house)
 
 
 def tris(obj):

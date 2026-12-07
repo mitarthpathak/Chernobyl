@@ -7,13 +7,13 @@ def print_notices():
     rng = random.Random(187)
     sheet = Image.new("RGB", (1024, 1024))
     for i, (head, rows) in enumerate((
-        ("COUNTY ORDER 17", ("AREA CLOSED", "BY ORDER OF THE COUNTY", "HALDEN RIDGE  /  WORKS DIVISION")),
+        ("COUNTY ORDER 17", ("AREA CLOSED", "BY ORDER OF THE COUNTY", "CHERNOBYL  /  WORKS DIVISION")),
         ("MISSING", ("ELIAN VALE", "LAST SEEN  12 FEB 1994", "COUNTY FILE   071")),
         ("MISSING", ("ELIAN VALE", "LAST SEEN  18 OCT 1994", "COUNTY FILE   071")),
         ("MILL WORKERS SERVICE", ("OUTBOUND     05:40    13:40", "RETURN           14:10    22:10", "FINAL SERVICE    31 OCT 1995")),
         ("NORTH RECEIVING", ("KEEP TO THE LINE", "AWAIT THE SECOND TONE", "GATE   4")),
         ("TIME OFFICE", ("VISITORS REGISTER HERE", "PASSENGERS MUST REMAIN SEATED", "SHIFT B      /      WINDOW 2")),
-        ("HAULAGE", ("HALDEN MILLS", "WEAVING  /  STORES", "FLEET  08")),
+        ("HAULAGE", ("CHERNOBYL MILLS", "WEAVING  /  STORES", "FLEET  08")),
         ("RECEIVING", ("DOCK  04", "NO UNSCHEDULED LOADS", "NORTH WORKS")),
     )):
         card=Image.new("RGB",(512,256),(185,174,144))

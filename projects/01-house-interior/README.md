@@ -134,7 +134,7 @@ photographs.
 Everything printed (cereal boxes, the calendar, the clock face, take-away
 cartons, newspapers, post, photographs, labels) is on one 2K sheet made by
 `labels.py`, used through a single material, `print`. All of it is an
-original design for the fictional Halden Ridge of October 1997: no real
+original design for the fictional Chernobyl of October 1997: no real
 brand, publication or person appears.
 
 Wear is in three layers: the Poly Haven surfaces themselves; the texture

@@ -1,6 +1,6 @@
-# Halden Ridge
+# Chernobyl
 
-**Halden Ridge** is a third-person game set in a 1990s mill town, made in
+**Chernobyl** is a third-person game set in a 1990s mill town, made in
 Godot 4.7 from scenes built in Blender. This repository holds the game, the
 Blender projects it is built from, and the tooling that lets Claude drive
 Blender from a cloud session. (It was called Blender-Fable-5.2 at first; old
@@ -13,7 +13,7 @@ links to that name still redirect here.)
 On Windows, double-click **`Update Game.cmd`** at the top of the repository.
 It pulls the latest work, finds or downloads Godot 4.7.2, builds the game and
 puts two shortcuts next to this README and on the Desktop:
-**Halden Ridge (Night)** and **Halden Ridge (Day)**.
+**Chernobyl (Night)** and **Chernobyl (Day)**.
 
 From source on any system, open `game/` in Godot 4.7.2 and press F5, or:
 

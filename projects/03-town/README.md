@@ -1,4 +1,4 @@
-# 03 Town: Halden Ridge
+# 03 Town: Chernobyl
 
 The streets around the player's house: Ashgrove Street, the T-junction with
 Mill Road, nine closed neighbouring houses and a vacant lot, built from a
@@ -26,7 +26,7 @@ reasoning are in `docs/TOWN.md`; the Godot side is in `game/README.md`.
 | `tk/cars.py` | The cars: a lofted sedan, station wagon and pickup. |
 | `tk/detail.py` | Street detail, the story on each lot, single leaves, and the fog ends. |
 | `tk/facade.py` | Close-up dressing: window interiors and lit rooms, shutters, brackets, plaques, lanterns, porch furniture. |
-| `tk/store.py` | Ridge Gas & Grocery at the end of Mill Road, and the Halden mill in the distance. |
+| `tk/store.py` | Ridge Gas & Grocery at the end of Mill Road, and the Chernobyl mill in the distance. |
 | `detail_maps.py` | Detail-pass decals, flat-material texture sets, and a normal + ORM map for every generated decal (run by `derive.py`). |
 | `godot_imports.py` | Sets VRAM compression on newly imported town textures in `game/`. |
 | `build.py` | Blender entry point: `kit`, `town` and `stills` stages. |
@@ -123,7 +123,7 @@ triangles.
   pickets, capped posts, the player's gate; detailed mailboxes; galvanised
   bins; trees rebuilt with a leader, side limbs and drooping twigs.
 - **Leaves** in three layers: flat decals, about 3,500 single leaves, piles.
-- **Ridge Gas & Grocery** and **the Halden mill** (`tk/store.py`).
+- **Ridge Gas & Grocery** and **the Chernobyl mill** (`tk/store.py`).
 - **Daylight**: the backdrop is bark-coloured instead of black, plastics are
   sun-faded, and `build.py -- stills --light day` renders under a real sky.
 - A fix: since detail pass 1 the plain-colour materials (the dark behind
@@ -165,8 +165,8 @@ Everything else on this branch is a new file.
 | Existing file | Change | Why |
 | --- | --- | --- |
 | `game/scripts/main.gd` | +16 lines, 1 line changed. A `TOWN_SCENE` constant and `_world_scene()`; `_ready()` loads `_world_scene()` instead of `WORLD_SCENE` and calls `LightingPresets.attach(self)` after `_load_quality()`; `set_quality()` ends by re-applying the preset; `_save_quality()` loads `settings.cfg` before writing. | World selection (`--world=town` or the `town` feature tag); presets must survive a quality change; saving quality must not wipe the new `[lighting]` section. No existing behaviour, constant or key changed. |
-| `game/export_presets.cfg` | Appended `[preset.1]` "Halden Ridge Town" and `[preset.1.options]`. `[preset.0]` is byte-for-byte as it was. | The new build in `game/build_town/`. |
-| `game/README.md` | One section appended at the end: "Halden Ridge town and lighting presets (town-v1)". | Documentation. |
+| `game/export_presets.cfg` | Appended `[preset.1]` "Chernobyl Town" and `[preset.1.options]`. `[preset.0]` is byte-for-byte as it was. | The new build in `game/build_town/`. |
+| `game/README.md` | One section appended at the end: "Chernobyl town and lighting presets (town-v1)". | Documentation. |
 | `game/.gitignore` | Two lines appended: a comment and `build_town/`. | Windows builds are made locally and no longer committed. |
 
 Not touched: `projects/00-hello`, `projects/01-house-interior`,

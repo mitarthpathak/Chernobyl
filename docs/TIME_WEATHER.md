@@ -15,7 +15,7 @@ before 13:00 and 20:00 were added.)
 
 ## Where and when
 
-Halden Ridge is in the north-eastern United States, about 42° north. The
+Chernobyl is in the north-eastern United States, about 42° north. The
 date is late October (sun declination about -12°), still on daylight time,
 and the town lies east in its time zone: the sun is due south at about 12:15
 by the clock, rises about 07:00 and sets about 17:35.
@@ -217,16 +217,16 @@ cheapest because every lamp is off.
 
 ## The build
 
-`Halden Ridge Day` (feature tags `town,dayroam`) starts at 10:00 Clear on
+`Chernobyl Day` (feature tags `town,dayroam`) starts at 10:00 Clear on
 Low, through `scripts/build_flavor.gd`. Builds are made locally and not
 committed:
 
 ```bash
-godot --headless --path game --export-release "Halden Ridge Day" build_town/HaldenRidgeDay.exe
-game/build_town/HaldenRidgeDay.exe --headless -- --selftest
-game/build_town/HaldenRidgeDay.exe --headless -- --town-selftest
-game/build_town/HaldenRidgeDay.exe --headless -- --world=house --preset-check
-game/build_town/HaldenRidgeDay.exe --headless -- --look-selftest
+godot --headless --path game --export-release "Chernobyl Day" build_town/ChernobylDay.exe
+game/build_town/ChernobylDay.exe --headless -- --selftest
+game/build_town/ChernobylDay.exe --headless -- --town-selftest
+game/build_town/ChernobylDay.exe --headless -- --world=house --preset-check
+game/build_town/ChernobylDay.exe --headless -- --look-selftest
 ```
 
 ## Tuning a look

@@ -1,6 +1,6 @@
 # 03 Character: base human and carbine
 
-The player character for Halden Ridge (see `docs/ART_BIBLE.md`): an ordinary
+The player character for Chernobyl (see `docs/ART_BIBLE.md`): an ordinary
 man in a field jacket, jeans and boots, and the rifle he carries.
 
 ![Front](renders/human_front.png)

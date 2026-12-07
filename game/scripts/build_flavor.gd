@@ -1,7 +1,7 @@
 class_name BuildFlavor
 ## Which build this is, and the defaults that go with it.
 ##
-## The "Halden Ridge Day" export preset sets the feature tags "town" and
+## The "Chernobyl Day" export preset sets the feature tags "town" and
 ## "dayroam". That build starts in the town world with the player inside the
 ## house, at 10:00 in clear weather, on Low quality. They are defaults
 ## only: F1, F2 and F4 still change them, and what the player picks is kept in

@@ -1,4 +1,4 @@
-# Inside the Halden mill (branch `claude/enterable-factory`)
+# Inside the Chernobyl mill (branch `claude/enterable-factory`)
 
 The mill at the end of Mill Road used to be a closed shell. Now the middle
 dock door of the receiving facade stands open, its roller shutter jammed
