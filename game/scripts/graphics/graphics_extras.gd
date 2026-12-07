@@ -381,6 +381,7 @@ func _make_breath() -> void:
 	breath.one_shot = true
 	breath.emitting = false
 	breath.amount = 12
+	breath.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF   # a faint mist: no hard shadow, no shadow redraws
 	breath.lifetime = 1.9
 	breath.explosiveness = 0.75
 	breath.local_coords = false
