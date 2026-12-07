@@ -31,7 +31,7 @@ def paint():
     gd.rectangle((6, 6, w - 7, h - 7), fill=255)
     letters = Image.new("L", (w, h), 0)
     ld = ImageDraw.Draw(letters)
-    for text, size, y in (("HALDEN  MILLS", 128, 22), ("WOOLENS  ·  WORSTEDS  ·  EST. 1887", 44, 180)):
+    for text, size, y in (("CHERNOBYL  MILLS", 128, 22), ("WOOLENS  ·  WORSTEDS  ·  EST. 1887", 44, 180)):
         f = _font(size)
         while ld.textlength(text, font=f) > w - 110:          # fit inside the border with a margin
             size -= 4

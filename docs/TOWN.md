@@ -1,4 +1,4 @@
-# Halden Ridge: the town
+# Chernobyl: the town
 
 The playable town around the player's house: one stretch of **Ashgrove
 Street**, the street the house already faces, and **Mill Road**, a side street
@@ -49,7 +49,7 @@ the front door opens, lit by the streetlight on pole P5.
 | L2 | 12 Ashgrove Street | Abandoned since the mill closed. Front-gable, faded blue. Ground floor boarded, one upstairs window smashed. Dead lawn. |
 | L3 | 16 Ashgrove Street | Side-gable with a full-width porch, sage green. **One upstairs window glows dimly** behind a blind. |
 | L4 | 15 Ashgrove Street | A one-storey cottage on the corner of Mill Road, putty, a hooded stoop. Closed up, one window broken, yet a lamp burns in the front room (`tk/villa.py`, `build_cottage`). |
-| L5 | 17 Ashgrove Street | **Halden Ridge Community Hospital**, closed: two storeys of buff brick and ribbon windows, chained glass doors under a canopy, the emergency bay with its red EMERGENCY panel at the east end. One ward lamp still burns upstairs (`tk/hospital.py`). It takes the old L5 and L11 together. An abandoned sedan with flat tyres sits at the curb in front. |
+| L5 | 17 Ashgrove Street | **Chernobyl Community Hospital**, closed: two storeys of buff brick and ribbon windows, chained glass doors under a canopy, the emergency bay with its red EMERGENCY panel at the east end. One ward lamp still burns upstairs (`tk/hospital.py`). It takes the old L5 and L11 together. An abandoned sedan with flat tyres sits at the curb in front. |
 | L6 | 3 Mill Road | Faces Mill Road. Oxblood paint, side-gable, boarded throughout. |
 | L7 | 4 Mill Road | Vacant lot behind chain-link: a dead station wagon on blocks, weeds, leaves, a bare tree. Its south half is the closed **Ridge Gas & Grocery**. |
 | L8 | 10 Ashgrove Street | West end, north side. Narrow front-gable house, putty, every window boarded. |
@@ -71,19 +71,19 @@ downpipes; some windows are boarded or broken, as listed in `plan.py`.
 
 **Ridge Gas & Grocery** stands where Mill Road ends, on the south half of the
 vacant lot: a flat-roofed block store with its window boarded and a notice
-in the door ("Closed. Thank you, Halden Ridge. 1964 - 1995"), a canopy over
+in the door ("Closed. Thank you, Chernobyl. 1964 - 1995"), a canopy over
 two dead pumps, a price sign with digits missing, an ice chest, a pay phone
 with the handset hanging, oil drums and a dumpster. One fluorescent tube
 under the canopy still buzzes. The forecourt is open to the road and can be
 walked on. The brand and the prices are our own.
 
-**The Halden mill** is why the town exists and why it is emptying. It
+**The Chernobyl mill** is why the town exists and why it is emptying. It
 stands 70 to 110 m past the end of Mill Road: a long brick weaving shed
 under a sawtooth roof, a four-storey spinning block with a stair tower, a
 water tank and a 46 m stack. Its middle loading dock is open and the whole
 mill can be walked inside (docs/MILL_INTERIOR.md). In fog it is a shape at
 the end of the street; in clear weather it is a building with rows of dark
-windows. The flyer on the poles ("What happens to the Halden mill?") is
+windows. The flyer on the poles ("What happens to the Chernobyl mill?") is
 about it.
 
 ## Street furniture
@@ -100,7 +100,7 @@ about it.
   trash, a shopping cart at the junction, a bicycle by the player's fence,
   tyre marks towards each wreck.
 - Flyers on the poles, all our own: a missing cat (Toby), a town meeting
-  about what happens to the Halden mill, a yard sale at 12 Ashgrove Street.
+  about what happens to the Chernobyl mill, a yard sale at 12 Ashgrove Street.
 
 ## Close up
 

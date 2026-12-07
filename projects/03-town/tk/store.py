@@ -1,11 +1,11 @@
-"""Two places that make Halden Ridge a town rather than a street.
+"""Two places that make Chernobyl a town rather than a street.
 
 - **Ridge Gas & Grocery**: a small closed filling station where Mill Road
   ends, on the south half of the vacant lot. A flat-roofed block store with
   its window boarded, a canopy over two dead pumps, a price sign with digits
   missing, an ice chest, a pay phone, oil drums. One fluorescent tube under
   the canopy still buzzes.
-- **The Halden mill**: the reason the town exists and the reason it is
+- **The Chernobyl mill**: the reason the town exists and the reason it is
   emptying. A long brick weaving shed with a sawtooth roof, a stair tower,
   a water tank and a tall stack, a hundred metres past the end of Mill
   Road. In fog it is a shape; in clear weather it is a building.
@@ -206,7 +206,7 @@ MILL_Y = -157.0                                   # its north face, about 70 m p
 
 
 def mill(coll="ground"):
-    """The Halden mill as distant geometry: enough for a true silhouette and for clear weather."""
+    """The Chernobyl mill as distant geometry: enough for a true silhouette and for clear weather."""
     rng = random.Random(1887)
     mb = MeshBuilder()
     brick = (0.92, 0.86, 0.80)          # a light tint over factory_brick
@@ -325,7 +325,7 @@ def mill(coll="ground"):
     mb.box((-10.0, MILL_Y + 14.0, z0), (16.0, MILL_Y + 20.0, z0 + 5.0), "roof_tin", color=(0.7, 0.68, 0.64), skip="-z",
            mats={"+z": "roof_tin"})
     obj = mb.build("backdrop_mill", coll)
-    obj["what"] = "The Halden mill, closed"
+    obj["what"] = "The Chernobyl mill, closed"
     # bare ground and a broken fence line between the town and the mill
     gm = MeshBuilder()
     gm.face([Vector((-60.0, MILL_Y - 40.0, z0 - 0.05)), Vector((60.0, MILL_Y - 40.0, z0 - 0.05)), Vector((60.0, -121.0, z0 - 0.05)),

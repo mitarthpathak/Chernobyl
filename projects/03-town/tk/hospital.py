@@ -1,4 +1,4 @@
-"""Halden Ridge Community Hospital, on the south side of Ashgrove Street.
+"""Chernobyl Community Hospital, on the south side of Ashgrove Street.
 
 A small county hospital of 1964, closed in 1995: two storeys of faded buff
 brick on a concrete plinth, pale concrete bands at the first floor and the
@@ -10,9 +10,9 @@ half down in a few, hopper vents left open.
   pair of glass doors chained and padlocked, the CLOSED notice taped inside;
   a flat concrete canopy on two steel posts; two steps up to the landing and
   a 1:16 ramp along the front with pipe rails. Between two concrete fins the
-  name in bronze block letters, built from boxes: HALDEN RIDGE / COMMUNITY
+  name in bronze block letters, built from boxes: CHERNOBYL / COMMUNITY
   HOSPITAL. The P of HOSPITAL has come off (its pins and a clean ghost are
-  left on the brick) and leans against the wall by the door; the N of HALDEN
+  left on the brick) and leans against the wall by the door; the O of CHERNOBYL
   hangs from one pin.
 - **Emergency** (local x 0..6.6): a higher drive-through canopy over the
   ambulance bay, a red-on-white EMERGENCY panel on its fascia, steel double
@@ -100,6 +100,7 @@ GLYPHS = {
     "N": (4, [(0, 0, 1, 7), (3, 0, 4, 7)], [((0.6, 6.5), (3.4, 0.5))]),
     "O": (4, [(0, 1, 1, 6), (3, 1, 4, 6), (1, 6, 3, 7), (1, 0, 3, 1)], []),
     "P": (4, [(0, 0, 1, 7), (1, 6, 3, 7), (3, 4, 4, 6), (1, 3, 3, 4)], []),
+    "B": (4, [(0, 0, 1, 7), (1, 6, 3, 7), (3, 4, 4, 6), (1, 3, 3, 4), (3, 1, 4, 3), (1, 0, 3, 1)], []),
     "R": (4, [(0, 0, 1, 7), (1, 6, 3, 7), (3, 4, 4, 6), (1, 3, 3, 4)], [((2.0, 3.2), (3.5, 0.5))]),
     "S": (4, [(1, 6, 4, 7), (0, 4, 1, 6), (1, 3, 3, 4), (3, 1, 4, 3), (0, 0, 3, 1)], []),
     "T": (4, [(1.5, 0, 2.5, 6), (0, 6, 4, 7)], []),
@@ -768,7 +769,7 @@ def build_hospital(lot, rng: random.Random):
         mb.box((a, -0.25, GROUND + 1.3), (b, 0.0, COPING + 0.15), "concrete", color=CONC, skip="+y-z")
     mb.grime = None
     zl2, zl1, lh = F2 + 1.45, F2 + 2.15, 0.42
-    _text(mb, wf, "HALDEN RIDGE", dc, zl1, lh, 0.035, 0.075, BRONZE, rng, crooked=5)
+    _text(mb, wf, "CHERNOBYL", dc, zl1, lh, 0.035, 0.075, BRONZE, rng, crooked=5)
     fallen = _text(mb, wf, "COMMUNITY HOSPITAL", dc, zl2, lh, 0.035, 0.075, BRONZE, rng, fallen=13,
                    ghost=mul(brick, 1.18))
     for zl in (zl1, zl2):                                              # rust run from the letters' pins

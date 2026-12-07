@@ -8,7 +8,7 @@ extends Node3D
 ## The house model plus its LightmapGI node and reflection probes.
 const WORLD_SCENE := "res://world.tscn"
 ## The house in its town (scripts/town.gd). Chosen with `-- --world=town`, or
-## by the "town" feature tag that the Halden Ridge export presets set
+## by the "town" feature tag that the Chernobyl export presets set
 ## (scripts/build_flavor.gd).
 const TOWN_SCENE := "res://world_town.tscn"
 

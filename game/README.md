@@ -217,7 +217,7 @@ godot --path game -- --shots --quality=high           # screenshots from the her
 godot --headless --path game --export-release "Windows Desktop" build/HouseInterior.exe
 ```
 
-## Halden Ridge town and lighting presets (town-v1)
+## Chernobyl town and lighting presets (town-v1)
 
 Added on the `town-v1` branch. Everything above still works as before.
 
@@ -294,7 +294,7 @@ vacant lot. `main.tscn` and `world.tscn` are unchanged and still the default.
 
 ```bash
 godot --path game -- --world=town                     # play the town from the editor build
-build_town/HaldenRidge.exe                            # the town export (needs HaldenRidge.pck beside it)
+build_town/Chernobyl.exe                            # the town export (needs Chernobyl.pck beside it)
 ```
 
 The player starts in the hall as before; **E** opens the front door and the
@@ -326,7 +326,7 @@ code, like `main.gd` does for the house:
 - **Distance.** Street lights fade out past 55 m; small props fade between
   45 and 80 m. Fog hides them sooner.
 
-The export preset **Halden Ridge Town** sets the feature tag `town`, which
+The export preset **Chernobyl Town** sets the feature tag `town`, which
 makes the town the default world in that build only. `build_town/` holds a
 `.gdignore`, so neither preset packs the other's build.
 
@@ -431,7 +431,7 @@ godot --headless --path game -- --world=town --jump-selftest     # running jumps
 godot --headless --path game -- --world=town --switch-selftest   # 300 fast random flips of time, weather, quality, menus, free camera; comes back whole
 godot --path game -- --world=town --town-perf --quality=low      # FPS, draw calls, triangles
 godot --path game -- --world=town --preset-shots --views=front_door,junction,side_street --out=res://screenshots/town
-godot --headless --path game --export-release "Halden Ridge Town" build_town/HaldenRidge.exe
+godot --headless --path game --export-release "Chernobyl Town" build_town/Chernobyl.exe
 ```
 
 To run them all one after another, with a PASS/FAIL table at the end and
@@ -456,13 +456,13 @@ After importing new town textures headless, run
 `python projects/03-town/godot_imports.py` and import again, so they are
 VRAM-compressed.
 
-## Halden Ridge Day (free-roam build)
+## Chernobyl Day (free-roam build)
 
-The export preset **Halden Ridge Day** sets the feature tags `town` and
+The export preset **Chernobyl Day** sets the feature tags `town` and
 `dayroam`. `scripts/build_flavor.gd` reads them and gives that build its
 defaults; the other two presets are unchanged.
 
-| | Windows Desktop | Halden Ridge Town | Halden Ridge Day |
+| | Windows Desktop | Chernobyl Town | Chernobyl Day |
 | --- | --- | --- | --- |
 | World | the house alone | the town | the town |
 | Player starts | inside the front door | inside the front door | inside the front door |
@@ -478,10 +478,10 @@ build cannot override its first start.
 ```bash
 godot --path game -- --flavor=day                                  # the day build's defaults, from source
 godot --headless --path game -- --flavor=day --town-selftest
-godot --headless --path game --export-release "Halden Ridge Day" build/day/HaldenRidgeDay.exe
-godot --headless --main-pack game/build/day/HaldenRidgeDay.pck -- --selftest         # tests on the export
-godot --headless --main-pack game/build/day/HaldenRidgeDay.pck -- --town-selftest
-godot --headless --main-pack game/build/day/HaldenRidgeDay.pck -- --world=house --preset-check
+godot --headless --path game --export-release "Chernobyl Day" build/day/ChernobylDay.exe
+godot --headless --main-pack game/build/day/ChernobylDay.pck -- --selftest         # tests on the export
+godot --headless --main-pack game/build/day/ChernobylDay.pck -- --town-selftest
+godot --headless --main-pack game/build/day/ChernobylDay.pck -- --world=house --preset-check
 ```
 
 `--preset-check` compares Night with the house world's own values, so on

@@ -1,6 +1,6 @@
 class_name MillKit
 extends RefCounted
-## A small mesh kit for the inside of the Halden mill: boxes, oriented boxes,
+## A small mesh kit for the inside of the Chernobyl mill: boxes, oriented boxes,
 ## cylinders, rods and quads, grouped by material into one surface each, with
 ## UVs projected from world space (so brick courses and floor slabs line up
 ## across pieces), vertex colours for grime and tint, and tangents for the

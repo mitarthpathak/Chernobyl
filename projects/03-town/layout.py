@@ -212,7 +212,7 @@ def main() -> None:
     ax.plot([30, 40], [-60.5, -60.5], color=C["text"], lw=2, zorder=16)
     ax.text(35, -60.0, "10 m", color=C["text"], fontsize=8, ha="center", zorder=16)
 
-    fig.text(0.03, 0.965, "HALDEN RIDGE  ·  Ashgrove Street and Mill Road", color=C["text"], fontsize=16,
+    fig.text(0.03, 0.965, "CHERNOBYL  ·  Ashgrove Street and Mill Road", color=C["text"], fontsize=16,
              weight="bold")
     fig.text(0.03, 0.945, "Town plan from projects/03-town/plan.py. Metres; origin at the house's inside SW corner; "
              "+Y north. Red: the player's house (only enterable building).", color=C["dim"], fontsize=9)

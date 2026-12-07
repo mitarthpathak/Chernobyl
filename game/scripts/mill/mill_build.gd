@@ -1,6 +1,6 @@
 class_name MillBuild
 extends RefCounted
-## Builds the inside of the Halden mill (scripts/mill/mill_interior.gd calls
+## Builds the inside of the Chernobyl mill (scripts/mill/mill_interior.gd calls
 ## build()). Godot coordinates; the mill's outside is projects/03-town's
 ## tk/store.py `mill()` and tk/mill_road.py `receiving_yard()`, and every room
 ## here sits inside those walls:

@@ -1,4 +1,4 @@
-# 04 Halden Ridge: the film scene
+# 04 Chernobyl: the film scene
 
 The house and the town in one Blender scene, lit eight ways, with six
 cameras. Blender only: nothing here goes to the game.
@@ -15,7 +15,7 @@ is in `film.blend` the next time it is opened. Neither source file is edited.
 ## Build
 
 ```bash
-cd projects/04-halden-ridge-film
+cd projects/04-chernobyl-film
 blender -b --python build.py                          # writes film.blend
 blender -b film.blend --python check_seams.py         # how the house sits on its lot
 blender -b film.blend --python render.py -- --scene 1000_clear --cams all
@@ -123,7 +123,7 @@ and the moved tree. No house file was changed.
 Nothing in the scene is CPU-only. On a machine with an RTX-class card:
 
 ```bash
-cd projects/04-halden-ridge-film
+cd projects/04-chernobyl-film
 blender -b film.blend --python render.py -- --scene 0300_foggy --cams all \
     --device GPU --samples 1024 --res 1920x1080 --prefix final
 blender -b film.blend --python render.py -- --scene 0300_foggy --move \

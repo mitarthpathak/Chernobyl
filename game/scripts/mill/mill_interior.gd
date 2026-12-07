@@ -1,6 +1,6 @@
 class_name MillInterior
 extends Node3D
-## The way into the Halden mill, and everything inside it.
+## The way into the Chernobyl mill, and everything inside it.
 ##
 ## town.gd calls MillInterior.attach(self) once the town is set up. Then:
 ##

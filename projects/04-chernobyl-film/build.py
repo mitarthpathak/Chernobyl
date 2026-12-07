@@ -1,6 +1,6 @@
 """Build film.blend: the house and the town together, lit for film.
 
-    blender -b --python projects/04-halden-ridge-film/build.py
+    blender -b --python projects/04-chernobyl-film/build.py
 
 Nothing is copied. The house (projects/01-house-interior/house.blend) and the
 town (projects/03-town/town.blend) are LINKED as libraries, by relative path,
@@ -37,7 +37,7 @@ HOUSE_SKIP = {"lot", "atmosphere", "lightpoints", "cameras", "colliders", "previ
 TOWN_SKIP = {"collision", "kit"}
 LAMP_COLLECTIONS = {"lights"}                      # in either library: the lamps
 
-# Halden Ridge is nowhere, but it is somewhere like this.
+# Chernobyl is nowhere, but it is somewhere like this.
 LATITUDE, LONGITUDE = 42.5, -72.5
 MONTH, DAY, UTC_OFFSET = 10, 25, -4                # late October, Eastern Daylight Time
 F1 = 3.06

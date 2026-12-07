@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Textures and sounds for the inside of the Halden mill (game/assets/mill/).
+"""Textures and sounds for the inside of the Chernobyl mill (game/assets/mill/).
 
     python3 projects/04-mill/make_assets.py
 
@@ -208,7 +208,7 @@ def calendar(name: str, size=(512, 640)):
     img = Image.new("RGB", size, (206, 196, 172))
     d = ImageDraw.Draw(img)
     d.rectangle((0, 0, size[0], 150), fill=(96, 70, 52))
-    d.text((24, 22), "HALDEN MILLS", font=_font(46, False), fill=(222, 210, 186))
+    d.text((24, 24), "CHERNOBYL MILLS", font=_font(42, False), fill=(222, 210, 186))
     d.text((24, 84), "OCTOBER 1995", font=_font(40, False), fill=(222, 210, 186))
     f = _font(26, False)
     for i, day in enumerate("SMTWTFS"):

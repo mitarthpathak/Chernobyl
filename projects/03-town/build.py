@@ -1,4 +1,4 @@
-"""Build Halden Ridge in Blender from plan.py.
+"""Build Chernobyl in Blender from plan.py.
 
 Runs in Blender (4.5 or later), in the background:
 

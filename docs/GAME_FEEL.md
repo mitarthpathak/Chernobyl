@@ -13,7 +13,7 @@ and is switched on by one line in `main.gd` (`GameFeel.attach(self)`);
 
 - **Title screen.** The game opens on the town at the current time of day,
   seen from a camera drifting slowly down Ashgrove Street (the hallway in the
-  house build), "HALDEN RIDGE" in serif capitals, a low drone with a far
+  house build), "CHERNOBYL" in serif capitals, a low drone with a far
   bell, and Begin / Settings / Quit. Begin fades to black and into the
   player, then shows the objective.
 - **Pause** (Esc, or Start): the game stops behind a blurred, darkened copy
@@ -71,7 +71,7 @@ aiming over the shoulder.
   yard and the mill, its name fades up in large spaced capitals with a rule
   under it and a line beneath ("Closed by order of the county").
 - **Objective**, top left at the start and on Tab: "Find out what happened at
-  the Halden mill."
+  the Chernobyl mill."
 - The "E open door" prompt is restyled and centred.
 
 ## Gamepad

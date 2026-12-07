@@ -44,7 +44,7 @@ SETS: dict[str, float] = {
     "fabric_pattern_05": 0.5,
     "fabric_leather_02": 0.5,
     "dirty_carpet": 0.6,
-    # Halden Ridge pass (docs/ART_BIBLE.md)
+    # Chernobyl pass (docs/ART_BIBLE.md)
     "white_planks_clean": 1.8,
     "roof_slates_02": 3.0,
     "leafy_grass": 2.0,

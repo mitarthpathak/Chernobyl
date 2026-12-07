@@ -17,21 +17,21 @@ const FONT := "res://assets/feel/fonts/DejaVuSerif.ttf"
 ## Places, in Godot x and z: name, rect. The first that holds the player wins.
 const PLACES := [
 	["14 ASHGROVE STREET", Rect2(-0.5, -8.5, 8.8, 17.0)],
-	["HALDEN MILLS", Rect2(-44.0, 138.3, 82.0, 45.0)],
+	["CHERNOBYL MILLS", Rect2(-44.0, 138.3, 82.0, 45.0)],
 	["NORTH RECEIVING", Rect2(-9.5, 120.5, 29.0, 18.0)],
 	["THE COUNTY ROAD", Rect2(-3.0, 57.0, 13.0, 63.5)],
 	["MILL ROAD", Rect2(-2.0, 20.0, 12.0, 37.0)],
 	["ASHGROVE STREET", Rect2(-32.0, 8.0, 72.0, 12.5)],
 ]
 const SUBTITLES := {
-	"14 ASHGROVE STREET": "Halden Ridge",
-	"ASHGROVE STREET": "Halden Ridge  ·  late October",
+	"14 ASHGROVE STREET": "Chernobyl",
+	"ASHGROVE STREET": "Chernobyl  ·  late October",
 	"MILL ROAD": "Towards the mill",
 	"THE COUNTY ROAD": "Closed by order of the county",
-	"NORTH RECEIVING": "Halden Mills",
-	"HALDEN MILLS": "Closed 31 October 1995",
+	"NORTH RECEIVING": "Chernobyl Mills",
+	"CHERNOBYL MILLS": "Closed 31 October 1995",
 }
-const OBJECTIVE := "Find out what happened at the Halden mill."
+const OBJECTIVE := "Find out what happened at the Chernobyl mill."
 
 var feel: GameFeel
 var fade: ColorRect

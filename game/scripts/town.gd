@@ -1,6 +1,6 @@
 @tool
 extends Node3D
-## The town world (world_town.tscn): the player's house plus the Halden Ridge
+## The town world (world_town.tscn): the player's house plus the Chernobyl
 ## streets from projects/03-town, a LightmapGI node and the room probes.
 ##
 ## Everything is set up in code from the two imported models, so re-exporting

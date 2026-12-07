@@ -239,7 +239,7 @@ func road_sign(k: MillKit, at: Vector3, yaw: float, size: Vector2, board: Color,
 func _signs() -> void:
 	var k := MillKit.new()
 	# coming from town (facing -z, towards someone walking south from Mill Road... seen from z < sign)
-	road_sign(k, Vector3(8.4, 0, 63.5), PI, Vector2(1.9, 0.8), Color(0.12, 0.36, 0.2), Color(0.95, 0.95, 0.9), "HALDEN MILLS\n1/2 MILE")
+	road_sign(k, Vector3(8.4, 0, 63.5), PI, Vector2(1.9, 0.8), Color(0.12, 0.36, 0.2), Color(0.95, 0.95, 0.9), "CHERNOBYL MILLS\n1/2 MILE")
 	road_sign(k, Vector3(-1.5, 0, 75.0), PI, Vector2(0.7, 0.9), Color(0.92, 0.92, 0.88), Color(0.08, 0.08, 0.08), "SPEED\nLIMIT\n25", 52, 1)
 	road_sign(k, Vector3(8.4, 0, 104.0), PI, Vector2(0.85, 0.85), Color(0.95, 0.75, 0.12), Color(0.08, 0.08, 0.06), "TRUCKS\nTURNING", 44, 1, true)
 	# going back up to town

@@ -88,7 +88,7 @@ func _ready() -> void:
 	_load_settings()
 	_setup_input()
 	_setup_audio()
-	get_window().title = "Halden Ridge"
+	get_window().title = "Chernobyl"
 	hud = FeelHud.new()
 	hud.name = "FeelHud"
 	add_child(hud)
