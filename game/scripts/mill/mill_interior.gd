@@ -372,8 +372,13 @@ func add_door(parent: Node3D, rect: Rect2, z: float, label: String) -> void:
 func toggle_door(door: Dictionary) -> void:
 	door["open"] = not door["open"]
 	var pivot: Node3D = door["pivot"]
+	# pressed again mid-swing: the new swing takes over from where it is
+	var old: Variant = door.get("tween")
+	if old is Tween and is_instance_valid(old):
+		(old as Tween).kill()
 	var tween := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT).set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	tween.tween_property(pivot, "rotation:y", door["open_yaw"] if door["open"] else door["closed"], 1.6 if door["open"] else 1.0)
+	door["tween"] = tween
 	play_at("creak_long" if door["open"] else "bang_b", door["centre"], -4.0 if door["open"] else -10.0)
 
 
@@ -964,10 +969,19 @@ func _nearest() -> Dictionary:
 	var chest := player.global_position + Vector3(0, 1.2, 0)
 	var best := {}
 	var best_d := 1.9
+	var ahead: Vector3 = Basis(Vector3.UP, player.view_yaw()) * Vector3.FORWARD if player.has_method("view_yaw") else Vector3.ZERO
+	var best_score := INF
 	for d in doors:
-		var dist := chest.distance_to(d["centre"])
-		if dist < best_d:
-			best_d = dist
+		var to: Vector3 = d["centre"] - chest
+		var dist := to.length()
+		# the door looked at, of two side by side, not the one behind the player
+		var facing := ahead.dot(Vector3(to.x, 0.0, to.z).normalized())
+		if dist >= 2.1 or (facing < -0.3 and dist > 0.9):
+			continue
+		var score := dist - 0.6 * facing
+		if score < best_score:
+			best_score = score
+			best_d = minf(dist, 1.9)
 			best = {"kind": "door", "item": d}
 	for n in notes:
 		var dist := chest.distance_to(n["pos"])

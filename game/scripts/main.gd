@@ -24,6 +24,7 @@ const NO_COLLISION_NAMES := ["stairs"]
 ## How far each door swings, in degrees about its hinge, if the model does
 ## not say. Blender's Z rotation is Godot's Y.
 const DOOR_SWING_DEFAULT := {"door_front": -95.0}
+const DOOR_REACH := 2.1          # metres from the player to a door's leaf for E to reach it
 ## The way out of the house: the glazed front door and the screen door before it
 ## stand open for good, and are not doors the player can shut (degrees).
 const ALWAYS_OPEN := {"door_front": -95.0, "door_screen": -105.0}
@@ -225,7 +226,7 @@ func _setup_collision() -> int:
 				_doors.append(mesh_node)
 				# Every door is modelled shut at zero turn; some are left ajar.
 				mesh_node.set_meta("closed_y", 0.0)
-				_door_open[mesh_node] = absf(mesh_node.rotation.y) > 0.05
+				_door_open[mesh_node] = absf(mesh_node.rotation.y) > absf(deg_to_rad(_door_swing(mesh_node))) * 0.5
 			var n := String(mesh_node.name)
 			# Godot shadows a blended surface as if it were solid, so glass, decals and
 			# the translucent lampshades cast none. Everything else shadows normally:
@@ -253,23 +254,38 @@ func _nearest_door() -> Node3D:
 	if not player:
 		return null
 	var best: Node3D = null
-	var best_distance := 1.9
+	var best_score := INF
+	var ahead := Basis(Vector3.UP, player.view_yaw()) * Vector3.FORWARD
 	for door in _doors:
 		# Measure to the middle of the leaf, not the hinge.
 		var centre := door.global_transform * (door as MeshInstance3D).get_aabb().get_center()
-		var distance := Vector2(centre.x - player.global_position.x, centre.z - player.global_position.z).length()
-		if distance < best_distance and absf(centre.y - (player.global_position.y + 1.0)) < 1.6:
-			best_distance = distance
+		var to := Vector2(centre.x - player.global_position.x, centre.z - player.global_position.z)
+		var distance := to.length()
+		if distance > DOOR_REACH or absf(centre.y - (player.global_position.y + 1.0)) >= 1.6:
+			continue
+		# The door the player looks at, of two in a hallway, not the one behind:
+		# one behind counts only when it is right there.
+		var facing := Vector2(ahead.x, ahead.z).dot(to / maxf(distance, 0.01))
+		if facing < -0.3 and distance > 0.9:
+			continue
+		var score := distance - 0.6 * facing
+		if score < best_score:
+			best_score = score
 			best = door
 	return best
 
 
 func toggle_door(door: Node3D) -> void:
-	# One press always changes the state the player can see. A door counts as
-	# open if it stands away from its frame at all, so an ajar door closes.
+	# One press opens a door all the way: a shut one, and one left ajar or
+	# stopped part way against the player too. Only a door more than half
+	# open closes. Pressed again while it swings, it turns back.
 	var closed: float = door.get_meta("closed_y")
-	var is_open := absf(angle_difference(door.rotation.y, closed)) > 0.05
-	var target := closed if is_open else closed + deg_to_rad(_door_swing(door))
+	var swing := deg_to_rad(_door_swing(door))
+	var moving: bool = _door_tweens.has(door) and is_instance_valid(_door_tweens[door]) \
+		and (_door_tweens[door] as Tween).is_running()
+	var is_open: bool = _door_open[door] if moving \
+		else absf(angle_difference(door.rotation.y, closed)) > absf(swing) * 0.5
+	var target := closed if is_open else closed + swing
 	_door_open[door] = not is_open
 	if _door_tweens.has(door) and is_instance_valid(_door_tweens[door]):
 		(_door_tweens[door] as Tween).kill()
@@ -642,9 +658,11 @@ func _self_test() -> void:
 			toggle_door(door)
 			await get_tree().create_timer(1.2).timeout
 			print("TEST ajar door: %.1f -> %.1f degrees in one press" % [was, rad_to_deg(door.rotation.y)])
+			print("TEST ajar door opens fully in one press: ",
+				"PASS" if absf(rad_to_deg(door.rotation.y) - _door_swing(door)) < 2.0 else "FAIL")
 			toggle_door(door)
 			await get_tree().create_timer(1.2).timeout
-			print("TEST then opens to %.1f" % rad_to_deg(door.rotation.y))
+			print("TEST then shuts to %.1f" % rad_to_deg(door.rotation.y))
 	# Settle on the hall floor, then walk to the foot of the stairs and up.
 	for i in 30:
 		await get_tree().physics_frame
