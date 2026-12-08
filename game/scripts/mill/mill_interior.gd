@@ -381,7 +381,8 @@ func toggle_door(door: Dictionary) -> void:
 	var tween := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT).set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	tween.tween_property(pivot, "rotation:y", door["open_yaw"] if door["open"] else door["closed"], 1.6 if door["open"] else 1.0)
 	door["tween"] = tween
-	play_at("creak_long" if door["open"] else "bang_b", door["centre"], -4.0 if door["open"] else -10.0)
+	if GameFeel.DOOR_SOUNDS:
+		play_at("creak_long" if door["open"] else "bang_b", door["centre"], -4.0 if door["open"] else -10.0)
 
 
 ## A sheet of cloth hanging from a beam at `top`, `length` long.

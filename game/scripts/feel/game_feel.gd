@@ -430,8 +430,12 @@ func _update_ambience(delta: float) -> void:
 			p.stop()
 
 
-## The house doors: a creak when one starts to open, a thud when it shuts.
+## The house doors make no sound (the player asked for them quiet).
+const DOOR_SOUNDS := false
+
 func _doors() -> void:
+	if not DOOR_SOUNDS:
+		return
 	var doors: Array = main.get("_doors") if main.get("_doors") != null else []
 	for d in doors:
 		var door := d as Node3D
@@ -617,7 +621,7 @@ func _self_test() -> void:
 	# G: the rifle slung on the back, the arms down, no aiming or firing; G again: back up
 	var rig = player.get("rig")
 	if rig and rig.rifle:
-		rig.set_equipped(true)              # it starts slung: up first, then G
+		rig.set_equipped(true)              # up (it starts up), then G
 		for i in 40:
 			await get_tree().physics_frame
 		var g := InputEventAction.new()

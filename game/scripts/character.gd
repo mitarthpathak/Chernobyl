@@ -103,9 +103,9 @@ var look_pitch := 0.0            # the camera's pitch (radians, + up): the spine
 var aiming := false
 var aim_yaw := 0.0               # where the camera looks, relative to the player: the body turns to it to aim
 var _fire_hold := 0.0            # after a shot from the hip the body faces the target for a moment
-var equipped := false            # the rifle in the hands; false (the start): slung on the back (set_equipped)
+var equipped := true             # the rifle in the hands (the start); false: slung on the back (set_equipped)
 var arms: ArmsRelax              # the arms hanging down while the rifle is slung; null without a rifle
-var _holster := 1.0              # 0 the rifle in the hands, 1 on the back (where it starts)
+var _holster := 0.0              # 0 the rifle in the hands (where it starts), 1 on the back
 var _sling: BoneAttachment3D     # on the upper spine: where the rifle rides when slung
 var _sling_transform := Transform3D.IDENTITY
 var _hand_transform := Transform3D.IDENTITY
