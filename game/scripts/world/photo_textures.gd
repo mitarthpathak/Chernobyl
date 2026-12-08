@@ -29,19 +29,19 @@ static func _image(t: Texture2D, size: int) -> Image:
 	if img == null:
 		return null
 	img = img.duplicate() as Image
-	if img.is_compressed():
-		img.decompress()
+	if img.is_compressed() and img.decompress() != OK:
+		return null
 	if img.has_mipmaps():
 		img.clear_mipmaps()
 	if img.get_width() > size:
-		img.resize(size, size * img.get_height() / img.get_width(), Image.INTERPOLATE_BILINEAR)
+		img.resize(size, maxi(1, size * img.get_height() / img.get_width()), Image.INTERPOLATE_BILINEAR)
 	return img
 
 
 static func bump_normal(t: Texture2D, strength := 3.0, size := 1024) -> Texture2D:
 	if t == null:
 		return null
-	var key := "n|%s|%s" % [t.resource_path, strength]
+	var key := "n|%d|%s|%d" % [t.get_instance_id(), strength, size]
 	if _cache.has(key):
 		return _cache[key]
 	var img: Image
@@ -73,10 +73,14 @@ static func _make_normal(t: Texture2D, strength: float, size: int) -> Image:
 
 
 static func gray(t: Texture2D, size := 2048) -> Texture2D:
-	var key := "g|%s" % t.resource_path
+	if t == null:
+		return null
+	var key := "g|%d|%d" % [t.get_instance_id(), size]
 	if _cache.has(key):
 		return _cache[key]
 	var img := _image(t, size)
+	if img == null:
+		return null
 	img.convert(Image.FORMAT_L8)
 	img.convert(Image.FORMAT_RGB8)
 	img.generate_mipmaps()
@@ -87,7 +91,7 @@ static func gray(t: Texture2D, size := 2048) -> Texture2D:
 
 ## A material showing cell `cell` of a `grid` x `grid` atlas; alpha-cut if `cutout`.
 static func atlas_card(file: String, grid: int, cell: int, cutout: bool) -> StandardMaterial3D:
-	var key := "a|%s|%d|%d" % [file, grid, cell]
+	var key := "a|%s|%d|%d|%s" % [file, grid, cell, cutout]
 	if _cache.has(key):
 		return _cache[key]
 	var m := StandardMaterial3D.new()
