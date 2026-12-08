@@ -76,7 +76,8 @@ func _ready() -> void:
 	_cookie = _flashlight_cookie()
 	# the world is added before the environment is set up; the house and the
 	# town are there now
-	_make_mist()
+	if GraphicsQuality.forward_plus():
+		_make_mist()
 	_make_house_details.call_deferred()
 	_make_breath()
 	if "--gfx-selftest" in OS.get_cmdline_user_args():
@@ -532,7 +533,7 @@ func _process(delta: float) -> void:
 		_apply_quality(q)
 	_update_camera()
 	_weather_timer -= delta
-	if _weather_timer <= 0.0:
+	if _mist_mat and _weather_timer <= 0.0:
 		_weather_timer = 1.0
 		_update_mist()
 	if _tv_mat and _tv_light:
@@ -545,13 +546,17 @@ func _process(delta: float) -> void:
 
 func _apply_quality(q: String) -> void:
 	_quality = q
-	var high := q == "high"
+	var high := GraphicsQuality.advanced(q)
 	_post_mat.set_shader_parameter("high", high)
 	for v in mist:
 		v.visible = high
-	get_viewport().anisotropic_filtering_level = Viewport.ANISOTROPY_16X if high else Viewport.ANISOTROPY_4X
+	var filtering := Viewport.ANISOTROPY_8X if q == "medium" else Viewport.ANISOTROPY_4X
+	get_viewport().anisotropic_filtering_level = Viewport.ANISOTROPY_16X if high else filtering
+	if not GraphicsQuality.forward_plus():
+		return
 	if high:
-		RenderingServer.environment_set_volumetric_fog_volume_size(96, 96)
+		var fog_size := 128 if q == "ultra" else 96
+		RenderingServer.environment_set_volumetric_fog_volume_size(fog_size, fog_size)
 		RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_HIGH, true, 0.5, 2, 50.0, 300.0)
 		RenderingServer.environment_set_ssil_quality(RenderingServer.ENV_SSIL_QUALITY_HIGH, true, 0.5, 4, 50.0, 300.0)
 	else:
@@ -566,7 +571,7 @@ func _update_camera() -> void:
 	var cam: Camera3D = player.get("camera")
 	if cam == null:
 		return
-	if _quality != "high":
+	if not GraphicsQuality.advanced(_quality):
 		if cam.attributes == _attributes:
 			cam.attributes = null
 		return
@@ -611,16 +616,37 @@ func _self_test() -> void:
 	print("TEST gfx: flashlight beam pattern on: %s" % ("PASS" if good else "FAIL"))
 	print("TEST gfx: %d mist volumes, %d dust emitters, %d cobwebs, television screen %s, post %s" % [
 		mist.size(), dust.size(), webs.size(), tv_screen != null, post != null])
-	ok = ok and post != null and mist.size() >= 4 and (_house() == null or (dust.size() == 6 and webs.size() == WEBS.size() and tv_screen != null))
+	var forward := GraphicsQuality.forward_plus()
+	ok = ok and post != null and mist.size() == (4 if forward else 0)
+	ok = ok and (_house() == null or (dust.size() == 6 and webs.size() == WEBS.size() and tv_screen != null))
+	var cam: Camera3D = player.get("camera")
+	var viewport := get_viewport()
+	var env: Environment = main.world_env.environment
 	main.call("set_quality", "high")
 	await _wait(3)
-	var cam: Camera3D = player.get("camera")
-	good = cam.attributes == _attributes and mist[0].visible and get_viewport().anisotropic_filtering_level == Viewport.ANISOTROPY_16X
+	good = (cam.attributes == _attributes) == forward and env.volumetric_fog_enabled == forward
+	good = good and env.fog_enabled != forward and viewport.use_taa == forward
+	if forward:
+		good = good and mist.size() == 4 and mist[0].visible and viewport.anisotropic_filtering_level == Viewport.ANISOTROPY_16X
+	ok = ok and good
+	print("TEST gfx: High uses effects available on the selected renderer: %s" % ("PASS" if good else "FAIL"))
+	main.call("set_quality", "ultra")
+	await _wait(3)
+	good = (viewport.msaa_3d == Viewport.MSAA_4X) == forward
+	ok = ok and good
+	print("TEST gfx: Ultra uses 4x MSAA on Forward+: %s" % ("PASS" if good else "FAIL"))
+	main.call("set_quality", "medium")
+	await _wait(3)
+	good = not env.volumetric_fog_enabled and viewport.anisotropic_filtering_level == Viewport.ANISOTROPY_8X
+	ok = ok and good
+	print("TEST gfx: Medium keeps distance fog with 8x filtering: %s" % ("PASS" if good else "FAIL"))
 	main.call("set_quality", "low")
 	await _wait(3)
-	good = good and cam.attributes == null and not mist[0].visible
+	good = cam.attributes == null and viewport.anisotropic_filtering_level == Viewport.ANISOTROPY_4X
+	if not mist.is_empty():
+		good = good and not mist[0].visible
 	ok = ok and good
-	print("TEST gfx: High turns on depth of field, mist and 16x filtering, Low turns them off: %s" % ("PASS" if good else "FAIL"))
+	print("TEST gfx: Low releases the camera effects and restores 4x filtering: %s" % ("PASS" if good else "FAIL"))
 	print("TEST gfx-selftest passed: ", ok)
 	await ErrorCatcher.quit_quietly(get_tree())     # no sound left playing at exit
 

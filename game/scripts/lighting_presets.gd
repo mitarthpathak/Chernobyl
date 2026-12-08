@@ -660,7 +660,7 @@ func _drift_sky(delta: float) -> void:
 func _push(p: LightingPreset, key_basis: Basis) -> void:
 	if not main:
 		return
-	var high: bool = main.quality == "high"
+	var high: bool = GraphicsQuality.advanced(main.quality)
 	var env: Environment = main.world_env.environment
 	env.background_color = p.background_color
 	if outdoor:
@@ -1027,7 +1027,7 @@ func _sync_ui() -> void:
 	for i in _weather_buttons.size():
 		_weather_buttons[i].set_pressed_no_signal(WEATHER_CHOICES[i] == weather)
 	for i in _quality_buttons.size():
-		_quality_buttons[i].set_pressed_no_signal(["low", "high"][i] == main.quality)
+		_quality_buttons[i].set_pressed_no_signal(GraphicsQuality.LEVELS[i] == main.quality)
 	_freeze.set_pressed_no_signal(frozen)
 	_clock_label.text = clock_text()
 	_slider.set_value_no_signal(brightness)
@@ -1126,7 +1126,7 @@ func _build_ui() -> void:
 	row.add_child(_value_label)
 
 	row = _row(box, "Graphics")
-	for level in ["low", "high"]:
+	for level in GraphicsQuality.LEVELS:
 		_quality_buttons.append(_toggle_button(row, level.capitalize(), func() -> void:
 			main.set_quality(level)
 			main._save_quality()

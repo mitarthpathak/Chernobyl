@@ -39,7 +39,7 @@ static func _finish(m: StandardMaterial3D, kind: String) -> bool:
 			_tex(m, "albedo_texture", "skin_face.png")
 			_maps(m, "skin_nor.jpg", "skin_rough.jpg", 1.0)
 			m.roughness = 0.85
-			m.subsurf_scatter_enabled = true
+			m.subsurf_scatter_enabled = GraphicsQuality.forward_plus()
 			m.subsurf_scatter_strength = 0.35
 			m.subsurf_scatter_skin_mode = true
 			m.rim_enabled = true

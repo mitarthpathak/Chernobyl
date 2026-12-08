@@ -517,7 +517,7 @@ func _process(_delta: float) -> void:
 
 func _apply_quality(level: String) -> void:
 	_quality = level
-	var key := "high" if level == "high" else "low"
+	var key := "high" if GraphicsQuality.advanced(level) else "low"
 	for node in _near_nodes:
 		node.visibility_range_end = NEAR_RANGE[key]
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if key == "high" \

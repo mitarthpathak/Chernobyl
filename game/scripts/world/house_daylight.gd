@@ -151,7 +151,7 @@ func _update(delta: float, force: bool) -> void:
 	_applied = f > 0.0                 # one last pass at f = 0 puts the preset's own back
 	var env: Environment = main.world_env.environment
 	var outdoor := presets.outdoor
-	var high: bool = main.get("quality") == "high"
+	var high: bool = GraphicsQuality.advanced(main.get("quality"))
 	var ambient := p.outdoor_ambient_energy if outdoor else p.ambient_energy
 	env.ambient_light_energy = ambient * lerpf(1.0, INDOOR_AMBIENT, f)
 	env.ambient_light_color = p.ambient_color.lerp(INDOOR_TINT, INDOOR_TINT_MIX * f)

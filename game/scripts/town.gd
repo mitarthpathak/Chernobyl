@@ -105,6 +105,7 @@ var _flicker_emission := 1.0
 var _noise := FastNoiseLite.new()
 var _time := 0.0
 var _quality := ""
+var _advanced_quality := false
 var _chunks: Array = []          # [MultiMeshInstance3D, fade distance on High, is grass]
 var _leaves: FallingLeaves       # scripts/falling_leaves.gd
 var _life: TownLife              # scripts/town_life.gd: moths at the lamps, crows by day
@@ -289,7 +290,7 @@ func _make_house_fills() -> void:
 
 
 func _update_fills() -> void:
-	var level := 1.0 if _quality == "high" else 0.25
+	var level := 1.0 if _advanced_quality else 0.25
 	for l in _fills:
 		(l as Light3D).light_energy = _fills[l] * level * float((l as Node).get_meta("preset_scale", 1.0))
 
@@ -319,7 +320,8 @@ func _process(delta: float) -> void:
 		_shadow_timer -= delta
 		if main.quality != _quality:
 			_quality = main.quality
-			_apply_quality(_quality == "high")
+			_advanced_quality = GraphicsQuality.advanced(_quality)
+			_apply_quality(_advanced_quality)
 			_shadow_timer = 0.0
 		if _shadow_timer <= 0.0:
 			_shadow_timer = 0.5
@@ -386,7 +388,7 @@ func _apply_quality(high: bool) -> void:
 	RenderingServer.directional_soft_shadow_filter_set_quality(filter)
 	RenderingServer.positional_soft_shadow_filter_set_quality(filter)
 	if not high and not fixed_scale:
-		get_viewport().scaling_3d_scale = LOW_SCALE
+		get_viewport().scaling_3d_scale = 0.72 if _quality == "medium" else LOW_SCALE
 	for chunk in _chunks:
 		var low: float = LOW_GRASS_FADE if chunk[2] else LOW_CHUNK_FADE
 		(chunk[0] as GeometryInstance3D).visibility_range_end = chunk[1] * (1.0 if high else low)
@@ -436,7 +438,7 @@ func _update_halos() -> void:
 	for lamp in _halos:
 		var halo: MeshInstance3D = _halos[lamp]
 		var strength: float = lamp.get_meta("preset_halo", 0.0)
-		halo.visible = _quality == "low" and lamp.visible and strength > 0.0
+		halo.visible = not _advanced_quality and lamp.visible and strength > 0.0
 		if halo.visible:
 			var level: float = lamp.light_energy / maxf(lamp.get_meta("preset_energy", 9.0), 0.001)
 			var c := SODIUM
@@ -454,7 +456,7 @@ func _update_mill(main: Node) -> void:
 		return
 	var env: Environment = main.world_env.environment
 	var camera := get_viewport().get_camera_3d()
-	if _quality == "low" and env.fog_density > 0.02 and camera and camera.global_position.z < 103.0:
+	if not _advanced_quality and env.fog_density > 0.02 and camera and camera.global_position.z < 103.0:
 		if not _mill_shape:
 			_mill_shape = StandardMaterial3D.new()
 			_mill_shape.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -482,7 +484,7 @@ func _update_indoor_fog(main: Node, delta: float) -> void:
 	if presets == null or camera == null or main.world_env == null:
 		return
 	var at := camera.global_position
-	var inside := _quality == "low" and HOUSE_INDOORS.has_point(Vector2(at.x, at.z)) and at.y < 7.0
+	var inside := not _advanced_quality and HOUSE_INDOORS.has_point(Vector2(at.x, at.z)) and at.y < 7.0
 	var was := _indoors
 	_indoors = move_toward(_indoors, 1.0 if inside else 0.0, delta * 1.5)
 	if _indoors <= 0.0 and was <= 0.0:
@@ -502,7 +504,7 @@ func _update_shadows(main: Node) -> void:
 	var lights := _street_lights.filter(func(l: OmniLight3D) -> bool: return l.visible)
 	lights.sort_custom(func(a: OmniLight3D, b: OmniLight3D) -> bool:
 		return a.global_position.distance_squared_to(eye) < b.global_position.distance_squared_to(eye))
-	var budget := 3 if _quality == "high" else 0
+	var budget := 3 if _advanced_quality else (1 if _quality == "medium" else 0)
 	for i in lights.size():
 		lights[i].shadow_enabled = i < budget
 
