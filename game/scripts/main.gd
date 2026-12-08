@@ -107,19 +107,33 @@ func _ready() -> void:
 	_setup_input()
 	add_child(DisplayMode.Keys.new())   # F11 / Alt+Enter, also over the pause menu
 	var started := Time.get_ticks_msec()
-	var world: Node3D = (load(_world_scene()) as PackedScene).instantiate()
+	LoadTimes.mark("engine up, main scene entered")
+	# A loading screen from the first frame, and the world read from disk on a
+	# thread meanwhile, so the window answers and shows how far it has got.
+	var loading: LoadingScreen = await LoadingScreen.open(self)
+	var packed := await _load_world(_world_scene(), loading)
+	await LoadingScreen.step("The town")
+	var world: Node3D = packed.instantiate()
 	add_child(world)
+	if world.has_signal("built") and not world.get("is_built"):
+		await world.built                    # town.gd builds between frames (LoadingScreen.step)
 	house = world.get_node("House")
 	PhotoTextures.apply_house(house)        # wallpapers, floors, tiles, roof (scripts/world/photo_textures.gd)
 	HouseDetail.build(house)                # the small things left about the rooms (scripts/world/house_detail.gd)
+	await LoadingScreen.step("The house")
 	var stats := _setup_collision()
 	_setup_lights()
 	_setup_environment()
 	_setup_hud()
+	await LoadingScreen.step("Lamps")
 	_spawn_player()
+	await LoadingScreen.step("The player")
 	_load_quality()
 	LightingPresets.attach(self)    # time-of-day presets and brightness (F2, F4)
 	GameFeel.attach(self)           # title, pause menu, sound, camera feel, HUD (scripts/feel/)
+	await LoadingScreen.step("Ready")
+	if loading:
+		loading.close()
 	print("house ready in %d ms: %d collision bodies, %d doors, %d lights" % [
 		Time.get_ticks_msec() - started, stats, _doors.size(), _lamp_lights.size() + 2])
 
@@ -132,6 +146,17 @@ func _ready() -> void:
 		await _self_test()
 	else:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+## The world scene, with the loading screen saying so first. (Read on a
+## thread instead, with the bar following it, it took several times as long:
+## the frames drawn meanwhile held the reading up.)
+func _load_world(path: String, loading: LoadingScreen) -> PackedScene:
+	if loading:
+		loading.set_progress(0.02, "Reading the world from disk")
+		await get_tree().process_frame
+		await get_tree().process_frame
+	return load(path) as PackedScene
 
 
 func _world_scene() -> String:

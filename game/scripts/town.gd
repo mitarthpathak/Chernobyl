@@ -117,6 +117,12 @@ func _enter_tree() -> void:
 	process_priority = 10               # after LightingPresets: _update_indoor_fog has the last word
 
 
+## The world is built (_ready runs over several frames behind the loading
+## screen: main.gd waits for this).
+signal built
+var is_built := false
+
+
 func _ready() -> void:
 	if has_node("House"):
 		_strip_house($House)
@@ -128,9 +134,11 @@ func _ready() -> void:
 	if Engine.is_editor_hint():
 		return
 	var town: Node3D = $Town
+	await LoadingScreen.step("The town")
 	_make_house_fills()
 	var seated := MillRoadGround.seat(town)   # the county road's trees and grass onto its ground (world/mill_road_ground.gd)
 	var stats := _setup_town(town)
+	await LoadingScreen.step("The streets")
 	_add_view_cameras()
 	_make_halos()
 	_wet_ground(town)
@@ -142,14 +150,17 @@ func _ready() -> void:
 	add_child(_life)
 	_life.setup(_street_lights)
 	_noise.frequency = 1.0
-	MillInterior.attach(self)           # the way into the mill, and its inside (scripts/mill/)
-	WorldPass.attach(self)              # detail, cars, the open Mill Road (scripts/world/)
+	await LoadingScreen.step("Wind and leaves")
+	await MillInterior.attach(self)     # the way into the mill, and its inside (scripts/mill/)
+	await WorldPass.attach(self)        # detail, cars, the open Mill Road (scripts/world/)
 	for c: Array in _late_cylinders:
 		_cylinder_body(town, c[3], c[0], c[1], c[2])
 	stats["bodies"] += _late_cylinders.size()
 	print("mill road trees and clumps seated: ", seated)
 	print("town ready: %d collision bodies, %d meshes kept, %d instanced into %d multimeshes (%d of them culled chunks), %d street lights" % [
 		stats["bodies"], stats["meshes"], stats["instanced"], stats["multimeshes"], stats.get("chunks", 0), _street_lights.size()])
+	is_built = true
+	built.emit()
 	var args := OS.get_cmdline_user_args()
 	if "--preset-shots" in args or "--town-perf" in args:
 		_open_front_doors()

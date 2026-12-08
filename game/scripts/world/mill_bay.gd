@@ -58,13 +58,21 @@ func build() -> Dictionary:
 	root.name = "MillBay"
 	wp.add_child(root)
 	_cut_tyres()
+	LoadTimes.mark("    bay: _cut_tyres")
 	_shutter()
+	LoadTimes.mark("    bay: _shutter")
 	_bumpers()
+	LoadTimes.mark("    bay: _bumpers")
 	_dock_edge()
+	LoadTimes.mark("    bay: _dock_edge")
 	_tyre_marks()
+	LoadTimes.mark("    bay: _tyre_marks")
 	_entrance()
+	LoadTimes.mark("    bay: _entrance")
 	_signs()
+	LoadTimes.mark("    bay: _signs")
 	_photos()
+	LoadTimes.mark("    bay: _photos")
 	stats["ms"] = Time.get_ticks_msec() - t0
 	return stats
 
@@ -228,6 +236,28 @@ func _tyre_marks() -> void:
 		var box := _world_aabb(truck)
 		stop = Vector2(box.get_center().x, box.end.z - 1.15)
 		stats["truck_rear_axle"] = stop
+	# painted once and kept (gen_cache.gd); the random numbers it drew are
+	# skipped over as well, so everything after comes out as it always has
+	var img := GenCache.image("tyre_marks_%.2f_%.2f_%d" % [stop.x, stop.y, rng.state], ["res://scripts/world/mill_bay.gd"],
+		_paint_tyre_marks.bind(stop))
+	rng.state = img.get_meta("rng_after", rng.state)
+	var d := Decal.new()
+	d.texture_albedo = ImageTexture.create_from_image(img)
+	d.size = Vector3(MARKS.size.x, 0.8, MARKS.size.y)
+	d.position = Vector3(MARKS.get_center().x, Y_YARD, MARKS.get_center().y)
+	d.upper_fade = 0.3
+	d.lower_fade = 0.3
+	d.cull_mask = 1
+	d.distance_fade_enabled = true
+	d.distance_fade_begin = 70.0
+	d.distance_fade_length = 15.0
+	root.add_child(d)
+	stats["tyre_runs"] = 7
+	stats["tyre_mark_texels"] = img.get_meta("texels", 0)
+
+
+## The tyre marks' picture: rubber laid by seven deliveries backing to dock 05.
+func _paint_tyre_marks(stop: Vector2) -> Image:
 	var w := 1024
 	var h := int(w * MARKS.size.y / MARKS.size.x)
 	_acc = PackedFloat32Array()             # a member: packed arrays are passed by value
@@ -264,24 +294,14 @@ func _tyre_marks() -> void:
 			a = clampf(pow(a, 0.55) * 1.3 * clampf(0.85 + noise.get_noise_2d(x, y) * 0.5, 0.35, 1.0), 0.0, 0.92)
 			img.set_pixel(x, y, Color(0.02, 0.019, 0.018, a))
 	img.generate_mipmaps()
-	var d := Decal.new()
-	d.texture_albedo = ImageTexture.create_from_image(img)
-	d.size = Vector3(MARKS.size.x, 0.8, MARKS.size.y)
-	d.position = Vector3(MARKS.get_center().x, Y_YARD, MARKS.get_center().y)
-	d.upper_fade = 0.3
-	d.lower_fade = 0.3
-	d.cull_mask = 1
-	d.distance_fade_enabled = true
-	d.distance_fade_begin = 70.0
-	d.distance_fade_length = 15.0
-	root.add_child(d)
-	stats["tyre_runs"] = 7
 	var marked := 0
 	for v in _acc:
 		if v > 0.0:
 			marked += 1
-	stats["tyre_mark_texels"] = marked
+	img.set_meta("texels", marked)
+	img.set_meta("rng_after", rng.state)
 	_acc = PackedFloat32Array()
+	return img
 
 
 static func _bezier(a: Vector2, b: Vector2, c: Vector2, d: Vector2, t: float) -> Vector2:

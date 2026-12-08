@@ -121,7 +121,7 @@ static func attach(world_root: Node3D) -> MillInterior:
 	var mi := MillInterior.new()
 	mi.name = "MillInterior"
 	world_root.add_child(mi)
-	mi.setup(world_root)
+	await mi.setup(world_root)
 	return mi
 
 
@@ -133,10 +133,12 @@ func setup(world_root: Node3D) -> void:
 	_make_bus()
 	if town:
 		_open_facade(town)
-	MillBuild.build(self)
+	await LoadingScreen.step("The mill")
+	await MillBuild.build(self)
 	_make_lighting()
 	_make_particles()
 	_make_ui()
+	await LoadingScreen.step("The mill: light and dust")
 	_drone = AudioStreamPlayer.new()
 	_drone.stream = _stream("drone", true)
 	_drone.bus = "Mill"

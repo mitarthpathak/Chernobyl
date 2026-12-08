@@ -351,6 +351,7 @@ func _land(fall: float, flat: float) -> void:
 # --- Building ----------------------------------------------------------------
 
 func _build() -> bool:
+	LoadTimes.mark("    rig: start")
 	var scene := load(MODEL) as PackedScene
 	if scene == null:
 		return false
@@ -364,29 +365,36 @@ func _build() -> bool:
 	# Mixamo characters face +Z; the player walks towards -Z.
 	model.rotation.y = PI
 	_fit_height()
+	LoadTimes.mark("    rig: fit")
 	if not "--flat-look" in OS.get_cmdline_user_args():
 		CharacterLook.apply(model)          # normal and roughness maps, stubble, wet eyes (character_look.gd)
+	LoadTimes.mark("    rig: look")
 
 	_player = AnimationPlayer.new()
 	_player.name = "Clips"
 	model.add_child(_player)
-	var library := AnimationLibrary.new()
-	for clip in CLIPS:
-		var animation := _load_clip(DIR + clip + ".fbx")
-		if animation == null:
-			continue
-		animation.loop_mode = Animation.LOOP_LINEAR if CLIPS[clip] else Animation.LOOP_NONE
-		library.add_animation(clip, animation)
-		if clip == "jump":
-			for i in AIR_POSES.size():
-				library.add_animation("air_%d" % i, _standing_hips(_trim(animation, AIR_POSES[i], AIR_POSES[i] + 0.001), animation))
-			var land := _trim(animation, LAND_FROM, minf(LAND_TO, animation.length))
-			land.loop_mode = Animation.LOOP_NONE
-			library.add_animation("land", land)
+	var library := _cached_clips()
+	if library == null:
+		library = AnimationLibrary.new()
+		for clip in CLIPS:
+			var animation := _load_clip(DIR + clip + ".fbx")
+			if animation == null:
+				continue
+			animation.loop_mode = Animation.LOOP_LINEAR if CLIPS[clip] else Animation.LOOP_NONE
+			library.add_animation(clip, animation)
+			if clip == "jump":
+				for i in AIR_POSES.size():
+					library.add_animation("air_%d" % i, _standing_hips(_trim(animation, AIR_POSES[i], AIR_POSES[i] + 0.001), animation))
+				var land := _trim(animation, LAND_FROM, minf(LAND_TO, animation.length))
+				land.loop_mode = Animation.LOOP_NONE
+				library.add_animation("land", land)
+		_save_clips(library)
 	if not library.has_animation("idle"):
 		return false
 	_player.add_animation_library("", library)
+	LoadTimes.mark("    rig: clips")
 	_build_tree(library)
+	LoadTimes.mark("    rig: tree")
 	# first of the modifiers: the build of the body, before anything moves it
 	if not "--no-physique" in OS.get_cmdline_user_args():
 		var build := Physique.new()
@@ -394,16 +402,52 @@ func _build() -> bool:
 		skeleton.add_child(build)
 		if not build.setup(skeleton, self):
 			build.queue_free()
+	LoadTimes.mark("    rig: physique")
 	aim_pose = AimPose.new()
 	aim_pose.name = "AimPose"
 	skeleton.add_child(aim_pose)                 # before the grip: the grip reads the hand after the spine moves
 	if not aim_pose.setup(skeleton, self):
 		aim_pose.queue_free()
 		aim_pose = null
+	LoadTimes.mark("    rig: aimpose")
 	_attach_rifle()
+	LoadTimes.mark("    rig: rifle")
 	if aim_pose:
 		aim_pose.rifle = rifle
 	return true
+
+
+## Reading the clips out of their FBX files and fitting them to this
+## skeleton takes about two seconds; the result is kept on disk
+## (user://cache/) and read back in a few milliseconds the next time, until
+## a clip file, the character or this way of fitting them changes.
+const CLIP_CACHE := "user://cache/character_clips.res"
+const CLIP_CACHE_VERSION := 3     # raise when _load_clip, _trim or the air poses change
+
+
+func _clip_key() -> String:
+	var key := "%d|%s|%s|%s" % [CLIP_CACHE_VERSION, AIR_POSES, LAND_FROM, LAND_TO]
+	for file in [MODEL] + CLIPS.keys().map(func(c: String) -> String: return DIR + c + ".fbx"):
+		key += "|%s:%d" % [file, FileAccess.get_modified_time(file) if FileAccess.file_exists(file) else -1]
+	return key.md5_text()
+
+
+func _cached_clips() -> AnimationLibrary:
+	if not ResourceLoader.exists(CLIP_CACHE) or "--no-clip-cache" in OS.get_cmdline_user_args():
+		return null
+	var library := ResourceLoader.load(CLIP_CACHE, "AnimationLibrary", ResourceLoader.CACHE_MODE_IGNORE) as AnimationLibrary
+	if library == null or library.get_meta("key", "") != _clip_key() or not library.has_animation("idle"):
+		return null
+	return library
+
+
+func _save_clips(library: AnimationLibrary) -> void:
+	if not library.has_animation("idle"):
+		return
+	DirAccess.make_dir_recursive_absolute(CLIP_CACHE.get_base_dir())
+	library.set_meta("key", _clip_key())
+	if ResourceSaver.save(library, CLIP_CACHE, ResourceSaver.FLAG_COMPRESS) != OK:
+		push_warning("CharacterRig: could not keep the clips in %s" % CLIP_CACHE)
 
 
 func _first(root: Node, type: String) -> Node:
@@ -483,14 +527,23 @@ func _load_clip(path: String) -> Animation:
 func _bone_named(wanted: String) -> String:
 	if wanted == "":
 		return ""
+	if _bone_names.has(wanted):
+		return _bone_names[wanted]
+	var found := ""
 	if skeleton.find_bone(wanted) != -1:
-		return wanted
-	var short := wanted.get_slice(":", wanted.get_slice_count(":") - 1).trim_prefix("mixamorig_")
-	for bone in skeleton.get_bone_count():
-		var bone_name := skeleton.get_bone_name(bone)
-		if bone_name == short or bone_name.ends_with(":" + short) or bone_name.ends_with("_" + short):
-			return bone_name
-	return ""
+		found = wanted
+	else:
+		var short := wanted.get_slice(":", wanted.get_slice_count(":") - 1).trim_prefix("mixamorig_")
+		for bone in skeleton.get_bone_count():
+			var bone_name := skeleton.get_bone_name(bone)
+			if bone_name == short or bone_name.ends_with(":" + short) or bone_name.ends_with("_" + short):
+				found = bone_name
+				break
+	_bone_names[wanted] = found       # every clip names the same bones: look each up once
+	return found
+
+
+var _bone_names := {}
 
 
 func _bone_ending(suffix: String) -> int:
