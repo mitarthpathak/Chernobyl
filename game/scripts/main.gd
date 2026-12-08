@@ -489,7 +489,11 @@ func set_quality(wanted: String) -> void:
 	env.volumetric_fog_anisotropy = 0.45
 	env.volumetric_fog_length = 48.0
 	env.volumetric_fog_gi_inject = 0.6
-	env.sdfgi_enabled = high
+	# Town's SDFGI allocations can exhaust shared RAM on Vulkan CPU devices.
+	# Keep the authored High lighting on hardware renderers and in the house.
+	var software_town := RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_CPU \
+		and get_tree().has_group("outdoor_world")
+	env.sdfgi_enabled = high and not software_town
 	env.sdfgi_use_occlusion = true
 	env.sdfgi_cascades = 4
 	env.sdfgi_min_cell_size = 0.1

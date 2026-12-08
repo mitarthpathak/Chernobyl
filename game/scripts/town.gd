@@ -497,6 +497,12 @@ func _update_indoor_fog(main: Node, delta: float) -> void:
 
 
 func _update_shadows(main: Node) -> void:
+	var budget := 3 if _advanced_quality else (1 if _quality == "medium" else 0)
+	if budget == 0:
+		for lamp in _street_lights:
+			if lamp.shadow_enabled:
+				lamp.shadow_enabled = false
+		return
 	var eye := Vector3.ZERO
 	var cam := get_viewport().get_camera_3d()
 	if cam:
@@ -504,7 +510,6 @@ func _update_shadows(main: Node) -> void:
 	var lights := _street_lights.filter(func(l: OmniLight3D) -> bool: return l.visible)
 	lights.sort_custom(func(a: OmniLight3D, b: OmniLight3D) -> bool:
 		return a.global_position.distance_squared_to(eye) < b.global_position.distance_squared_to(eye))
-	var budget := 3 if _advanced_quality else (1 if _quality == "medium" else 0)
 	for i in lights.size():
 		lights[i].shadow_enabled = i < budget
 
