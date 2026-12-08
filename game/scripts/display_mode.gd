@@ -77,11 +77,16 @@ static func apply(mode: String) -> void:
 		"fullscreen":
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 		_:
-			if current() != "windowed":
+			var leaving_fullscreen := current() != "windowed"
+			if leaving_fullscreen:
 				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
-				# back to the game's own size, inside the screen and centred on it
-				var usable := DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen())
-				var size := Vector2i(mini(WINDOW_SIZE.x, usable.size.x - 40), mini(WINDOW_SIZE.y, usable.size.y - 80))
+			var usable := DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen())
+			if not usable.has_area():
+				return
+			var wanted := WINDOW_SIZE if leaving_fullscreen else DisplayServer.window_get_size()
+			var limit := (usable.size - Vector2i(40, 80)).max(Vector2i.ONE)
+			var size := wanted.min(limit)
+			if leaving_fullscreen or size != wanted:
 				DisplayServer.window_set_size(size)
 				DisplayServer.window_set_position(usable.position + (usable.size - size) / 2)
 

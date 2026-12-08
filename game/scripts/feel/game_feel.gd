@@ -25,6 +25,13 @@ const AUDIO := "res://assets/feel/audio/"
 const TEST_ARGS := ["--selftest", "--town-selftest", "--shots", "--preset-shots", "--look-selftest", "--town-perf",
 	"--preset-check", "--mill-selftest", "--wing-selftest", "--mill-shots", "--feel-selftest", "--feel-shots", "--no-title",
 	"--gfx-selftest", "--gfx-shots", "--physics-selftest", "--stability-selftest", "--switch-selftest", "--door-selftest", "--prop-selftest", "--camera-selftest", "--jump-selftest"]
+const FEEL_RANGES := {
+	"sensitivity": Vector2(0.3, 2.5),
+	"fov": Vector2(60.0, 90.0),
+	"volume": Vector2(0.0, 1.0),
+	"music": Vector2(0.0, 1.0),
+	"gamepad_look": Vector2(0.1, 10.0),
+}
 const BASE_SENSITIVITY := 0.0025
 const STAMINA_SECONDS := 20.0      # a full sprint
 const STAMINA_BACK := 8.0          # seconds to recover fully, walking or standing
@@ -118,7 +125,13 @@ func _load_settings() -> void:
 	var config := ConfigFile.new()
 	if config.load(BuildFlavor.settings_file()) == OK:
 		for key in settings:
-			settings[key] = config.get_value(SECTION, key, settings[key])
+			var value: Variant = config.get_value(SECTION, key, settings[key])
+			if settings[key] is bool:
+				if value is bool:
+					settings[key] = value
+			else:
+				var limits: Vector2 = FEEL_RANGES[key]
+				settings[key] = clampf(BuildFlavor.finite_setting(value, settings[key]), limits.x, limits.y)
 
 
 func save_settings() -> void:

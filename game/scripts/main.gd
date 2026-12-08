@@ -108,10 +108,13 @@ func _ready() -> void:
 	add_child(DisplayMode.Keys.new())   # F11 / Alt+Enter, also over the pause menu
 	var started := Time.get_ticks_msec()
 	LoadTimes.mark("engine up, main scene entered")
-	# A loading screen from the first frame, and the world read from disk on a
-	# thread meanwhile, so the window answers and shows how far it has got.
 	var loading: LoadingScreen = await LoadingScreen.open(self)
-	var packed := await _load_world(_world_scene(), loading)
+	var path := _world_scene()
+	var packed := await _load_world(path, loading)
+	if packed == null:
+		push_error("Could not load world scene %s" % path)
+		get_tree().quit(1)
+		return
 	await LoadingScreen.step("The town")
 	var world: Node3D = packed.instantiate()
 	add_child(world)
@@ -574,6 +577,8 @@ func _load_quality() -> void:
 
 
 func _save_quality() -> void:
+	if DisplayMode.left_alone():
+		return
 	var config := ConfigFile.new()
 	config.load(BuildFlavor.settings_file())      # keep the other sections (lighting presets)
 	config.set_value("graphics", "quality", quality)
