@@ -23,6 +23,7 @@ static var missed := 0
 
 
 static func build(house: Node3D) -> Dictionary:
+	var moved := _move_landing_photo(house)
 	_tm = SP.surfaces(house, SKIP)
 	placed = 0
 	missed = 0
@@ -40,7 +41,42 @@ static func build(house: Node3D) -> Dictionary:
 	house.add_child(root)
 	SP.finish(k, root, "clutter_details", true, 30.0)
 	_tm = null
-	return {"placed": placed, "missed": missed, "triangles": k.triangle_count()}
+	return {"placed": placed, "missed": missed, "triangles": k.triangle_count(), "landing_photo_moved": moved}
+
+
+## The small framed photo on the landing hung over the bedroom door (the house
+## model put it at y 4.05, inside the doorway 3.18..4.22). Until house.glb is
+## exported again (projects/01-house-interior/hb/props.py now hangs it at 2.60)
+## its vertices are moved along the wall here, onto the bare stretch between
+## the landing's big picture and the bedroom door. Returns the vertices moved.
+const LANDING_PHOTO := AABB(Vector3(2.36, 4.3, -4.23), Vector3(0.06, 0.8, 0.36))
+const LANDING_PHOTO_SHIFT := Vector3(0.0, 0.0, 1.45)     # z -4.05 to -2.60
+
+static func _move_landing_photo(house: Node3D) -> int:
+	var mi := house.find_child("clutter_landing", true, false) as MeshInstance3D
+	if mi == null or not (mi.mesh is ArrayMesh):
+		return 0
+	var source := mi.mesh as ArrayMesh
+	var to_local := mi.global_transform.affine_inverse() * house.global_transform
+	var box_from := to_local * LANDING_PHOTO.position
+	var box := AABB(box_from, Vector3.ZERO).expand(to_local * LANDING_PHOTO.end)
+	var shift := to_local.basis * LANDING_PHOTO_SHIFT
+	var out := ArrayMesh.new()
+	var moved := 0
+	for s in source.get_surface_count():
+		var tool := MeshDataTool.new()
+		if tool.create_from_surface(source, s) != OK:
+			return 0
+		for v in tool.get_vertex_count():
+			var p := tool.get_vertex(v)
+			if box.grow(0.001).has_point(p):
+				tool.set_vertex(v, p + shift)
+				moved += 1
+		tool.commit_to_surface(out)
+		out.surface_set_material(s, source.surface_get_material(s))
+	if moved > 0:
+		mi.mesh = out
+	return moved
 
 
 ## Put something down at (x, z) on the surface about y high, or leave it out.

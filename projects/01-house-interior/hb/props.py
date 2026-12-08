@@ -360,7 +360,7 @@ def landing():
     cl.paper_stack(small, 1.98, 1.72, F1 + 0.016, count=9, yaw=-12, seed=5)
     cl.book(small, 2.26, 0.95, F1 + 1.05, "phonebook", yaw=-80, size=(0.15, 0.21, 0.035))
     cl.standing_photo(small, 2.30, 1.15, F1 + 1.05, "photo_d", yaw=-100)
-    cl.framed(small, HALL_EAST, 4.05, F1 + 1.62, 0.26, "photo_b", tilt=1.5)
+    cl.framed(small, HALL_EAST, 2.60, F1 + 1.62, 0.26, "photo_b", tilt=1.5)   # clear of the bedroom door (3.18..4.22)
     cl.framed(small, HALL_EAST, 4.45, F1 + 1.56, 0.18, "photo_c", tilt=-4.0, key="wood_mid")
     cl.framed(small, HALL_EAST, 6.08, F1 + 1.60, 0.20, "photo_d", tilt=0.0, key="metal_brass")
     cl.open_box(small, 1.72, 7.50, F1, size=(0.44, 0.36, 0.28), yaw=-20, flaps=(100.0, 165.0, 130.0, 95.0), seed=6)

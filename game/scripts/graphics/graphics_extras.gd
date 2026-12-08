@@ -18,8 +18,8 @@ extends Node
 ##   flashlight catches it.
 ## - **Cobwebs** in the corners of the ceilings.
 ## - **The television** shows static, flickering with its light.
-## - **Breath**: outdoors the player's breath shows in the cold, where light
-##   catches it.
+## - **Breath**: off (BREATH). It showed outdoors as a mist from the
+##   player's mouth; the player asked for it gone.
 ## - **Depth of field** (High): the far street softens a little, and aiming
 ##   down the sight in first person blurs the rifle in front of the eye.
 ## - **Sharper ground**: 16x anisotropic filtering on High (4x on Low), and on
@@ -342,13 +342,22 @@ func _probe(from: Vector3, dir: Vector3, reach: float, fallback: float) -> float
 	return (hit["position"] as Vector3).dot(dir.abs())
 
 
-## The television in the living room, showing snow: a screen laid over the set's
-## face that is towards the room, its picture flickering with the set's light.
+## The television in the living room, showing snow, its picture flickering
+## with the set's light. The snow is laid on the set's own glass (_tv_glass), so
+## it sits inside the bezel and follows the tube's curve; a set without that
+## glass gets a flat screen over the face towards the room.
 func _make_tv(house: Node3D) -> void:
 	var tv := house.find_child("television", true, false) as MeshInstance3D
 	if tv == null:
 		return
 	_tv_light = main.get_node_or_null("light_tv_flicker") as Light3D   # main.gd's own, not the model's marker
+	_tv_mat = ShaderMaterial.new()
+	_tv_mat.shader = load("res://scripts/graphics/tv_static.gdshader")
+	var glass := _tv_glass(tv)
+	if glass:
+		glass.material_override = _tv_mat
+		tv_screen = glass
+		return
 	var box := tv.global_transform * tv.get_aabb()
 	var room := Vector3(4.6, box.get_center().y, -2.2)
 	var to_room := room - box.get_center()
@@ -364,14 +373,59 @@ func _make_tv(house: Node3D) -> void:
 	var centre := box.get_center() + face * (box.size.dot(face.abs()) / 2.0 + 0.004) + Vector3(0, box.size.y * 0.06, 0)
 	var quad := QuadMesh.new()
 	quad.size = Vector2(w, h)
-	_tv_mat = ShaderMaterial.new()
-	_tv_mat.shader = load("res://scripts/graphics/tv_static.gdshader")
 	quad.material = _tv_mat
 	tv_screen = MeshInstance3D.new()
 	tv_screen.mesh = quad
 	tv_screen.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(tv_screen)
 	tv_screen.global_transform = Transform3D(Basis.looking_at(-face, Vector3.UP), centre)
+
+
+## Poly Haven's Television_02 keeps its glass in this corner of its texture.
+const TV_GLASS_UV := Rect2(0.68, 0.0, 0.32, 0.245)
+## How far the snow stands off the glass (metres): just enough not to flicker with it.
+const TV_GLASS_LIFT := 0.0015
+
+## A copy of the set's glass (the triangles textured from TV_GLASS_UV), lifted a
+## hair off it, with its uv spread over the glass's width and height so the
+## snow's scan lines run across. Added under the set; null if it has no glass.
+func _tv_glass(tv: MeshInstance3D) -> MeshInstance3D:
+	if tv.mesh == null or tv.mesh.get_surface_count() == 0:
+		return null
+	var arr := tv.mesh.surface_get_arrays(0)
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var nm: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	if uv.is_empty() or nm.is_empty():
+		return null
+	if idx.is_empty():
+		idx = PackedInt32Array(range(v.size()))
+	var tris := PackedInt32Array()
+	var box := AABB()
+	for t in range(0, idx.size() - 2, 3):
+		var cu := (uv[idx[t]] + uv[idx[t + 1]] + uv[idx[t + 2]]) / 3.0
+		if not TV_GLASS_UV.has_point(cu):
+			continue
+		for k in 3:
+			var p := v[idx[t + k]]
+			box = AABB(p, Vector3.ZERO) if tris.is_empty() else box.expand(p)
+			tris.append(idx[t + k])
+	if tris.size() < 60 or box.size.x <= 0.0 or box.size.y <= 0.0:
+		return null
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in tris:
+		var p := v[i]
+		st.set_normal(nm[i])
+		st.set_uv(Vector2((p.x - box.position.x) / box.size.x, 1.0 - (p.y - box.position.y) / box.size.y))
+		st.add_vertex(p + nm[i] * TV_GLASS_LIFT)
+	var screen := MeshInstance3D.new()
+	screen.name = "tv_snow"
+	screen.mesh = st.commit()
+	screen.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	tv.add_child(screen)
+	return screen
 
 
 # --- Breath ----------------------------------------------------------------------------------------
@@ -434,7 +488,12 @@ func _make_breath() -> void:
 	add_child(breath)
 
 
+## The player's breath showing in the cold: off.
+const BREATH := false
+
 func _breathe(delta: float) -> void:
+	if not BREATH:
+		return
 	_breath_timer -= delta
 	if _breath_timer > 0.0:
 		return
@@ -589,7 +648,7 @@ func _shots() -> void:
 	if town:
 		views += [["street_mist", Vector3(9.5, 1.65, 9.4), Vector3(2.0, 0.4, 24.0), false, false],
 			["mill_road_mist", Vector3(5.0, 0.63, 79.0), Vector3(3.6, -1.4, 102.0), false, false],
-			["breath", Vector3(3.2, -0.5, 13.0), Vector3(3.2, 1.0, 20.0), true, true]]
+			] + ([["breath", Vector3(3.2, -0.5, 13.0), Vector3(3.2, 1.0, 20.0), true, true]] if BREATH else [])
 	var cam := Camera3D.new()
 	cam.fov = 70.0
 	cam.near = 0.05

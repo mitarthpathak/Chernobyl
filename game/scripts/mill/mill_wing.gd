@@ -255,13 +255,15 @@ static func _window(mi: MillInterior, k: MillKit, f: MillKit, root: Node3D, yaw:
 	var h := 1.7
 	var y := floor_y + 1.0 + h * 0.5
 	var c := Vector3(along, y, Z0) if yaw == 0.0 else Vector3(X1, y, along)
-	k.obox("window_day", Transform3D(b, c + b * Vector3(0, 0, -0.24)), Vector3(width, h, 0.02))
+	# the glass 5 mm in from the frame's outer face, not flush with it (they fought)
+	k.obox("window_day", Transform3D(b, c + b * Vector3(0, 0, -0.235)), Vector3(width, h, 0.02))
 	for side: float in [-1.0, 1.0]:
 		k.obox("painted", Transform3D(b, c + b * Vector3(side * (width * 0.5 - 0.03), 0, -0.2)), Vector3(0.06, h, 0.1), CREAM)
 	k.obox("painted", Transform3D(b, c + b * Vector3(0, h * 0.5 - 0.03, -0.2)), Vector3(width, 0.06, 0.1), CREAM)
 	k.obox("painted", Transform3D(b, c + b * Vector3(0, 0.15, -0.2)), Vector3(width, 0.05, 0.08), CREAM)
 	k.obox("painted", Transform3D(b, c + b * Vector3(0, 0, -0.2)), Vector3(0.05, h, 0.08), CREAM)
-	k.obox("concrete", Transform3D(b, c + b * Vector3(0, -h * 0.5 - 0.03, -0.1)), Vector3(width + 0.2, 0.06, 0.34), Color(0.85, 0.83, 0.78))
+	# the sill: its top 4 mm over the opening's floor, which it otherwise lay in
+	k.obox("concrete", Transform3D(b, c + b * Vector3(0, -h * 0.5 - 0.026, -0.1)), Vector3(width + 0.2, 0.06, 0.34), Color(0.85, 0.83, 0.78))
 	# curtains: pleated panels from a rod, drawn to either side, under a valance
 	var top := h * 0.5 + 0.3
 	var bottom := -h * 0.5 - 0.15
@@ -343,8 +345,9 @@ static func steel_locker(f: MillKit, lo: Vector3, hi: Vector3, col: Color, seed:
 	f.box("room_metal", Vector3(fx, y0, z1 - 0.008), Vector3(fx + 0.016, y1, z1 + 0.004), col.darkened(0.05))
 	f.box("room_metal", Vector3(fx, y0 - 0.004, z0), Vector3(fx + 0.016, y0 + 0.008, z1), col.darkened(0.05))
 	f.box("room_metal", Vector3(fx, y1 - 0.008, z0), Vector3(fx + 0.016, y1 + 0.004, z1), col.darkened(0.05))
-	# the gap round the door
-	f.box("dark", Vector3(fx - 0.001, y0 - 0.008, z0 - 0.008), Vector3(fx + 0.0005, y1 + 0.008, z1 + 0.008), dark)
+	# the gap round the door: 3 mm proud of the carcass (half a millimetre fought
+	# with it across the room), still behind the door's 16 mm lips
+	f.box("dark", Vector3(fx - 0.001, y0 - 0.008, z0 - 0.008), Vector3(fx + 0.003, y1 + 0.008, z1 + 0.008), dark)
 	# stamped vents: louvre lips over dark slots, five at the top and five at the bottom
 	var zm := (z0 + z1) * 0.5
 	for band_y: float in [y1 - 0.2, y0 + 0.08]:
@@ -1117,7 +1120,7 @@ static func exam_room(f: MillKit, x0: float, x1: float, couch_west: bool, seed: 
 		f.cylinder("glass_clear", Vector3(gx + 0.2 + i * 0.18, F + 1.35, z0 + 0.25), Vector3(0, 0.14 + (i % 3) * 0.04, 0), 0.035, 8)
 	var sx := x1 - 0.25 if couch_west else x0 + 0.25
 	f.box("plaster", Vector3(sx - 0.25, F + 0.78, 149.4), Vector3(sx + 0.25, F + 0.9, 150.0), Color(0.95, 0.94, 0.9), true)
-	f.box("dark", Vector3(sx - 0.18, F + 0.899, 149.5), Vector3(sx + 0.18, F + 0.9, 149.9))
+	f.box("dark", Vector3(sx - 0.18, F + 0.9, 149.5), Vector3(sx + 0.18, F + 0.903, 149.9))
 	f.rod("chrome", Vector3(sx + (0.22 if couch_west else -0.22), F + 0.9, 149.7), Vector3(sx + (0.22 if couch_west else -0.22), F + 1.12, 149.7), 0.012, 5)
 	f.rod("chrome", Vector3(sx + (0.22 if couch_west else -0.22), F + 1.12, 149.7), Vector3(sx + (0.1 if couch_west else -0.1), F + 1.1, 149.7), 0.01, 5)
 	# a folding screen, and a stool (in the second room, knocked over)

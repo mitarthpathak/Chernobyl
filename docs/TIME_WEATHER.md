@@ -159,6 +159,15 @@ uses the **Outdoors** group, because values that suit a room light the
 whole street's fog at once. That is why 03:00 Foggy can be exactly the old
 Night indoors and still be tuned for the street.
 
+By day the house has no lamps on and nothing baked, so `scripts/world/house_daylight.gd`
+(`HouseDaylight`) gives its rooms their light. Every window gets a soft
+shadowed spot just inside it, sky-coloured and scaled by how high the sun
+is (none at night), and while the camera is in the house the ambient eases
+down to `INDOOR_AMBIENT` of the preset's, a little warmer, with the exposure
+up by `INDOOR_EXPOSURE`. Without it the rooms were lit by the flat ambient
+alone (the street's, 1.35 sky blue, in the town) and came out milky and
+shadowless. Outside the house and at night the presets' values stand.
+
 Indoors, clear weather uses a gradient sky (`sky_gradient`, `sky_top_color`,
 `sky_horizon_color`); foggy weather uses the flat `background_color`,
 because in thick fog the sky is the fog. Colours in the files are sRGB.

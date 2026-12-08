@@ -283,8 +283,12 @@ static func book_stack(k: MillKit, p: Vector3, yaw: float, n: int, rng: RandomNu
 ## A sheet (or a few) of paper lying flat, a little curled.
 static func papers(k: MillKit, p: Vector3, yaw: float, rng: RandomNumberGenerator, n := 1, size := Vector2(0.21, 0.297)) -> void:
 	for i in n:
-		var b := _b(yaw + rng.randf_range(-0.5, 0.5)) * Basis(Vector3.RIGHT, rng.randf_range(-0.03, 0.03))
-		var c := p + Vector3(rng.randf_range(-0.05, 0.05), 0.002 + i * 0.0015, rng.randf_range(-0.05, 0.05))
+		var tilt := rng.randf_range(-0.03, 0.03)
+		var b := _b(yaw + rng.randf_range(-0.5, 0.5)) * Basis(Vector3.RIGHT, tilt)
+		# lifted by what the tilt drops its low end: it dipped into the floor or
+		# desk under it, and the two flickered along the sheet
+		var lift := absf(sin(tilt)) * size.y * 0.5
+		var c := p + Vector3(rng.randf_range(-0.05, 0.05), 0.002 + lift + i * 0.0015, rng.randf_range(-0.05, 0.05))
 		var tone := rng.randf_range(0.72, 0.95)
 		k.obox("sp_paper", Transform3D(b, c), Vector3(size.x, 0.0015, size.y), Color(tone, tone * 0.97, tone * 0.88))
 
