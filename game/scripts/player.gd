@@ -593,7 +593,9 @@ func _ledge(direction: Vector3, max_rise: float, inward: float) -> Dictionary:
 	var up := minf(rise + 0.12, room)
 	if test_move(from.translated(Vector3.UP * up), forward):
 		up = room
-	return {"to": over.origin + Vector3.DOWN * hit.get_travel().length(), "rise": rise, "up": up, "dir": dir}
+	var on := hit.get_collider() as Node
+	return {"to": over.origin + Vector3.DOWN * hit.get_travel().length(), "rise": rise, "up": up, "dir": dir,
+		"on": String(on.get_parent().name) + "/" + String(on.name) if on and on.get_parent() else ""}
 
 
 ## Whether a top can be stood on: not a loose prop (it would roll away), an
@@ -607,19 +609,30 @@ func _standable(collider: Object) -> bool:
 	return not (collider is Node and String((collider as Node).name).begins_with("edge_wall"))
 
 
+## Solid ground under the middle of the feet at `at`, not just under the
+## capsule's rim: a stair rail or a fence top can hold the rounded bottom on
+## its edge, but nobody stands on that.
+func _footing(at: Vector3) -> bool:
+	var q := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.3, at + Vector3.DOWN * 0.12)
+	q.collision_mask = 1
+	q.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	return not hit.is_empty() and (hit["normal"] as Vector3).y > 0.7 and _standable(hit["collider"])
+
+
 ## Space at a ledge, or the hands reaching one in the air: climb onto it if
 ## it is there and higher than a step. Returns whether a climb started.
 func _try_climb(direction: Vector3, max_rise: float) -> bool:
 	if direction == Vector3.ZERO:
 		return false
 	var ledge := _ledge(direction, max_rise, RADIUS + 0.12)
-	if ledge.is_empty() or ledge["rise"] < STEP_HEIGHT:
+	if ledge.is_empty() or ledge["rise"] < STEP_HEIGHT or not _footing(ledge["to"]):
 		return false
 	_climb_from = global_position
 	_climb_ledge = ledge
 	var rise: float = ledge["rise"]
 	# a knee-high crate is a quick hop up, a wall at the chest a heave
-	_climb_length = lerpf(0.42, 0.85, clampf(rise / MANTLE_HEIGHT, 0.0, 1.0))
+	_climb_length = lerpf(0.4, 0.72, clampf(rise / MANTLE_HEIGHT, 0.0, 1.0))
 	_climb_time = 0.0
 	velocity = Vector3.ZERO
 	climbs += 1

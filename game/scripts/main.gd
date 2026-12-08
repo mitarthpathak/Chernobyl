@@ -654,15 +654,21 @@ func _self_test() -> void:
 
 	for door in _doors:
 		if String(door.name) == "door_living":
+			# left wide (more than half way): one press shuts it
 			var was := rad_to_deg(door.rotation.y)
 			toggle_door(door)
 			await get_tree().create_timer(1.2).timeout
-			print("TEST ajar door: %.1f -> %.1f degrees in one press" % [was, rad_to_deg(door.rotation.y)])
-			print("TEST ajar door opens fully in one press: ",
-				"PASS" if absf(rad_to_deg(door.rotation.y) - _door_swing(door)) < 2.0 else "FAIL")
+			print("TEST door left wide: %.1f -> %.1f degrees in one press" % [was, rad_to_deg(door.rotation.y)])
+			# a crack open, as one stopped against the player: one press opens it all the way
+			_turn_door(door, deg_to_rad(_door_swing(door) * 0.25))
 			toggle_door(door)
 			await get_tree().create_timer(1.2).timeout
-			print("TEST then shuts to %.1f" % rad_to_deg(door.rotation.y))
+			print("TEST ajar door opens fully in one press (%.1f of %.1f degrees): %s" % [rad_to_deg(door.rotation.y),
+				_door_swing(door), "PASS" if absf(rad_to_deg(door.rotation.y) - _door_swing(door)) < 2.0 else "FAIL"])
+			toggle_door(door)
+			await get_tree().create_timer(1.2).timeout
+			print("TEST then shuts in one press (%.1f degrees): %s" % [rad_to_deg(door.rotation.y),
+				"PASS" if absf(rad_to_deg(door.rotation.y)) < 2.0 else "FAIL"])
 	# Settle on the hall floor, then walk to the foot of the stairs and up.
 	for i in 30:
 		await get_tree().physics_frame
