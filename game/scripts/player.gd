@@ -96,6 +96,7 @@ func _ready() -> void:
 	if rig:
 		add_child(rig)
 		_body_mesh.visible = false
+	_own_layer(self)
 
 	_pivot = Node3D.new()
 	_pivot.position = Vector3(0.0, 1.5, 0.0)
@@ -134,6 +135,7 @@ func _ready() -> void:
 	flashlight.spot_angle_attenuation = 0.7
 	flashlight.shadow_enabled = true
 	flashlight.light_volumetric_fog_energy = 1.5
+	flashlight.light_cull_mask = ~PLAYER_LAYER & 0xFFFFF     # not the player's own body or rifle (_own_layer)
 	flashlight.visible = false
 	camera.add_child(flashlight)
 
@@ -152,6 +154,52 @@ func _ready() -> void:
 		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_crosshair.add_child(dot)
 	_crosshair.visible = false
+
+
+## The render layer the player's own body, rifle and stand-in capsule are on,
+## and only that one: the flashlight leaves it out (light_cull_mask), so the
+## body neither catches the beam nor throws its shadow down it. Every other
+## light, camera and probe still sees all layers.
+const PLAYER_LAYER := 1 << 19
+
+func _own_layer(node: Node) -> void:
+	for n in node.find_children("*", "GeometryInstance3D", true, false):
+		(n as GeometryInstance3D).layers = PLAYER_LAYER
+
+
+## Over the shoulder the camera rides behind and above the head, and a lamp
+## there lit the player from above and threw their shadow down the beam. So the
+## lamp is held at the chest, a little ahead of the body, and points at what
+## the camera looks at. In first person it is at the eyes, with the camera.
+const LAMP_CHEST := 1.38          # metres above the feet
+const LAMP_AHEAD := 0.32          # in front of the body
+const LAMP_RIGHT := 0.12          # towards the camera's side
+const LAMP_REACH := 40.0          # how far the camera's aim is looked for
+
+func _process(_delta: float) -> void:
+	if flashlight == null or not flashlight.visible:
+		return
+	if first_person:
+		if flashlight.top_level:
+			flashlight.top_level = false
+			flashlight.transform = Transform3D.IDENTITY
+		return
+	flashlight.top_level = true
+	var view := camera.global_transform
+	var ahead := -view.basis.z
+	var flat := Vector3(ahead.x, 0.0, ahead.z)
+	flat = flat.normalized() if flat.length() > 0.01 else _facing()
+	var right := flat.cross(Vector3.UP)
+	var lamp := global_position + Vector3(0.0, LAMP_CHEST, 0.0) + flat * LAMP_AHEAD + right * LAMP_RIGHT
+	var target := view.origin + ahead * LAMP_REACH
+	var query := PhysicsRayQueryParameters3D.create(view.origin, target, 1)
+	query.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if not hit.is_empty():
+		target = hit["position"]
+	if lamp.distance_to(target) < 0.8:
+		target = lamp + ahead * 2.0
+	flashlight.global_transform = Transform3D(Basis.looking_at(target - lamp, Vector3.UP), lamp)
 
 
 ## First person (true) or over the shoulder (false).
