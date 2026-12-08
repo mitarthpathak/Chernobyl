@@ -584,7 +584,7 @@ func _ledge(direction: Vector3, max_rise: float, inward: float) -> Dictionary:
 	var over := high.translated(forward)
 	if not test_move(over, Vector3.DOWN * (room + 0.05), hit):
 		return {}
-	if hit.get_normal().y < cos(floor_max_angle) or hit.get_collider() is RigidBody3D:
+	if hit.get_normal().y < cos(floor_max_angle) or not _standable(hit.get_collider()):
 		return {}
 	var rise := room - hit.get_travel().length()
 	if rise < 0.03 or rise > max_rise:
@@ -594,6 +594,17 @@ func _ledge(direction: Vector3, max_rise: float, inward: float) -> Dictionary:
 	if test_move(from.translated(Vector3.UP * up), forward):
 		up = room
 	return {"to": over.origin + Vector3.DOWN * hit.get_travel().length(), "rise": rise, "up": up, "dir": dir}
+
+
+## Whether a top can be stood on: not a loose prop (it would roll away), an
+## invisible wall, or a body marked "no_climb" (the fallen tree's limb boxes:
+## they stop a walker, but their tops are air between the branches).
+func _standable(collider: Object) -> bool:
+	if collider == null or collider is RigidBody3D:
+		return false
+	if collider.has_meta("no_climb"):
+		return false
+	return not (collider is Node and String((collider as Node).name).begins_with("edge_wall"))
 
 
 ## Space at a ledge, or the hands reaching one in the air: climb onto it if
