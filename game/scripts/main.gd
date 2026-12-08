@@ -102,7 +102,9 @@ func _exit_tree() -> void:
 
 
 func _ready() -> void:
+	DisplayMode.apply_saved()       # fullscreen, or the window the player chose (scripts/display_mode.gd)
 	_setup_input()
+	add_child(DisplayMode.Keys.new())   # F11 / Alt+Enter, also over the pause menu
 	var started := Time.get_ticks_msec()
 	var world: Node3D = (load(_world_scene()) as PackedScene).instantiate()
 	add_child(world)
@@ -155,6 +157,17 @@ func _setup_input() -> void:
 			var event := InputEventKey.new()
 			event.physical_keycode = key
 			InputMap.action_add_event(action, event)
+	# F11 and Alt+Enter: fullscreen or a window
+	if not InputMap.has_action("toggle_fullscreen"):
+		InputMap.add_action("toggle_fullscreen")
+		var f11 := InputEventKey.new()
+		f11.physical_keycode = KEY_F11
+		InputMap.action_add_event("toggle_fullscreen", f11)
+		for enter in [KEY_ENTER, KEY_KP_ENTER]:
+			var alt_enter := InputEventKey.new()
+			alt_enter.physical_keycode = enter
+			alt_enter.alt_pressed = true
+			InputMap.action_add_event("toggle_fullscreen", alt_enter)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -486,7 +499,7 @@ func set_quality(wanted: String) -> void:
 		lamp.distance_fade_length = 8.0
 		lamp.distance_fade_shadow = 14.0
 	if _hud:
-		_hud.text = "WASD move   Shift run   Space jump   Mouse look   V view   E door   F flashlight   F1 quality: %s   F3 FPS   Esc free mouse" \
+		_hud.text = "WASD move   Shift run   Space jump   Mouse look   V view   E door   F flashlight   F1 quality: %s   F3 FPS   F11 fullscreen   Esc free mouse" \
 			% level.capitalize()
 	if has_node("LightingPresets"):
 		(get_node("LightingPresets") as LightingPresets).apply()

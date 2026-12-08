@@ -20,6 +20,7 @@ Open `game/` in Godot 4.7.2, or run the Windows build in `build/`
 | Right / left mouse | Aim / fire (only once the character is installed, see below) |
 | F1 | Graphics quality: High or Low (remembered) |
 | F3 | FPS counter |
+| F11 / Alt+Enter | Fullscreen or a window (remembered; Esc > Settings > Display also offers exclusive fullscreen). The game starts fullscreen the first time |
 
 ## How it is put together
 

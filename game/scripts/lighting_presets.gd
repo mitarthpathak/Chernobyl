@@ -1133,7 +1133,7 @@ func _build_ui() -> void:
 			_sync_ui()))
 
 	var hint := Label.new()
-	hint.text = "F2 next time    F6 free camera    F1 graphics    F3 FPS"
+	hint.text = "F2 next time    F6 free camera    F1 graphics    F3 FPS    F11 fullscreen"
 	hint.modulate = Color(1, 1, 1, 0.6)
 	hint.add_theme_font_size_override("font_size", 13)
 	box.add_child(hint)
