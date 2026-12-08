@@ -49,12 +49,25 @@ static var _small := {}
 static func small(file: String) -> Texture2D:
 	if _small.has(file):
 		return _small[file]
+	if not has_photo(file):
+		return null
+	# made once and kept on disk (gen_cache.gd): the full photo is not even
+	# read after the first start
+	var img := GenCache.image("small_" + file, [USER + file, "res://scripts/world/user_photos.gd"], _make_small.bind(file))
+	if img == null:
+		return photo(file)
+	var out := ImageTexture.create_from_image(img)
+	_small[file] = out
+	return out
+
+
+static func _make_small(file: String) -> Image:
 	var t := photo(file)
 	if t == null:
 		return null
 	var img := t.get_image()
 	if img == null:
-		return t
+		return null
 	img = img.duplicate() as Image
 	if img.is_compressed():
 		img.decompress()
@@ -65,9 +78,7 @@ static func small(file: String) -> Texture2D:
 	if img.detect_alpha() == Image.ALPHA_NONE:
 		img = _soft_edged(img, file)
 	img.generate_mipmaps()
-	var out := ImageTexture.create_from_image(img)
-	_small[file] = out
-	return out
+	return img
 
 
 ## A decal paints its whole texture, so a photo with no alpha (leaf_litter.png,

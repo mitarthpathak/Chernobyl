@@ -44,16 +44,32 @@ static func bump_normal(t: Texture2D, strength := 3.0, size := 1024) -> Texture2
 	var key := "n|%s|%s" % [t.resource_path, strength]
 	if _cache.has(key):
 		return _cache[key]
+	var img: Image
+	if t.resource_path.begins_with("res://"):
+		# made once and kept on disk (gen_cache.gd)
+		img = GenCache.image("normal_%s_%s_%d" % [t.resource_path.get_file(), strength, size],
+			[t.resource_path, "res://scripts/world/photo_textures.gd"], _make_normal.bind(t, strength, size))
+	else:
+		img = _make_normal(t, strength, size)
+	if img == null:
+		return null
+	var out := ImageTexture.create_from_image(img)
+	_cache[key] = out
+	return out
+
+
+static func _make_normal(t: Texture2D, strength: float, size: int) -> Image:
 	var img := _image(t, size)
 	if img == null:
 		return null
 	img.convert(Image.FORMAT_L8)
 	img.convert(Image.FORMAT_RGBA8)
 	img.bump_map_to_normal_map(strength)
+	# the material reads only red and green of a normal map (blue, the depth,
+	# it works out itself): two channels are half the memory and half the cache
+	img.convert(Image.FORMAT_RG8)
 	img.generate_mipmaps()
-	var out := ImageTexture.create_from_image(img)
-	_cache[key] = out
-	return out
+	return img
 
 
 static func gray(t: Texture2D, size := 2048) -> Texture2D:

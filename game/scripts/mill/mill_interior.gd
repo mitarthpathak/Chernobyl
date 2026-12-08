@@ -121,7 +121,7 @@ static func attach(world_root: Node3D) -> MillInterior:
 	var mi := MillInterior.new()
 	mi.name = "MillInterior"
 	world_root.add_child(mi)
-	mi.setup(world_root)
+	await mi.setup(world_root)
 	return mi
 
 
@@ -133,10 +133,12 @@ func setup(world_root: Node3D) -> void:
 	_make_bus()
 	if town:
 		_open_facade(town)
-	MillBuild.build(self)
+	await LoadingScreen.step("The mill")
+	await MillBuild.build(self)
 	_make_lighting()
 	_make_particles()
 	_make_ui()
+	await LoadingScreen.step("The mill: light and dust")
 	_drone = AudioStreamPlayer.new()
 	_drone.stream = _stream("drone", true)
 	_drone.bus = "Mill"
@@ -379,7 +381,8 @@ func toggle_door(door: Dictionary) -> void:
 	var tween := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT).set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	tween.tween_property(pivot, "rotation:y", door["open_yaw"] if door["open"] else door["closed"], 1.6 if door["open"] else 1.0)
 	door["tween"] = tween
-	play_at("creak_long" if door["open"] else "bang_b", door["centre"], -4.0 if door["open"] else -10.0)
+	if GameFeel.DOOR_SOUNDS:
+		play_at("creak_long" if door["open"] else "bang_b", door["centre"], -4.0 if door["open"] else -10.0)
 
 
 ## A sheet of cloth hanging from a beam at `top`, `length` long.

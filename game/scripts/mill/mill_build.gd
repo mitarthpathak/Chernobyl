@@ -53,13 +53,20 @@ static func build(mi: MillInterior) -> void:
 	mi.deep_root = deep
 	mi.room_a_root = room_a
 	_dock(mi, room_a)
+	await LoadingScreen.step("The mill: the dock")
 	_room_a(mi, room_a)
+	await LoadingScreen.step("The mill: the receiving hall")
 	_room_b(mi, deep)
+	await LoadingScreen.step("The mill: the spinning hall")
 	_room_c(mi, deep)
+	await LoadingScreen.step("The mill: the weaving shed")
 	MillWing.build(mi, deep)            # the east wing: infirmary and offices, two floors
+	await LoadingScreen.step("The mill: the east wing")
 	MillGuide.build(mi, room_a, deep)   # lamps and signs that show the way
 	MillDetail.build(mi, room_a, deep)  # the old rooms filled in: pipes, panels, debris, carts, stains
+	await LoadingScreen.step("The mill: machines and debris")
 	MillHallDetail.build(mi, room_a, deep)   # the small things the last shift left (mill_hall_detail.gd)
+	await LoadingScreen.step("The mill: what the last shift left")
 	print("mill pigeons: ", MillPigeons.build(deep))   # roosting on the beams, their mess below (mill_pigeons.gd)
 	print("mill drips: ", MillDrips.build(deep))       # water falling from the leaks, rings in the puddles (mill_drips.gd)
 	print("mill interior built in %d ms" % (Time.get_ticks_msec() - t0))

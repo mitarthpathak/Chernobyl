@@ -2,9 +2,9 @@ class_name DisplayMode
 extends RefCounted
 ## How the game window is shown, kept in the settings file ([graphics] display):
 ##
-##   windowed     a 1600x900 window, centred (smaller if the screen is)
+##   windowed     a 1600x900 window, centred (smaller if the screen is): the default
 ##   fullscreen   borderless, the whole screen at its own resolution
-##                (switches instantly, alt-tab friendly): the default
+##                (switches instantly, alt-tab friendly)
 ##   exclusive    true exclusive fullscreen: the game owns the screen
 ##
 ## F11 or Alt+Enter swaps windowed and fullscreen (main.gd); Esc > Settings >
@@ -14,7 +14,7 @@ extends RefCounted
 
 const MODES := ["windowed", "fullscreen", "exclusive"]
 const LABELS := {"windowed": "Windowed", "fullscreen": "Fullscreen", "exclusive": "Exclusive"}
-const DEFAULT := "fullscreen"
+const DEFAULT := "windowed"
 const WINDOW_SIZE := Vector2i(1600, 900)
 const SECTION := "graphics"
 const KEY := "display"
@@ -40,7 +40,7 @@ static func left_alone() -> bool:
 	return false
 
 
-## At start: the mode the player chose last time (fullscreen the first time).
+## At start: the mode the player chose last time (a window the first time).
 static func apply_saved() -> void:
 	if left_alone():
 		return
