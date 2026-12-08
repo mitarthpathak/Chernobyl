@@ -14,6 +14,7 @@ The Art Bible places Chernobyl in a late-1990s northeastern US mill town. The gr
 | Config values could carry the wrong type or a non-finite number. | Medium | build_flavor.gd, game_feel.gd, lighting_presets.gd | Fixed. Malformed typed values were exercised headlessly. Syntax errors use the existing load-error fallback. |
 | Window sizing assumed a usable screen and left the initial window oversized on small displays. | Medium | display_mode.gd apply | Fixed in code. Fullscreen, monitor changes and resizing need desktop verification. |
 | A failed packed-world load could dereference null after the loading screen started. | High | main.gd _ready | Fixed. Startup reports the world path and exits with failure. |
+| The House stamina test sampled speed before braking finished after exhaustion. | Medium | game_feel.gd _self_test | Fixed test timing. Reproduced on origin/main. Corrected check reaches 1.60 m/s on fresh imports in House and Town. |
 | Concurrent reads could see a generated texture during its save. Cache keys could group different sizes or alpha modes. | Medium | gen_cache.gd, photo_textures.gd | Fixed. Entries publish via rename and keys distinguish variants. |
 | Shadow selection sorted lights when Low allowed no street shadows. Daylight recomputed the solar angle with the clock frozen. | Low | town.gd, house_daylight.gd | Fixed. Low skips sorting and frozen daylight reuses its result. |
 | A cold import logged 196 character FBX image errors. | High | game/assets/character/*.fbx | Fixed. Corrected image filename metadata and duplicate hair and eyelash paths. All seven reimported rig and animation fingerprints match the baseline. |
@@ -58,10 +59,10 @@ The Art Bible places Chernobyl in a late-1990s northeastern US mill town. The gr
 | [character_idle_hands_under.png](../game/screenshots/character_idle_hands_under.png) | None apparent in the still. Grip contact and motion require in-game verification. | — | Character test pose | Reviewed. |
 | [character_idle_side.png](../game/screenshots/character_idle_side.png) | None apparent in the still. Grip contact and motion require in-game verification. | — | Character test pose | Reviewed. |
 | [character_jump_front.png](../game/screenshots/character_jump_front.png) | None apparent in the still. Grip contact and motion require in-game verification. | — | Character test pose | Reviewed. |
-| [character_jump_hands_left.png](../game/screenshots/character_jump_hands_left.png) | The hand-test crop cuts off the grip or most of the pose. | Low | [character_check.gd line 55](../game/tools/character_check.gd#L55) | Open for replacement diagnostic captures. |
+| [character_jump_hands_left.png](../game/screenshots/character_jump_hands_left.png) | The hand-test crop cuts off the grip or most of the pose. | Low | [character_check.gd line 97](../game/tools/character_check.gd#L97) | Open for replacement diagnostic captures. |
 | [character_jump_hands_right.png](../game/screenshots/character_jump_hands_right.png) | The support hand and fore-end overlap in this angle. Penetration is unconfirmed. | Low | [character.gd line 354](../game/scripts/character.gd#L354) | Open for close-up animation verification. |
 | [character_jump_hands_top.png](../game/screenshots/character_jump_hands_top.png) | None apparent in the still. Grip contact and motion require in-game verification. | — | Character test pose | Reviewed. |
-| [character_jump_hands_under.png](../game/screenshots/character_jump_hands_under.png) | The hand-test crop cuts off the grip or most of the pose. | Low | [character_check.gd line 55](../game/tools/character_check.gd#L55) | Open for replacement diagnostic captures. |
+| [character_jump_hands_under.png](../game/screenshots/character_jump_hands_under.png) | The hand-test crop cuts off the grip or most of the pose. | Low | [character_check.gd line 97](../game/tools/character_check.gd#L97) | Open for replacement diagnostic captures. |
 | [character_jump_side.png](../game/screenshots/character_jump_side.png) | None apparent in the still. Grip contact and motion require in-game verification. | — | Character test pose | Reviewed. |
 | [character_run_front.png](../game/screenshots/character_run_front.png) | None apparent in the still. Grip contact and motion require in-game verification. | — | Character test pose | Reviewed. |
 | [character_run_hands_left.png](../game/screenshots/character_run_hands_left.png) | The support hand and fore-end overlap in this angle. Penetration is unconfirmed. | Low | [character.gd line 354](../game/scripts/character.gd#L354) | Open for close-up animation verification. |
@@ -70,10 +71,10 @@ The Art Bible places Chernobyl in a late-1990s northeastern US mill town. The gr
 | [character_run_hands_under.png](../game/screenshots/character_run_hands_under.png) | The support hand and fore-end overlap in this angle. Penetration is unconfirmed. | Low | [character.gd line 354](../game/scripts/character.gd#L354) | Open for close-up animation verification. |
 | [character_run_side.png](../game/screenshots/character_run_side.png) | None apparent in the still. Grip contact and motion require in-game verification. | — | Character test pose | Reviewed. |
 | [character_walk_front.png](../game/screenshots/character_walk_front.png) | None apparent in the still. Grip contact and motion require in-game verification. | — | Character test pose | Reviewed. |
-| [character_walk_hands_left.png](../game/screenshots/character_walk_hands_left.png) | The hand-test crop cuts off the grip or most of the pose. | Low | [character_check.gd line 55](../game/tools/character_check.gd#L55) | Open for replacement diagnostic captures. |
+| [character_walk_hands_left.png](../game/screenshots/character_walk_hands_left.png) | The hand-test crop cuts off the grip or most of the pose. | Low | [character_check.gd line 97](../game/tools/character_check.gd#L97) | Open for replacement diagnostic captures. |
 | [character_walk_hands_right.png](../game/screenshots/character_walk_hands_right.png) | The support hand and fore-end overlap in this angle. Penetration is unconfirmed. | Low | [character.gd line 354](../game/scripts/character.gd#L354) | Open for close-up animation verification. |
 | [character_walk_hands_top.png](../game/screenshots/character_walk_hands_top.png) | The support hand and fore-end overlap in this angle. Penetration is unconfirmed. | Low | [character.gd line 354](../game/scripts/character.gd#L354) | Open for close-up animation verification. |
-| [character_walk_hands_under.png](../game/screenshots/character_walk_hands_under.png) | The hand-test crop cuts off the grip or most of the pose. | Low | [character_check.gd line 55](../game/tools/character_check.gd#L55) | Open for replacement diagnostic captures. |
+| [character_walk_hands_under.png](../game/screenshots/character_walk_hands_under.png) | The hand-test crop cuts off the grip or most of the pose. | Low | [character_check.gd line 97](../game/tools/character_check.gd#L97) | Open for replacement diagnostic captures. |
 | [character_walk_side.png](../game/screenshots/character_walk_side.png) | None apparent in the still. Grip contact and motion require in-game verification. | — | Character test pose | Reviewed. |
 | [check_rifle_aim.png](../game/screenshots/check_rifle_aim.png) | None apparent in the still. Grip contact and motion require in-game verification. | — | Character test pose | Reviewed. |
 | [check_rifle_fire.png](../game/screenshots/check_rifle_fire.png) | None apparent in the still. Grip contact and motion require in-game verification. | — | Character test pose | Reviewed. |
@@ -238,14 +239,14 @@ The Art Bible places Chernobyl in a late-1990s northeastern US mill town. The gr
 | [town_s03_n_4.png](../game/screenshots/roads_vehicles_day/town_s03_n_4.png) | Broad dry lawn areas repeat a similar texture. | Low | [town.gd line 640](../game/scripts/town.gd#L640) | Open for terrain and material review. |
 | [town_s03_s_4.png](../game/screenshots/roads_vehicles_day/town_s03_s_4.png) | None apparent at review scale. | — | — | Reviewed. |
 | [town_s04_n_14.png](../game/screenshots/roads_vehicles_day/town_s04_n_14.png) | None apparent at review scale. | — | — | Reviewed. |
-| [town_s04_s_14.png](../game/screenshots/roads_vehicles_day/town_s04_s_14.png) | Closely spaced hospital window slats form a striped pattern. | Low | [house_fronts.gd line 30](../game/scripts/world/house_fronts.gd#L30) | Open for aliasing checks in motion. Z-fighting unconfirmed. |
+| [town_s04_s_14.png](../game/screenshots/roads_vehicles_day/town_s04_s_14.png) | Closely spaced hospital window slats form a striped pattern. | Low | [hospital.py line 260](../projects/03-town/tk/hospital.py#L260) | Open for aliasing checks in motion. Z-fighting unconfirmed. |
 | [town_s05_n_24.png](../game/screenshots/roads_vehicles_day/town_s05_n_24.png) | None apparent at review scale. | — | — | Reviewed. |
-| [town_s05_s_24.png](../game/screenshots/roads_vehicles_day/town_s05_s_24.png) | Closely spaced hospital window slats form a striped pattern. | Low | [house_fronts.gd line 30](../game/scripts/world/house_fronts.gd#L30) | Open for aliasing checks in motion. Z-fighting unconfirmed. |
+| [town_s05_s_24.png](../game/screenshots/roads_vehicles_day/town_s05_s_24.png) | Closely spaced hospital window slats form a striped pattern. | Low | [hospital.py line 260](../projects/03-town/tk/hospital.py#L260) | Open for aliasing checks in motion. Z-fighting unconfirmed. |
 | [town_s06_n_33.png](../game/screenshots/roads_vehicles_day/town_s06_n_33.png) | None apparent at review scale. | — | — | Reviewed. |
 | [town_s06_s_33.png](../game/screenshots/roads_vehicles_day/town_s06_s_33.png) | None apparent at review scale. | — | — | Reviewed. |
-| [town_s07_e_24.png](../game/screenshots/roads_vehicles_day/town_s07_e_24.png) | Closely spaced hospital window slats form a striped pattern. | Low | [house_fronts.gd line 30](../game/scripts/world/house_fronts.gd#L30) | Open for aliasing checks in motion. Z-fighting unconfirmed. |
+| [town_s07_e_24.png](../game/screenshots/roads_vehicles_day/town_s07_e_24.png) | Closely spaced hospital window slats form a striped pattern. | Low | [hospital.py line 260](../projects/03-town/tk/hospital.py#L260) | Open for aliasing checks in motion. Z-fighting unconfirmed. |
 | [town_s07_w_24.png](../game/screenshots/roads_vehicles_day/town_s07_w_24.png) | None apparent at review scale. | — | — | Reviewed. |
-| [town_s08_e_32.png](../game/screenshots/roads_vehicles_day/town_s08_e_32.png) | Closely spaced hospital window slats form a striped pattern. | Low | [house_fronts.gd line 30](../game/scripts/world/house_fronts.gd#L30) | Open for aliasing checks in motion. Z-fighting unconfirmed. |
+| [town_s08_e_32.png](../game/screenshots/roads_vehicles_day/town_s08_e_32.png) | Closely spaced hospital window slats form a striped pattern. | Low | [hospital.py line 260](../projects/03-town/tk/hospital.py#L260) | Open for aliasing checks in motion. Z-fighting unconfirmed. |
 | [town_s08_w_32.png](../game/screenshots/roads_vehicles_day/town_s08_w_32.png) | None apparent at review scale. | — | — | Reviewed. |
 | [town_s09_e_40.png](../game/screenshots/roads_vehicles_day/town_s09_e_40.png) | None apparent at review scale. | — | — | Reviewed. |
 | [town_s09_w_40.png](../game/screenshots/roads_vehicles_day/town_s09_w_40.png) | None apparent at review scale. | — | — | Reviewed. |
@@ -258,7 +259,7 @@ The Art Bible places Chernobyl in a late-1990s northeastern US mill town. The gr
 | [town_s92_mill_south.png](../game/screenshots/roads_vehicles_day/town_s92_mill_south.png) | None apparent at review scale. | — | — | Reviewed. |
 | [town_s93_mill_north.png](../game/screenshots/roads_vehicles_day/town_s93_mill_north.png) | None apparent at review scale. | — | — | Reviewed. |
 | [town_sedan_close.png](../game/screenshots/roads_vehicles_day/town_sedan_close.png) | None apparent at review scale. | — | — | Reviewed. |
-| [town_stop_approach.png](../game/screenshots/roads_vehicles_day/town_stop_approach.png) | The stop marking breaks up near the pothole. | Low | [town.gd line 526](../game/scripts/town.gd#L526) | Open for checking decal layering in motion. Worn paint is intentional. |
+| [town_stop_approach.png](../game/screenshots/roads_vehicles_day/town_stop_approach.png) | The stop marking breaks up near the pothole. | Low | [street_kit.py line 536](../projects/03-town/tk/street_kit.py#L536) | Open for checking decal layering in motion. Worn paint is intentional. |
 | [town_wagon_door.png](../game/screenshots/roads_vehicles_day/town_wagon_door.png) | None apparent at review scale. | — | — | Reviewed. |
 | [town_west_car_close.png](../game/screenshots/roads_vehicles_day/town_west_car_close.png) | None apparent at review scale. | — | — | Reviewed. |
 | [town_west_end.png](../game/screenshots/roads_vehicles_day/town_west_end.png) | None apparent at review scale. | — | — | Reviewed. |
@@ -374,8 +375,8 @@ The Art Bible places Chernobyl in a late-1990s northeastern US mill town. The gr
 | [town_lot_l8_front.png](../game/screenshots/town_lot_l8_front.png) | None apparent at review scale. | — | — | Reviewed. |
 | [town_lot_l9_back.png](../game/screenshots/town_lot_l9_back.png) | None apparent at review scale. | — | — | Reviewed. |
 | [town_lot_l9_front.png](../game/screenshots/town_lot_l9_front.png) | None apparent at review scale. | — | — | Reviewed. |
-| [town_map_north.png](../game/screenshots/town_map_north.png) | The gameplay look obscures the navigation layout from the map camera. | Low | [town_player_shot.gd line 41](../game/tools/town_player_shot.gd#L41) | Open for replacing these diagnostic captures. |
-| [town_map_top.png](../game/screenshots/town_map_top.png) | The gameplay look obscures the navigation layout from the map camera. | Low | [town_player_shot.gd line 41](../game/tools/town_player_shot.gd#L41) | Open for replacing these diagnostic captures. |
+| [town_map_north.png](../game/screenshots/town_map_north.png) | The gameplay look obscures the navigation layout from the map camera. | Low | [town_views.gd line 20](../game/tools/town_views.gd#L20) | Open for replacing these diagnostic captures. |
+| [town_map_top.png](../game/screenshots/town_map_top.png) | The gameplay look obscures the navigation layout from the map camera. | Low | [town_views.gd line 20](../game/tools/town_views.gd#L20) | Open for replacing these diagnostic captures. |
 | [town_mill_breach.png](../game/screenshots/town_mill_breach.png) | None apparent at review scale. | — | — | Reviewed. |
 | [town_mill_checkpoint.png](../game/screenshots/town_mill_checkpoint.png) | None apparent at review scale. | — | — | Reviewed. |
 | [town_mill_facade.png](../game/screenshots/town_mill_facade.png) | None apparent at review scale. | — | — | Reviewed. |
@@ -397,12 +398,12 @@ The Art Bible places Chernobyl in a late-1990s northeastern US mill town. The gr
 | [town_s04_n_14.png](../game/screenshots/town_s04_n_14.png) | None apparent at review scale. | — | — | Reviewed. |
 | [town_s04_s_14.png](../game/screenshots/town_s04_s_14.png) | None apparent at review scale. | — | — | Reviewed. |
 | [town_s05_n_24.png](../game/screenshots/town_s05_n_24.png) | None apparent at review scale. | — | — | Reviewed. |
-| [town_s05_s_24.png](../game/screenshots/town_s05_s_24.png) | Closely spaced hospital window slats form a striped pattern. | Low | [house_fronts.gd line 30](../game/scripts/world/house_fronts.gd#L30) | Open for aliasing checks in motion. Z-fighting unconfirmed. |
+| [town_s05_s_24.png](../game/screenshots/town_s05_s_24.png) | Closely spaced hospital window slats form a striped pattern. | Low | [hospital.py line 260](../projects/03-town/tk/hospital.py#L260) | Open for aliasing checks in motion. Z-fighting unconfirmed. |
 | [town_s06_n_33.png](../game/screenshots/town_s06_n_33.png) | None apparent at review scale. | — | — | Reviewed. |
 | [town_s06_s_33.png](../game/screenshots/town_s06_s_33.png) | None apparent at review scale. | — | — | Reviewed. |
-| [town_s07_e_24.png](../game/screenshots/town_s07_e_24.png) | Closely spaced hospital window slats form a striped pattern. | Low | [house_fronts.gd line 30](../game/scripts/world/house_fronts.gd#L30) | Open for aliasing checks in motion. Z-fighting unconfirmed. |
+| [town_s07_e_24.png](../game/screenshots/town_s07_e_24.png) | Closely spaced hospital window slats form a striped pattern. | Low | [hospital.py line 260](../projects/03-town/tk/hospital.py#L260) | Open for aliasing checks in motion. Z-fighting unconfirmed. |
 | [town_s07_w_24.png](../game/screenshots/town_s07_w_24.png) | None apparent at review scale. | — | — | Reviewed. |
-| [town_s08_e_32.png](../game/screenshots/town_s08_e_32.png) | Closely spaced hospital window slats form a striped pattern. | Low | [house_fronts.gd line 30](../game/scripts/world/house_fronts.gd#L30) | Open for aliasing checks in motion. Z-fighting unconfirmed. |
+| [town_s08_e_32.png](../game/screenshots/town_s08_e_32.png) | Closely spaced hospital window slats form a striped pattern. | Low | [hospital.py line 260](../projects/03-town/tk/hospital.py#L260) | Open for aliasing checks in motion. Z-fighting unconfirmed. |
 | [town_s08_w_32.png](../game/screenshots/town_s08_w_32.png) | None apparent at review scale. | — | — | Reviewed. |
 | [town_s09_e_40.png](../game/screenshots/town_s09_e_40.png) | None apparent at review scale. | — | — | Reviewed. |
 | [town_s09_w_40.png](../game/screenshots/town_s09_w_40.png) | None apparent at review scale. | — | — | Reviewed. |
@@ -416,7 +417,7 @@ The Art Bible places Chernobyl in a late-1990s northeastern US mill town. The gr
 | [town_s93_mill_north.png](../game/screenshots/town_s93_mill_north.png) | None apparent at review scale. | — | — | Reviewed. |
 | [town_sedan_close.png](../game/screenshots/town_sedan_close.png) | None apparent at review scale. | — | — | Reviewed. |
 | [town_sedan_rear.png](../game/screenshots/town_sedan_rear.png) | None apparent at review scale. | — | — | Reviewed. |
-| [town_stop_approach.png](../game/screenshots/town_stop_approach.png) | The stop marking breaks up near the pothole. | Low | [town.gd line 526](../game/scripts/town.gd#L526) | Open for checking decal layering in motion. Worn paint is intentional. |
+| [town_stop_approach.png](../game/screenshots/town_stop_approach.png) | The stop marking breaks up near the pothole. | Low | [street_kit.py line 536](../projects/03-town/tk/street_kit.py#L536) | Open for checking decal layering in motion. Worn paint is intentional. |
 | [town_tree_base.png](../game/screenshots/town_tree_base.png) | None apparent at review scale. | — | — | Reviewed. |
 | [town_tree_close.png](../game/screenshots/town_tree_close.png) | None apparent at review scale. | — | — | Reviewed. |
 | [town_tree_edge.png](../game/screenshots/town_tree_edge.png) | None apparent at review scale. | — | — | Reviewed. |
