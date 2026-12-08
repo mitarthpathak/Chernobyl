@@ -610,12 +610,20 @@ func _self_test() -> void:
 		player.face(player.body_yaw() + PI)      # back the way it walked: open ground, not the wall
 		Input.action_press("run")
 		Input.action_press("move_forward")
-		for i in 180:
+		# The porch steps interrupt stamina drain while the player is in the
+		# air. Wait for exhaustion, then allow the normal movement braking.
+		for i in 240:
 			await get_tree().physics_frame
+			if _exhausted:
+				break
+		if _exhausted:
+			var braking_time: float = (CharacterRig.RUN_SPEED - CharacterRig.WALK_SPEED) / player.BRAKING
+			for i in ceili(braking_time * Engine.physics_ticks_per_second) + 6:
+				await get_tree().physics_frame
 		var speed := Vector2(player.velocity.x, player.velocity.z).length()
 		Input.action_release("move_forward")
 		Input.action_release("run")
-		good = _exhausted and speed < CharacterRig.WALK_SPEED + 0.2
+		good = _exhausted and not player.can_sprint and speed < CharacterRig.WALK_SPEED + 0.2
 		ok = ok and good
 		print("TEST feel: out of breath after the run: exhausted %s, speed %.2f m/s (walk is %.1f): %s" % [
 			_exhausted, speed, CharacterRig.WALK_SPEED, "PASS" if good else "FAIL"])
