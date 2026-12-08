@@ -12,7 +12,7 @@ Open `game/` in Godot 4.7.2, or run the Windows build in `build/`
 | Key | Action |
 | --- | --- |
 | W A S D | Move |
-| Shift / Space | Run / jump |
+| Shift / Space | Run / jump; Space at a ledge up to chest height climbs onto it. Steps and kerbs are walked up |
 | Mouse | Look (Esc frees the pointer, click recaptures) |
 | V | First person / over the shoulder |
 | E | Open or close the nearest door |

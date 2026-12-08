@@ -11,13 +11,17 @@ extends SceneTree
 
 const OUT := "res://screenshots"
 const SHOTS := [
-	# name, locomotion speed, aim, one-shot to fire, seconds to let it play
+	# name, locomotion speed, aim, one-shot to fire, seconds to let it play,
+	# and in the air: how fast the body rises (+) or falls (-), m/s
 	["idle", 0.0, false, "", 0.6],
 	["walk", 2.6, false, "", 0.5],
 	["run", 4.6, false, "", 0.4],
 	["aim", 0.0, true, "", 0.8],
 	["fire", 0.0, true, "fire", 0.25],
-	["jump", 0.0, false, "jump", 0.45],
+	["air_up", 0.0, false, "", 0.3, CharacterRig.JUMP_SPEED],
+	["air_peak", 0.0, false, "", 0.3, 0.0],
+	["air_down", 0.0, false, "", 0.3, -CharacterRig.JUMP_SPEED],
+	["land", 0.0, false, "land", 0.2],
 ]
 
 
@@ -75,6 +79,9 @@ func _run() -> void:
 		var speed: float = shot[1]
 		tree.set("parameters/locomotion/blend_position", speed)
 		tree.set("parameters/aim_blend/blend_amount", 1.0 if shot[2] else 0.0)
+		tree.set("parameters/air_blend/blend_amount", 1.0 if shot.size() > 5 else 0.0)
+		if shot.size() > 5:
+			tree.set("parameters/air/blend_position", shot[5])
 		if shot[3] != "":
 			tree.set("parameters/%s/request" % shot[3], AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 		if rig.grip:                # as CharacterRig.update sets it: both hands on, except at a run

@@ -466,7 +466,7 @@ func _build_controls() -> void:
 	grid.add_theme_constant_override("v_separation", 6)
 	_controls_box.add_child(grid)
 	for row in [["", "Keyboard and mouse", "Gamepad"], ["Move", "W A S D", "Left stick"], ["Look", "Mouse", "Right stick"],
-			["Run", "Shift", "Left stick click"], ["Jump", "Space", "A"], ["Use, open, read", "E", "X"], ["Flashlight", "F", "Y"],
+			["Run", "Shift", "Left stick click"], ["Jump, climb a ledge", "Space", "A"], ["Use, open, read", "E", "X"], ["Flashlight", "F", "Y"],
 			["First person", "V", "Back"], ["Aim / fire", "Right / left mouse", "LT / RT"], ["Rifle up / slung", "G", "D-pad down"], ["Objective", "Tab", "D-pad up"],
 			["Pause", "Esc", "Start"], ["Fullscreen / window", "F11 or Alt+Enter", ""], ["Dev Mode", "F10", ""], ["Player to free camera", "F7", ""]]:
 		for i in 3:

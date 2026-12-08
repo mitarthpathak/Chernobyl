@@ -5,10 +5,13 @@ extends StabilityTest
 ## and both floors of its wing, in four directions from every spot, where a
 ## jump meets walls, door heads, beams and steps. Each jump must come down:
 ## back on a floor within a second, not stuck in a ceiling or a
-## wall, not flung higher than a jump goes, not dropped through a floor.
+## wall, not flung higher than a jump goes, not dropped through a floor. A
+## jump into a ledge in reach climbs it: it must end standing on top, clear
+## of everything, like any other landing.
 ## Prints TEST lines and quits.
 
-const PEAK := 0.43                 # a jump's own height: 2.9 m/s up against gravity
+## A jump's own height: JUMP_SPEED up against gravity (about 0.59 m).
+const PEAK := CharacterRig.JUMP_SPEED * CharacterRig.JUMP_SPEED / (2.0 * 9.8)
 
 
 static func run_jumps(town_node: Node3D) -> void:

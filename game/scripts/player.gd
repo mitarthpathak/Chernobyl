@@ -15,7 +15,16 @@ extends CharacterBody3D
 
 const WALK_SPEED := CharacterRig.WALK_SPEED      # matched to the character's walk and run clips
 const RUN_SPEED := CharacterRig.RUN_SPEED
-const JUMP_VELOCITY := 2.9                        # about 0.6 s in the air: as long as the jump clip's flight
+const JUMP_VELOCITY := CharacterRig.JUMP_SPEED    # about 0.6 m up and 0.7 s in the air
+## Steps, kerbs, a porch's tread, a pallet: anything up to this high is walked
+## up without a jump, and walked down without leaving the ground.
+const STEP_HEIGHT := 0.4
+## Space facing a ledge up to this high above the feet (a wall, a crate stack,
+## a loading dock) climbs onto it; in the air after a jump, a ledge up to
+## MANTLE_REACH above the feet is caught and climbed.
+const MANTLE_HEIGHT := 1.65
+const MANTLE_REACH := 1.15
+const RADIUS := 0.28
 const MOUSE_SENSITIVITY := 0.0025
 const ACCELERATION := 7.0        # m/s²: walk in a quarter second, sprint in about 0.7 s
 const BRAKING := 10.0
@@ -59,13 +68,13 @@ var can_sprint := true          # false while out of breath (scripts/feel/game_f
 
 func _ready() -> void:
 	floor_max_angle = deg_to_rad(46.0)      # the stair ramp is 31 degrees
-	floor_snap_length = 0.35                # stay on the ramp going down
+	floor_snap_length = STEP_HEIGHT         # stay on the ramp, and on the ground down a step
 	collision_layer = 2
 	collision_mask = 1 | 4              # the world, and loose physics props (scripts/world/physics_props.gd)
 
 	var shape := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
-	capsule.radius = 0.28
+	capsule.radius = RADIUS
 	capsule.height = 1.75
 	shape.shape = capsule
 	shape.position.y = 0.875
@@ -401,18 +410,25 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if not is_on_floor():
-		velocity.y -= gravity * delta
-	elif Input.is_action_just_pressed("jump") and not input_locked:
-		velocity.y = JUMP_VELOCITY
-		if rig:
-			rig.jump()
-
-	# Movement is relative to where the camera looks: W+A goes forward and to
-	# the left of the view, diagonally, whatever way the body is facing.
+	if _climb_time >= 0.0:
+		_climbing(delta)
+		_after_move(delta, true)
+		return
+	var grounded := is_on_floor()
 	var input := Vector2.ZERO if input_locked else Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var view := Basis(Vector3.UP, view_yaw())
 	var direction := (view * Vector3(input.x, 0.0, input.y)).normalized()
+	if not grounded:
+		velocity.y -= gravity * delta
+	elif Input.is_action_just_pressed("jump") and not input_locked:
+		# facing a ledge in reach: climb it; otherwise jump
+		if not _try_climb(direction if direction != Vector3.ZERO else _facing(), MANTLE_HEIGHT):
+			velocity.y = JUMP_VELOCITY
+			if rig:
+				rig.jump()
+
+	# Movement is relative to where the camera looks: W+A goes forward and to
+	# the left of the view, diagonally, whatever way the body is facing.
 	var speed := RUN_SPEED if Input.is_action_pressed("run") and can_sprint else WALK_SPEED
 	var target := direction * speed
 	# On the ground the feet grip; in the air there is next to no control, so a
@@ -430,9 +446,21 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	_push_props(before)
 	_kick_light_props(before)
+	if grounded:
+		_step_up(before, direction, delta)
+	elif direction != Vector3.ZERO and velocity.y < 1.5:
+		# in the air, pushing into a ledge that the hands reach: catch it
+		_catch_ledge(direction)
+	_smooth_steps(grounded, y_before)
 	_unwedge(y_before)
 	_catch_fall(delta)
+	_after_move(delta, false)
 
+
+## The rig, the camera and the steps' smoothing, after the body has moved.
+func _after_move(delta: float, climbing: bool) -> void:
+	_step_offset = _step_offset.lerp(Vector3.ZERO, clampf(delta * STEP_SMOOTHING, 0.0, 1.0))
+	var offset := global_transform.basis.inverse() * _step_offset
 	var aiming := force_aim or (Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED)
 	# As in GTA V: the rifle rides slung on the back until the player aims,
 	# which takes it off the back and up; G slings it again.
@@ -442,12 +470,19 @@ func _physics_process(delta: float) -> void:
 		rig.aiming = aiming
 		rig.aim_yaw = _pivot.rotation.y
 		rig.look_pitch = _pivot.rotation.x
-		rig.update(velocity, is_on_floor(), delta)
+		rig.position = offset
+		if climbing:
+			rig.update(_climb_velocity(), false, delta)
+		else:
+			rig.update(velocity, is_on_floor(), delta)
+	else:
+		_body_mesh.position = Vector3(0.0, 0.875, 0.0) + offset
 	if first_person:
 		# Follow the eyes: their sway with each step is smoothed out, the
 		# player's own movement is not (the offset is relative to the player).
 		_ads = move_toward(_ads, 1.0 if aiming else 0.0, delta * 5.0)
-		_eye = _eye.lerp(_eye_target(), clampf(delta * EYE_SMOOTHING, 0.0, 1.0))
+		var eye := _eye_target() + (Vector3.ZERO if rig else _step_offset)
+		_eye = _eye.lerp(eye, clampf(delta * EYE_SMOOTHING, 0.0, 1.0))
 		_pivot.global_position = global_position + _eye
 		camera.fov = move_toward(camera.fov, FOV_FIRST_AIMING if aiming else FOV_FIRST, delta * 90.0)
 		_crosshair.visible = not aiming
@@ -455,4 +490,182 @@ func _physics_process(delta: float) -> void:
 		var length := ARM_LENGTH_AIMING if rig.aiming else ARM_LENGTH
 		_arm.spring_length = move_toward(_arm.spring_length, length, delta * 4.0)
 	if not first_person:
+		# the camera rides up a step with the body's drawn place, not the capsule's jump
+		_pivot.position = Vector3(0.0, PIVOT_HEIGHT, 0.0) + offset
 		_arm.position = _safe_shoulder()
+
+
+# --- Steps and ledges ----------------------------------------------------------
+
+## How fast the drawn body and the camera catch up with the capsule after a
+## step (1/s): the capsule goes up or down a step in one physics frame, the
+## body and camera over about a fifth of a second.
+const STEP_SMOOTHING := 14.0
+## The drawn body's lag behind the capsule after a step or a climb (world axes).
+var _step_offset := Vector3.ZERO
+var steps_up := 0              # steps climbed by _step_up (the self-tests check it)
+var climbs := 0                # ledges climbed (the self-tests check it)
+
+
+## Where the body faces, flat: for Space with no direction held.
+func _facing() -> Vector3:
+	return Basis(Vector3.UP, body_yaw()) * Vector3.FORWARD
+
+
+## A step (kerb, tread, door sill, pallet) stopped the walk: put the body on
+## top of it, a little way in, and let the drawn body catch up (_smooth_steps).
+## Only when there is room to stand there and a floor under it: a wall is
+## not a step, nor is the gap behind a rail.
+func _step_up(before: Vector3, direction: Vector3, delta: float) -> void:
+	if direction == Vector3.ZERO or not _blocked_by_wall(direction):
+		return
+	var ledge := _ledge(direction, STEP_HEIGHT, maxf(Vector2(before.x, before.z).length() * delta, 0.16))
+	if ledge.is_empty():
+		return
+	var from := global_position
+	global_position = ledge["to"]
+	velocity.x = before.x
+	velocity.z = before.z
+	velocity.y = 0.0
+	# the height is smoothed with every other step (_smooth_steps); the jump in
+	# is smoothed here
+	var hop := global_position - from
+	_step_offset -= Vector3(hop.x, 0.0, hop.z)
+	apply_floor_snap()
+	steps_up += 1
+
+
+## Something stopped the body going `direction`: a wall-like contact (not a
+## floor or a slope) facing against it.
+func _blocked_by_wall(direction: Vector3) -> bool:
+	for i in get_slide_collision_count():
+		var n := get_slide_collision(i).get_normal()
+		if n.y < 0.7 and Vector3(n.x, 0.0, n.z).normalized().dot(direction) < -0.3:
+			return true
+	return false
+
+
+## On the ground both before and after the move, but at another height by
+## more than a slope gives in a frame: a step up or down. The drawn body and
+## camera start where they were and glide to the new height.
+func _smooth_steps(grounded: bool, y_before: float) -> void:
+	var dy := global_position.y - y_before
+	if grounded and is_on_floor() and absf(dy) > 0.06 and absf(dy) <= STEP_HEIGHT + 0.05:
+		_step_offset.y -= dy
+		_step_offset.y = clampf(_step_offset.y, -STEP_HEIGHT, STEP_HEIGHT)
+
+
+## A ledge going `direction`: something in the way within reach, its top at
+## most `max_rise` above the feet and flat enough to stand on, and room for
+## the whole body on it. Returns {"to": where the feet go, "rise": how high
+## its top is above the feet, "up": the height the body rises to before it
+## goes forward}; empty if there is none. `inward` is how far onto the top
+## the body goes, past the edge.
+func _ledge(direction: Vector3, max_rise: float, inward: float) -> Dictionary:
+	var dir := Vector3(direction.x, 0.0, direction.z).normalized()
+	var from := global_transform
+	var hit := KinematicCollision3D.new()
+	# 1. something in the way, close: the gap to it
+	if not test_move(from, dir * (RADIUS + 0.45), hit):
+		return {}
+	var gap := hit.get_travel().length()
+	# 2. room overhead to rise (a ceiling stops it)
+	var room := max_rise + 0.1
+	if test_move(from, Vector3.UP * room, hit):
+		room = hit.get_travel().y - 0.01
+	if room < 0.08:
+		return {}
+	# 3. at that height, room to go forward onto the top
+	var forward := dir * (gap + inward)
+	var high := from.translated(Vector3.UP * room)
+	if test_move(high, forward, hit):
+		return {}
+	# 4. the top: drop onto it
+	var over := high.translated(forward)
+	if not test_move(over, Vector3.DOWN * (room + 0.05), hit):
+		return {}
+	if hit.get_normal().y < cos(floor_max_angle) or hit.get_collider() is RigidBody3D:
+		return {}
+	var rise := room - hit.get_travel().length()
+	if rise < 0.03 or rise > max_rise:
+		return {}
+	# 5. the body goes up only as high as it needs to clear the edge, if it can
+	var up := minf(rise + 0.12, room)
+	if test_move(from.translated(Vector3.UP * up), forward):
+		up = room
+	return {"to": over.origin + Vector3.DOWN * hit.get_travel().length(), "rise": rise, "up": up, "dir": dir}
+
+
+## Space at a ledge, or the hands reaching one in the air: climb onto it if
+## it is there and higher than a step. Returns whether a climb started.
+func _try_climb(direction: Vector3, max_rise: float) -> bool:
+	if direction == Vector3.ZERO:
+		return false
+	var ledge := _ledge(direction, max_rise, RADIUS + 0.12)
+	if ledge.is_empty() or ledge["rise"] < STEP_HEIGHT:
+		return false
+	_climb_from = global_position
+	_climb_ledge = ledge
+	var rise: float = ledge["rise"]
+	# a knee-high crate is a quick hop up, a wall at the chest a heave
+	_climb_length = lerpf(0.42, 0.85, clampf(rise / MANTLE_HEIGHT, 0.0, 1.0))
+	_climb_time = 0.0
+	velocity = Vector3.ZERO
+	climbs += 1
+	if rig:
+		rig.jump()
+	return true
+
+
+## In the air with the hands at a ledge: climb it if its top is in reach.
+func _catch_ledge(direction: Vector3) -> void:
+	if not _blocked_by_wall(direction):
+		return
+	_try_climb(direction, MANTLE_REACH)
+
+
+var _climb_time := -1.0        # seconds into a climb; -1 when not climbing
+var _climb_length := 0.6
+var _climb_from := Vector3.ZERO
+var _climb_ledge := {}
+var _climb_last := Vector3.ZERO
+
+
+## One frame of a climb: up the face of the ledge, then forward onto it and
+## down onto the feet. The path was checked clear before it started.
+func _climbing(delta: float) -> void:
+	_climb_time += delta
+	var s := clampf(_climb_time / _climb_length, 0.0, 1.0)
+	var to: Vector3 = _climb_ledge["to"]
+	var up: float = _climb_ledge["up"]
+	var top := to.y - _climb_from.y
+	# rise first (fast, then easing into the top), forward once clear of the edge
+	var rise := 1.0 - pow(1.0 - clampf(s / 0.6, 0.0, 1.0), 2.0)
+	var y := lerpf(0.0, up, rise)
+	y = lerpf(y, top, smoothstep(0.7, 1.0, s))
+	var along := smoothstep(0.5, 1.0, s)
+	var flat := (to - _climb_from) * along
+	var at := _climb_from + Vector3(flat.x, y, flat.z)
+	_climb_last = global_position
+	global_position = at
+	velocity = Vector3.ZERO
+	if s >= 1.0:
+		global_position = to
+		_climb_time = -1.0
+		apply_floor_snap()
+		_step_offset = Vector3.ZERO
+		# the next frame is on the ground: the rig plays the touchdown from the
+		# climb's last fall speed (_climb_velocity)
+
+
+## What the rig is told while climbing: rising fast at first, then settling,
+## the body facing the ledge.
+func _climb_velocity() -> Vector3:
+	var s := clampf(_climb_time / _climb_length, 0.0, 1.0) if _climb_time >= 0.0 else 1.0
+	var dir: Vector3 = _climb_ledge.get("dir", _facing())
+	return dir * 1.0 + Vector3.UP * lerpf(JUMP_VELOCITY, -2.6, s)
+
+
+## Climbing onto a ledge (the self-tests check it).
+func is_climbing() -> bool:
+	return _climb_time >= 0.0
