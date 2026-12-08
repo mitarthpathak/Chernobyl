@@ -17,6 +17,7 @@ const F := -2.455                     # the floor: dock height
 const DOOR := Rect2(1.0, F, 4.0, 3.47)        # the dock door, x and y (top at Y_YARD + 4.2)
 const FACE_Z := 136.95                # the dock facade's front face
 const BACK_Z := 138.3                 # its back face
+const REVEAL := 0.02                  # how far the doorway's jambs stand out of both faces
 # Room A, the receiving bay
 const A_X := Vector2(-9.7, 15.7)
 const A_Z := Vector2(138.3, 142.7)
@@ -197,11 +198,18 @@ static func note(mi: MillInterior, at: Vector3, title: String, text: String) -> 
 static func _dock(mi: MillInterior, parent: Node3D) -> void:
 	var k := MillKit.new()
 	var top := DOOR.end.y
-	# the doorway through the 1.35 m wall: jambs, lintel, threshold
-	k.box("brick", Vector3(DOOR.position.x - 0.25, F, FACE_Z), Vector3(DOOR.position.x, top + 0.02, BACK_Z), Color(0.86, 0.8, 0.74), true, "", 0.3)
-	k.box("brick", Vector3(DOOR.end.x, F, FACE_Z), Vector3(DOOR.end.x + 0.25, top + 0.02, BACK_Z), Color(0.86, 0.8, 0.74), true, "", 0.3)
-	k.box("concrete", Vector3(DOOR.position.x - 0.05, top, FACE_Z), Vector3(DOOR.end.x + 0.05, top + 0.3, BACK_Z), Color(0.7, 0.68, 0.64))
-	k.box("concrete", Vector3(DOOR.position.x - 0.25, F - 0.25, FACE_Z - 0.12), Vector3(DOOR.end.x + 0.25, F, BACK_Z),
+	# the doorway through the 1.35 m wall: jambs, lintel, threshold. They stand
+	# PROUD of both faces of the wall by REVEAL: flush with them, their ends lay
+	# in the facade's own planes round the opening and the two fought, a band of
+	# flickering brick on either side of the door, inside and out
+	var out_z := FACE_Z - REVEAL
+	var in_z := BACK_Z + REVEAL
+	k.box("brick", Vector3(DOOR.position.x - 0.25, F, out_z), Vector3(DOOR.position.x, top + 0.02, in_z), Color(0.86, 0.8, 0.74), true, "", 0.3)
+	k.box("brick", Vector3(DOOR.end.x, F, out_z), Vector3(DOOR.end.x + 0.25, top + 0.02, in_z), Color(0.86, 0.8, 0.74), true, "", 0.3)
+	k.box("concrete", Vector3(DOOR.position.x - 0.05, top, out_z), Vector3(DOOR.end.x + 0.05, top + 0.3, in_z), Color(0.7, 0.68, 0.64))
+	# the threshold: its nose a little proud of the facade's plinth and its top
+	# 4 mm over the plinth's, which lay in the same planes
+	k.box("concrete", Vector3(DOOR.position.x - 0.25, F - 0.25, FACE_Z - 0.135), Vector3(DOOR.end.x + 0.25, F + 0.004, BACK_Z),
 		Color(0.62, 0.6, 0.56), true)
 	# the steel door frame and the shutter's guide rails
 	for x in [DOOR.position.x - 0.08, DOOR.end.x]:
@@ -659,7 +667,10 @@ static func _room_c(mi: MillInterior, parent: Node3D) -> void:
 			var hx := sa + 1.0
 			while hx < sb:
 				k.rod("iron", Vector3(hx, sy, vz), Vector3(hx, C_WALL - 0.42, vz - 0.2), 0.03, 4, MillProps.RUST)
-				k.cylinder("iron", Vector3(hx + 1.7, sy, vz), Vector3(0.1, 0, 0), 0.32, 14, MillProps.RUST)
+				# a pulley, only where it stays on the shaft: past its end, the last
+				# one stood half inside the east wall, its face in the wall's plane
+				if hx + 1.8 <= sb:
+					k.cylinder("iron", Vector3(hx + 1.7, sy, vz), Vector3(0.1, 0, 0), 0.32, 14, MillProps.RUST)
 				hx += 3.5
 	# the looms: a row in every bay, a few stripped, a few knocked over
 	var loom_full := MillProps.loom(false, 3).to_mesh()

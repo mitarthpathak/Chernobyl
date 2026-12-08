@@ -47,7 +47,7 @@ static func build(mi: MillInterior, room_a: Node3D, deep: Node3D) -> void:
 	# yellow safety lines down both edges of the main aisle
 	var k := MillKit.new()
 	for x: float in [MillBuild.AISLE.x, MillBuild.AISLE.y]:
-		k.box("painted", Vector3(x - 0.05, F, MillBuild.C_Z.x + 0.4), Vector3(x + 0.05, F + 0.004, MillBuild.C_Z.y - 0.4), Color(0.95, 0.75, 0.15))
+		k.box("painted", Vector3(x - 0.05, F, MillBuild.C_Z.x + 0.4), Vector3(x + 0.05, F + 0.004, MillBuild.C_Z.y - 0.4), Color(0.95, 0.75, 0.15), false, "-y")
 	k.build(deep, "mill_aisle_lines", false)
 
 
