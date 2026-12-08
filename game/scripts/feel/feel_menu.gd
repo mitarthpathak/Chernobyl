@@ -26,6 +26,7 @@ var _settings_box: Control
 var _controls_box: Control
 var dev: DevMode
 var _quality_row: HBoxContainer
+var _display_row: HBoxContainer     # Windowed / Fullscreen / Exclusive (DisplayMode)
 var _state := "none"                 # none, title, pause, settings, controls
 var _back_to := "pause"
 var _title_cam: Camera3D
@@ -418,10 +419,39 @@ func _build_settings() -> void:
 				(other as Button).set_pressed_no_signal((other as Button).text.to_lower() == level))
 		q.add_child(b)
 	grid.add_child(q)
+	# Display: a window, borderless fullscreen, or exclusive fullscreen (F11 / Alt+Enter swap the first two)
+	var dl := Label.new()
+	dl.text = "Display"
+	dl.add_theme_font_size_override("font_size", 18)
+	dl.add_theme_color_override("font_color", Color(0.85, 0.82, 0.75))
+	grid.add_child(dl)
+	_display_row = HBoxContainer.new()
+	for mode: String in DisplayMode.MODES:
+		var b := Button.new()
+		b.text = DisplayMode.LABELS[mode]
+		b.toggle_mode = true
+		b.set_meta("mode", mode)
+		b.pressed.connect(func() -> void:
+			DisplayMode.set_mode(mode)
+			_sync_display(mode))
+		_display_row.add_child(b)
+	grid.add_child(_display_row)
+	_sync_display(DisplayMode.current())
+	# F11 / Alt+Enter while the menu is open: the window changes size, the buttons follow
+	get_tree().root.size_changed.connect(func() -> void: _sync_display(DisplayMode.current()))
 	_button(_settings_box, "Back", func() -> void:
 		_click()
 		feel.save_settings()
 		_show(_back_to))
+
+
+## Light the Display button for this mode (the window manager may take a
+## frame to follow, so the mode asked for is shown, not the one read back).
+func _sync_display(mode: String) -> void:
+	if _display_row == null:
+		return
+	for b in _display_row.get_children():
+		(b as Button).set_pressed_no_signal(b.get_meta("mode") == mode)
 
 
 func _build_controls() -> void:
@@ -436,9 +466,9 @@ func _build_controls() -> void:
 	grid.add_theme_constant_override("v_separation", 6)
 	_controls_box.add_child(grid)
 	for row in [["", "Keyboard and mouse", "Gamepad"], ["Move", "W A S D", "Left stick"], ["Look", "Mouse", "Right stick"],
-			["Run", "Shift", "Left stick click"], ["Jump", "Space", "A"], ["Use, open, read", "E", "X"], ["Flashlight", "F", "Y"],
+			["Run", "Shift", "Left stick click"], ["Jump, climb a ledge", "Space", "A"], ["Use, open, read", "E", "X"], ["Flashlight", "F", "Y"],
 			["First person", "V", "Back"], ["Aim / fire", "Right / left mouse", "LT / RT"], ["Rifle up / slung", "G", "D-pad down"], ["Objective", "Tab", "D-pad up"],
-			["Pause", "Esc", "Start"], ["Dev Mode", "F10", ""], ["Player to free camera", "F7", ""]]:
+			["Pause", "Esc", "Start"], ["Fullscreen / window", "F11 or Alt+Enter", ""], ["Dev Mode", "F10", ""], ["Player to free camera", "F7", ""]]:
 		for i in 3:
 			var l := Label.new()
 			l.text = row[i]

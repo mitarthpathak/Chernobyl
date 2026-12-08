@@ -5,10 +5,14 @@ extends StabilityTest
 ## and both floors of its wing, in four directions from every spot, where a
 ## jump meets walls, door heads, beams and steps. Each jump must come down:
 ## back on a floor within a second, not stuck in a ceiling or a
-## wall, not flung higher than a jump goes, not dropped through a floor.
+## wall, not flung higher than a jump goes, not dropped through a floor. A
+## jump into a ledge in reach climbs it: it must end standing on top, clear
+## of everything, like any other landing.
 ## Prints TEST lines and quits.
 
-const PEAK := 0.43                 # a jump's own height: 2.9 m/s up against gravity
+var _trace := false
+## A jump's own height: JUMP_SPEED up against gravity (about 0.59 m).
+const PEAK := CharacterRig.JUMP_SPEED * CharacterRig.JUMP_SPEED / (2.0 * 9.8)
 
 
 static func run_jumps(town_node: Node3D) -> void:
@@ -23,6 +27,19 @@ func _jump_run() -> void:
 	for i in 120:
 		await get_tree().physics_frame
 	player = town.get_parent().get("player") as CharacterBody3D
+	for arg in OS.get_cmdline_user_args():
+		# `--jump-at=x,y,z,facing`: one jump there, traced frame by frame
+		if arg.begins_with("--jump-at="):
+			var v := arg.get_slice("=", 1).split_floats(",")
+			_put(Vector3(v[0], v[1], v[2]))
+			player.face(v[3] * PI / 180.0)
+			for i in 4:
+				await get_tree().physics_frame
+			_trace = true
+			print("TEST traced jump: ", await _jump())
+			print("TEST last climb: ", player.get("_climb_ledge"))
+			await ErrorCatcher.quit_quietly(get_tree())
+			return
 	var F := MillBuild.F
 	var W := MillWing
 	var house := [Rect2(-1.0, -11.0, 12.0, 11.5)]
@@ -95,12 +112,23 @@ func _jump() -> String:
 			return "position went NaN"
 		top = maxf(top, p.y)
 		low = minf(low, p.y)
+		if _trace:
+			print("TRACE %d %s floor=%s climbing=%s v=%s" % [i, p.snapped(Vector3.ONE * 0.01), player.is_on_floor(),
+				player.call("is_climbing"), player.velocity.snapped(Vector3.ONE * 0.01)])
 		if landed_after < 0 and i > 3 and player.is_on_floor():
 			landed_after = i
 	Input.action_release("move_forward")
 	Input.action_release("run")
+	# a jump into a ledge in reach climbs it: let the climb finish
+	for i in 90:
+		if not player.call("is_climbing"):
+			break
+		await get_tree().physics_frame
+		top = maxf(top, player.global_position.y)
 	for i in 10:
 		await get_tree().physics_frame
+		if landed_after < 0 and player.is_on_floor():
+			landed_after = 60 + i
 	var end := player.global_position
 	var problems: Array[String] = []
 	if landed_after < 0 and not player.is_on_floor():

@@ -176,6 +176,7 @@ func _limbs() -> void:
 	var body := StaticBody3D.new()
 	body.name = "fallen_tree_limbs"
 	body.collision_layer = 1
+	body.set_meta("no_climb", true)       # a box's top is air between the branches (player.gd)
 	root.add_child(body)
 	var done := {}
 	var keys := cells.keys()

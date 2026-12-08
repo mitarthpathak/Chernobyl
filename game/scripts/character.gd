@@ -7,6 +7,7 @@ extends Node3D
 ##
 ##   character.fbx   the rigged human, "With Skin"
 ##   idle.fbx walk.fbx run.fbx rifle_aim.fbx fire.fbx jump.fbx   "Without Skin"
+##   (jump.fbx gives the poses in the air and the landing: _update_air)
 ##   rifle.glb       the carbine
 ##
 ## `CharacterRig.create()` returns null when character.fbx or idle.fbx is
@@ -15,9 +16,14 @@ extends Node3D
 ##
 ## The animation tree:
 ##
-##   locomotion (idle / walk / run by speed) ─┐
+##   locomotion (idle / walk / run by speed) ── air (in the air: a pose from
+##   the jump clip picked by how fast the body rises or falls) ── land (one
+##   shot: the jump clip's landing, on touching down) ─┐
 ##   rifle_aim ───────────── aim_blend (upper body) ── fire (one shot, upper
-##   body) ── jump (one shot) ── output
+##   body) ── output
+##
+## Aiming and firing sit above the air and landing, so the rifle stays up
+## through a jump.
 ##
 ## After the tree, LeftHandGrip (a SkeletonModifier3D) moves the left hand
 ## onto the handguard and closes its fingers.
@@ -44,13 +50,23 @@ const RUN_CLIP_SPEED := 3.28
 ## tools/anim_measure.gd has measured the downloaded clips.
 const STRAFE_CLIP_SPEED := 1.17
 const BACK_CLIP_SPEED := 1.17
-## The jump clip crouches for most of a second before the feet leave the
-## ground; the player jumps the moment the key goes down. Only its airborne
-## part is used, from the end of the crouch to the landing, slowed to fit the
-## time the player spends in the air.
-const JUMP_FROM := 0.84
-const JUMP_TO := 1.95
-const JUMP_RATE := 0.95
+## How fast a jump leaves the ground (m/s, player.gd): about 0.6 m up, as
+## high as a fence rail or a crate's lid comes to the knee.
+const JUMP_SPEED := 3.4
+## The jump clip (Mixamo, 30 fps) crouches for most of a second before the
+## feet leave the ground; the player jumps the moment the key goes down, so
+## its crouch is not used. In the air the body takes the clip's pose at the
+## moment that matches how fast it is rising or falling: the push off at the
+## top speed up, the knees tucked at the peak, the legs reaching for the
+## ground coming down. These are those moments (s), at falling speeds
+## JUMP_SPEED, JUMP_SPEED / 2, 0, -JUMP_SPEED / 2, -JUMP_SPEED.
+const AIR_POSES := [0.86, 1.0, 1.13, 1.27, 1.39]
+## The landing: from the feet touching down, through the crouch, to standing.
+const LAND_FROM := 1.39
+const LAND_TO := 2.2
+## Off the ground for less than this, or falling slower, is a step down,
+## not a fall: the legs keep walking.
+const AIR_AFTER := 0.16
 const TURN_RATE := 10.0          # how fast the body turns to face where it is going
 ## First person, not aiming: the rifle up in the ready pose but this far
 ## (radians) below the line of sight, so it sits low in the view.
@@ -102,6 +118,12 @@ var _aim_amount := 0.0
 var _speed := 0.0
 var _ready_drop := 0.0
 var _aim_legs := false           # the strafe and backward clips are there: a 2D blend for the legs while aiming
+var _air := 0.0                  # 0 on the ground, 1 in the air pose
+var _air_time := 0.0             # seconds since the feet left the ground
+var _airborne := false           # in the air for real (jumped, or falling, not stepping down a kerb)
+var _fall := 0.0                 # the vertical speed (m/s), smoothed: picks the air pose
+var _land_left := 0.0            # seconds of the landing still to play before it lets go early
+var landings := 0                # landings played (the self-tests check it)
 
 
 static func available() -> bool:
@@ -126,6 +148,7 @@ static func create() -> CharacterRig:
 func update(velocity: Vector3, on_floor: bool, delta: float) -> void:
 	var flat := Vector2(velocity.x, velocity.z).length()
 	_speed = lerpf(_speed, flat if on_floor else _speed, clampf(delta * 10.0, 0.0, 1.0))
+	_update_air(velocity, on_floor, flat, delta)
 	# In first person the rifle is always up (aiming, or at the ready below the sight line).
 	_holster = move_toward(_holster, 0.0 if equipped else 1.0, delta / HOLSTER_TIME)
 	var armed := equipped and _holster < 0.5
@@ -270,8 +293,59 @@ func fire() -> void:
 	_tree.set("parameters/fire/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 
 
+## The feet leave the ground on purpose: into the air pose at once, not
+## after AIR_AFTER as when walking off an edge.
 func jump() -> void:
-	_tree.set("parameters/jump/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+	_airborne = true
+	_fall = JUMP_SPEED
+	_land_left = 0.0
+	_tree.set("parameters/land/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_ABORT)
+
+
+## In the air or not, which air pose, and the landing when the feet come down.
+func _update_air(velocity: Vector3, on_floor: bool, flat: float, delta: float) -> void:
+	if on_floor:
+		if _airborne:
+			_land(_fall, flat)
+		_airborne = false
+		_air_time = 0.0
+	else:
+		_air_time += delta
+		if not _airborne and (_air_time > AIR_AFTER or velocity.y < -2.5 or velocity.y > 1.0):
+			_airborne = true
+		if _airborne:
+			# quick to follow, but not so quick that one frame's bump shows
+			_fall = lerpf(_fall, velocity.y, clampf(delta * 18.0, 0.0, 1.0))
+	_air = move_toward(_air, 1.0 if _airborne else 0.0, delta / (0.1 if _airborne else 0.06))
+	_tree.set("parameters/air_blend/blend_amount", smoothstep(0.0, 1.0, _air))
+	_tree.set("parameters/air/blend_position", clampf(_fall, -JUMP_SPEED, JUMP_SPEED))
+	# Moving off again, a landing lets go of the legs early: they walk on.
+	if _land_left > 0.0:
+		_land_left -= delta
+		if _land_left <= 0.0 or (flat > WALK_SPEED * 0.6 and _land_left < 0.45):
+			_land_left = 0.0
+			_tree.set("parameters/land/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)
+
+
+## Touching down at `fall` m/s (negative): the knees take it. A hop from a
+## kerb barely bends them and is over at once; a fall from a wall is a deep
+## crouch, played at the clip's own pace. Running, the legs are back to the
+## stride after a short dip.
+func _land(fall: float, flat: float) -> void:
+	if fall > -1.2:
+		return
+	var hard := clampf((-fall - 1.2) / 5.0, 0.0, 1.0)
+	var length := LAND_TO - LAND_FROM
+	var rate := lerpf(1.7, 1.0, hard)
+	var hold := length / rate
+	if flat > WALK_SPEED * 1.2:
+		hold = lerpf(0.12, 0.3, hard)
+	elif flat > WALK_SPEED * 0.6:
+		hold = lerpf(0.2, 0.45, hard)
+	_tree.set("parameters/land_rate/scale", rate)
+	_tree.set("parameters/land/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+	_land_left = hold
+	landings += 1
 
 
 # --- Building ----------------------------------------------------------------
@@ -301,10 +375,14 @@ func _build() -> bool:
 		var animation := _load_clip(DIR + clip + ".fbx")
 		if animation == null:
 			continue
-		if clip == "jump":
-			animation = _trim(animation, JUMP_FROM, JUMP_TO)
 		animation.loop_mode = Animation.LOOP_LINEAR if CLIPS[clip] else Animation.LOOP_NONE
 		library.add_animation(clip, animation)
+		if clip == "jump":
+			for i in AIR_POSES.size():
+				library.add_animation("air_%d" % i, _standing_hips(_trim(animation, AIR_POSES[i], AIR_POSES[i] + 0.001), animation))
+			var land := _trim(animation, LAND_FROM, minf(LAND_TO, animation.length))
+			land.loop_mode = Animation.LOOP_NONE
+			library.add_animation("land", land)
 	if not library.has_animation("idle"):
 		return false
 	_player.add_animation_library("", library)
@@ -447,6 +525,25 @@ func _trim(source: Animation, t0: float, t1: float) -> Animation:
 	return out
 
 
+## The jump clip lifts the whole body off the ground (its hips go up 0.24 m
+## at the peak); in the game the capsule does that. The air poses keep the
+## hips at their standing height, so a tucked pose lifts the feet instead
+## of pushing the body higher than it really is.
+func _standing_hips(pose: Animation, source: Animation) -> Animation:
+	for track in pose.get_track_count():
+		if pose.track_get_type(track) != Animation.TYPE_POSITION_3D \
+				or not String(pose.track_get_path(track).get_concatenated_subnames()).ends_with("Hips"):
+			continue
+		var src := source.find_track(pose.track_get_path(track), Animation.TYPE_POSITION_3D)
+		if src == -1 or source.track_get_key_count(src) == 0:
+			continue
+		var standing: Vector3 = source.track_get_key_value(src, 0)
+		for key in pose.track_get_key_count(track):
+			var value: Vector3 = pose.track_get_key_value(track, key)
+			pose.track_set_key_value(track, key, Vector3(value.x, standing.y, value.z))
+	return pose
+
+
 func _build_tree(library: AnimationLibrary) -> void:
 	var clip := func(wanted: String) -> AnimationNodeAnimation:
 		var node := AnimationNodeAnimation.new()
@@ -489,21 +586,32 @@ func _build_tree(library: AnimationLibrary) -> void:
 		node.filter_enabled = not upper.is_empty()
 		for path in upper:
 			node.set_filter_path(path, true)
-	var jump_shot := AnimationNodeOneShot.new()
-	jump_shot.fadein_time = 0.08
-	jump_shot.fadeout_time = 0.2
+	# In the air: the jump clip's pose for how fast the body rises or falls,
+	# from the push off (JUMP_SPEED up) to the legs reaching down (as fast down).
+	var air := AnimationNodeBlendSpace1D.new()
+	air.min_space = -JUMP_SPEED
+	air.max_space = JUMP_SPEED
+	for i in AIR_POSES.size():
+		var at := JUMP_SPEED * (1.0 - 2.0 * i / float(AIR_POSES.size() - 1))
+		air.add_blend_point(clip.call("air_%d" % i if library.has_animation("air_%d" % i) else "idle"), at, -1, "pose_%d" % i)
+	var land_shot := AnimationNodeOneShot.new()
+	land_shot.fadein_time = 0.05
+	land_shot.fadeout_time = 0.28
+	land_shot.fadein_curve = _ease_curve()
+	land_shot.fadeout_curve = _ease_curve()
 
 	var root := AnimationNodeBlendTree.new()
 	root.add_node("locomotion", locomotion, Vector2(0, 0))
 	root.add_node("loco_rate", AnimationNodeTimeScale.new(), Vector2(130, 0))
-	var jump_rate := AnimationNodeTimeScale.new()
-	root.add_node("jump_rate", jump_rate, Vector2(620, 300))
+	root.add_node("air", air, Vector2(130, 400))
+	root.add_node("air_blend", AnimationNodeBlend2.new(), Vector2(300, 300))
+	root.add_node("land_clip", clip.call("land"), Vector2(300, 500))
+	root.add_node("land_rate", AnimationNodeTimeScale.new(), Vector2(420, 500))
+	root.add_node("land", land_shot, Vector2(500, 400))
 	root.add_node("aim_clip", clip.call("rifle_aim"), Vector2(0, 200))
 	root.add_node("aim_blend", aim_blend, Vector2(260, 60))
 	root.add_node("fire_clip", clip.call("fire"), Vector2(260, 260))
 	root.add_node("fire", fire_shot, Vector2(500, 100))
-	root.add_node("jump_clip", clip.call("jump"), Vector2(500, 300))
-	root.add_node("jump", jump_shot, Vector2(740, 140))
 	root.connect_node("loco_rate", 0, "locomotion")
 	if _aim_legs:
 		var space := AnimationNodeBlendSpace2D.new()
@@ -525,16 +633,18 @@ func _build_tree(library: AnimationLibrary) -> void:
 		root.connect_node("aim_legs_rate", 0, "aim_legs")
 		root.connect_node("legs", 0, "loco_rate")
 		root.connect_node("legs", 1, "aim_legs_rate")
-		root.connect_node("aim_blend", 0, "legs")
+		root.connect_node("air_blend", 0, "legs")
 	else:
-		root.connect_node("aim_blend", 0, "loco_rate")
+		root.connect_node("air_blend", 0, "loco_rate")
+	root.connect_node("air_blend", 1, "air")
+	root.connect_node("land_rate", 0, "land_clip")
+	root.connect_node("land", 0, "air_blend")
+	root.connect_node("land", 1, "land_rate")
+	root.connect_node("aim_blend", 0, "land")
 	root.connect_node("aim_blend", 1, "aim_clip")
 	root.connect_node("fire", 0, "aim_blend")
 	root.connect_node("fire", 1, "fire_clip")
-	root.connect_node("jump", 0, "fire")
-	root.connect_node("jump_rate", 0, "jump_clip")
-	root.connect_node("jump", 1, "jump_rate")
-	root.connect_node("output", 0, "jump")
+	root.connect_node("output", 0, "fire")
 
 	_tree = AnimationTree.new()
 	_tree.name = "AnimationTree"
@@ -542,11 +652,20 @@ func _build_tree(library: AnimationLibrary) -> void:
 	model.add_child(_tree)
 	_tree.anim_player = _tree.get_path_to(_player)
 	_tree.active = true
-	_tree.set("parameters/jump_rate/scale", JUMP_RATE)
+	_tree.set("parameters/land_rate/scale", 1.0)
+	_tree.set("parameters/air_blend/blend_amount", 0.0)
 	_tree.set("parameters/loco_rate/scale", 1.0)
 	if _aim_legs:
 		_tree.set("parameters/aim_legs_rate/scale", 1.0)
 		_tree.set("parameters/legs/blend_amount", 0.0)
+
+
+## Ease in and out, for the landing's fades: no kink where it starts or ends.
+static func _ease_curve() -> Curve:
+	var curve := Curve.new()
+	curve.add_point(Vector2(0.0, 0.0), 0.0, 0.0)
+	curve.add_point(Vector2(1.0, 1.0), 0.0, 0.0)
+	return curve
 
 
 ## The rifle is one mesh with one material, its two sight lenses opaque. Take
