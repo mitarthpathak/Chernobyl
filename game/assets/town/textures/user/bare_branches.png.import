@@ -3,19 +3,20 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://moqw57pos2pl"
-path="res://.godot/imported/bare_branches.png-cbb0e5b513314aa97e1a30273c6a1e15.ctex"
+path.s3tc="res://.godot/imported/bare_branches.png-cbb0e5b513314aa97e1a30273c6a1e15.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/town/textures/user/bare_branches.png"
-dest_files=["res://.godot/imported/bare_branches.png-cbb0e5b513314aa97e1a30273c6a1e15.ctex"]
+dest_files=["res://.godot/imported/bare_branches.png-cbb0e5b513314aa97e1a30273c6a1e15.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -23,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
