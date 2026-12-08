@@ -10,6 +10,7 @@ extends RefCounted
 ##   house's own fabric, with a dark room behind them, or a lamp-lit one;
 ## - the kit houses' sills and window heads stand further off the wall, so
 ##   each window throws a shadow line under its sill and its cap;
+## - selected ground-floor windows have weathered boxes with soil and dry stems;
 ## - the porches: shade on the wall and the boards under each porch roof,
 ##   apart from the sunlit siding beside it, and a stepped plinth at the foot
 ##   of each post;
@@ -30,6 +31,14 @@ const F := 0.055                 # sash stile and rail: the glass stops this far
 const GLASS_TO_WALL := 0.033     # the upper sash's glass is this far behind the wall face
 const REVEAL := 0.12             # how deep the reveal runs into the wall
 const TEX := "res://assets/town/textures/"
+
+## Street-facing ground-floor panes, in Godot world coordinates.
+## The anchors select a pane. Its own frame sets the box's size and orientation.
+const PLANTER_WINDOWS := {
+	"house_L3": [Vector3(16.70, 1.55, -0.23), Vector3(22.10, 1.55, -0.23)],
+	"house_L4": [Vector3(-7.05, 1.55, 25.03)],
+	"house_L10": [Vector3(-25.30, 1.70, 23.23)],
+}
 
 ## Faded period fabrics (albedo, sRGB).
 const FABRICS := [
@@ -60,7 +69,7 @@ static var _mats := {}
 
 var wp: WorldPass
 var rng := RandomNumberGenerator.new()
-var stats := {"windows": 0, "lit": 0, "sills": 0, "porches": 0, "plinths": 0}
+var stats := {"windows": 0, "lit": 0, "sills": 0, "porches": 0, "plinths": 0, "planters": 0}
 
 
 static func wants(mi: MeshInstance3D, size: Vector2) -> bool:
@@ -143,6 +152,65 @@ func _house_windows(mi: MeshInstance3D, list: Array) -> void:
 			_sill_and_head(g, mi, q, trim)
 			stats["sills"] += 1
 	g.commit(mi, "WindowKit")
+	_window_planters(mi, list)
+
+
+func _window_planters(house: MeshInstance3D, list: Array) -> void:
+	var anchors: Array = PLANTER_WINDOWS.get(String(house.name), [])
+	for anchor: Vector3 in anchors:
+		var pane: Array = []
+		var closest := 0.25 * 0.25
+		for window: Array in list:
+			var q: Array = window[1]
+			var distance := house.to_global(q[0]).distance_squared_to(anchor)
+			if distance < closest:
+				closest = distance
+				pane = q
+		if pane.is_empty():
+			continue
+		var half_width: float = (pane[3] as Vector2).x * 0.47
+		var below_sill: float = -(pane[3] as Vector2).y * 0.5 - 0.25
+		var normal: Vector3 = pane[2]
+		var basis := Basis(pane[1], Vector3.UP, normal)
+		var box := MeshInstance3D.new()
+		box.name = "WindowPlanter_%d" % (stats["planters"] + 1)
+		box.mesh = _planter_mesh(half_width, String(house.name), anchor)
+		# Seat the box in front of the clapboards and let the brackets reach back to the wall.
+		box.transform = Transform3D(basis, Geo.at(pane, 0.0, below_sill, 0.082))
+		box.visibility_range_end = 40.0
+		box.visibility_range_end_margin = 4.0
+		house.add_child(box)
+		stats["planters"] += 1
+
+
+## Local space: top of the rim at y = 0, and the back of the box at z = 0.
+func _planter_mesh(w: float, house_name: String, anchor: Vector3) -> ArrayMesh:
+	var depth := 0.24
+	var lip := 0.024
+	var body := "concrete" if house_name == "house_L10" else "wood"
+	var tended := house_name == "house_L3"
+	var tint := Color(0.62, 0.67, 0.57) if tended else Color(0.72, 0.66, 0.59)
+	var kit := MillKit.new()
+	kit.box(body, Vector3(-w, -0.20, 0.0), Vector3(w, -0.17, depth), tint.darkened(0.18))
+	kit.box(body, Vector3(-w, -0.17, depth - lip), Vector3(w, 0.0, depth), tint)
+	kit.box(body, Vector3(-w, -0.17, 0.0), Vector3(w, 0.0, lip), tint.darkened(0.2))
+	for x: float in [-w, w - lip]:
+		kit.box(body, Vector3(x, -0.17, lip), Vector3(x + lip, 0.0, depth - lip), tint.darkened(0.12))
+	kit.box("garden_soil", Vector3(-w + lip, -0.17, lip), Vector3(w - lip, -0.047, depth - lip))
+	for x: float in [-w * 0.64, w * 0.64]:
+		kit.box("iron", Vector3(x - 0.021, -0.32, -0.065), Vector3(x + 0.021, -0.15, 0.015))
+		kit.rod("iron", Vector3(x, -0.30, 0.012), Vector3(x, -0.195, depth - 0.03), 0.012, 4)
+	var plants := RandomNumberGenerator.new()
+	plants.seed = hash(anchor)
+	var stem_count := 7 if tended else 4
+	for i in stem_count:
+		var x := lerpf(-w * 0.72, w * 0.72, float(i) / (stem_count - 1))
+		var soil := Vector3(x, -0.049, plants.randf_range(0.07, 0.16))
+		var tip := soil + Vector3(plants.randf_range(-0.045, 0.045), plants.randf_range(0.11, 0.23), 0.035)
+		var stem := Color(0.37, 0.29, 0.18).lightened(plants.randf_range(0.0, 0.17))
+		kit.rod("dry_stems", soil, tip, 0.005, 4, stem)
+		kit.rod("dry_stems", soil.lerp(tip, 0.45), tip + Vector3(0.036, -0.035, 0.018), 0.003, 4, stem)
+	return kit.to_mesh()
 
 
 func _window(g: Geo, q: Array, style: String, fabric: Color, sash: bool, r: RandomNumberGenerator) -> void:
