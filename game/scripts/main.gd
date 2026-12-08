@@ -130,6 +130,7 @@ func _ready() -> void:
 	await LoadingScreen.step("The player")
 	_load_quality()
 	LightingPresets.attach(self)    # time-of-day presets and brightness (F2, F4)
+	HouseDaylight.attach(self)      # light through the windows by day, less ambient indoors (scripts/world/house_daylight.gd)
 	GameFeel.attach(self)           # title, pause menu, sound, camera feel, HUD (scripts/feel/)
 	await LoadingScreen.step("Ready")
 	if loading:
