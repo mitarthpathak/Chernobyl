@@ -18,7 +18,7 @@ Open `game/` in Godot 4.7.2, or run the Windows build in `build/`
 | E | Open or close the nearest door |
 | F | Flashlight |
 | Right / left mouse | Aim / fire (only once the character is installed, see below) |
-| F1 | Graphics quality: High or Low (remembered) |
+| F1 | Cycle graphics quality through Low, Medium, High and Ultra (remembered) |
 | F3 | FPS counter |
 | F11 / Alt+Enter | Fullscreen or a window (remembered; Esc > Settings > Display also offers exclusive fullscreen). The game starts fullscreen the first time |
 
@@ -98,19 +98,28 @@ up in code, so a fresh export from Blender needs no hand edits:
 
 ## Graphics settings
 
-| | High | Low |
-| --- | --- | --- |
-| Volumetric fog | on | off (cheap depth and ground fog, thicker outdoors) |
-| SDFGI, SSR, SSIL | on | off |
-| SSAO, glow, normal maps, decals, mipmaps, probes | on | on |
-| Render scale | 100% | 77% with FSR upscaling |
-| MSAA | 2x | off |
-| Edge smoothing | TAA | TAA (or SMAA: `-- --aa=smaa`, or `edges = "smaa"` under `[graphics]` in the settings file) |
-| Shadows | 4096 atlas, all lamps | 2048 atlas, moon and one lamp |
-| Upstairs fill lights | full | a quarter |
+| Tier | Target | House / Town render scale | Indirect light and fog | Shadows and filtering |
+| --- | --- | --- | --- | --- |
+| Low | Integrated graphics and software rendering | 77% / 58% | Distance fog, no SDFGI, SSR or SSIL | 2048 positional atlas, no town street shadows, 4x anisotropy |
+| Medium | Integrated graphics with headroom or an entry-level discrete GPU | 86% / 72% | Distance fog and Low's lighting path | One nearby town street light casts shadows, 8x anisotropy |
+| High | Discrete GPU | 100% / 100% | Volumetric fog, SDFGI, SSR, SSIL | 4096 positional and directional atlases, up to three nearby town street shadows, 16x anisotropy |
+| Ultra | Discrete GPU with frame time and VRAM headroom | 100% / 100% | High effects with a 128 × 128 fog grid | High's street-light budget, 8192 directional atlas and 4x MSAA |
 
-Low is aimed at Intel UHD 620 class graphics. If it is still too slow there,
-start the game with `--rendering-method gl_compatibility`.
+All tiers keep the authored normal maps, decals, mipmaps, reflection probes,
+exposure and time-of-day choices. Forward+ uses FSR on Low and Medium, with
+TAA by default and SMAA available through `-- --aa=smaa` or the saved
+`[graphics] edges` value. High uses TAA with 2x MSAA, and Ultra uses TAA with
+4x MSAA.
+
+On a Compatibility renderer, tiers use the distance-fog path and bilinear
+upscaling. High and Ultra's Forward+ effects are unavailable there. The
+software Vulkan Town path also skips SDFGI on CPU adapters to limit shared
+RAM allocations while retaining the rest of the selected tier.
+
+Choose a tier in Settings, the F4 World menu or the F10 developer menu.
+Use `-- --quality=low`, `medium`, `high` or `ultra` to override it for a
+run. For a slower machine, start with Low, then try
+`--rendering-method gl_compatibility` if needed.
 
 TAA is what keeps things thinner than a pixel steady: twig cards, power
 lines, picket tops, glints on the wet road. SMAA only softens edges.
@@ -245,7 +254,7 @@ sets up, cross-fades over 4 seconds when it changes, and can run a clock
 | Key | Action |
 | --- | --- |
 | F2 | Next time of day |
-| F4 | World menu: time, weather, FREEZE TIME, brightness, graphics Low / High |
+| F4 | World menu: time, weather, FREEZE TIME, brightness, graphics quality |
 | F6 | Free camera (noclip) for screenshots and film framing; F6 again returns to the player |
 
 Time, weather, frozen and brightness are saved under `[lighting]` in the

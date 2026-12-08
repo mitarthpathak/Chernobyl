@@ -131,7 +131,7 @@ use `clear`, `normal`, `hazy` and `foggy` (`--weather=normal`, `--preset=1300_no
 ## Changing the look
 
 - **F4** opens the World menu: the six times, Sunny / Normal / Hazy / Foggy, brightness,
-  graphics Low / High, and FREEZE TIME.
+  graphics quality, and FREEZE TIME.
 - **F2** steps to the next time.
 - A change cross-fades over 4 seconds: sky, fog, ambient, exposure, the
   key light's colour, strength and direction, and every lamp.
