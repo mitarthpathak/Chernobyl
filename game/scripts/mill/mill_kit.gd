@@ -31,6 +31,7 @@ const SETS := {
 	"shutter": ["gen/garage_door.png", "@bump", "", 2.6, Color(1.0, 1.0, 1.0), 0.6],   # the dock's roller shutter
 	"wood": ["gen/factory_floorboards.png", "@bump", "", 2.0, Color(1.0, 0.96, 0.92), 0.82],
 	"plywood": ["plywood_diff_1k.jpg", "plywood_nor_gl_1k.jpg", "plywood_arm_1k.jpg", 2.0, Color(0.72, 0.66, 0.58)],
+	"garden_soil": ["park_dirt_diff_2k.jpg", "park_dirt_nor_gl_2k.jpg", "park_dirt_arm_2k.jpg", 0.65, Color(0.58, 0.51, 0.43)],
 	"fabric": ["gen/woven_cloth.png", "@bump", "", 0.8, Color(0.68, 0.64, 0.58), 0.95],
 	"plaster": ["room_wall_diff.png", "room_wall_nor.png", "room_wall_orm.png", 2.5, Color(0.58, 0.58, 0.54)],
 	"rubber": ["rubber_tiles_diff_1k.jpg", "rubber_tiles_nor_gl_1k.jpg", "rubber_tiles_arm_1k.jpg", 1.0, Color(0.30, 0.30, 0.30)],

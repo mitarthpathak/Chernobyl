@@ -38,10 +38,7 @@ func build() -> Dictionary:
 			var c := Vector2(box.get_center().x, box.get_center().z)
 			if TownDetail.HOME.has_point(c):
 				continue
-			var faces := mi.mesh.get_faces()
-			var xf := mi.global_transform
-			for i in faces.size():
-				faces[i] = xf * faces[i]
+			var faces := mi.global_transform * mi.mesh.get_faces()
 			_tm = TriangleMesh.new()
 			_tm.create_from_faces(faces)
 			if _house(box) > 0:

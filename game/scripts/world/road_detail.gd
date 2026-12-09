@@ -83,11 +83,8 @@ static func _faces(nodes: Array) -> PackedVector3Array:
 		var mi := m as MeshInstance3D
 		if mi.mesh == null:
 			continue
-		var f := mi.mesh.get_faces()
 		var x := mi.global_transform if mi.is_inside_tree() else mi.transform
-		for i in f.size():
-			f[i] = x * f[i]
-		out.append_array(f)
+		out.append_array(x * mi.mesh.get_faces())
 	return out
 
 
