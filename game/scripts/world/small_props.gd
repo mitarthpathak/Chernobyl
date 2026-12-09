@@ -50,11 +50,7 @@ static func surfaces(root: Node3D, skip: Array = []) -> TriangleMesh:
 				break
 		if left_out:
 			continue
-		var f := mi.mesh.get_faces()
-		var x := mi.global_transform
-		for i in f.size():
-			f[i] = x * f[i]
-		faces.append_array(f)
+		faces.append_array(mi.global_transform * mi.mesh.get_faces())
 	var tm := TriangleMesh.new()
 	tm.create_from_faces(faces)
 	return tm

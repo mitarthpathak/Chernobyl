@@ -141,10 +141,7 @@ func _ground_faces() -> TriangleMesh:
 		if not keep:
 			continue
 		var mi := n as MeshInstance3D
-		var f := mi.mesh.get_faces()
-		var xf := mi.global_transform
-		for i in f.size():
-			faces.append(xf * f[i])
+		faces.append_array(mi.global_transform * mi.mesh.get_faces())
 	var tm := TriangleMesh.new()
 	tm.create_from_faces(faces)
 	return tm

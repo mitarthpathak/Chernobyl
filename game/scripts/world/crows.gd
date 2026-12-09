@@ -16,13 +16,13 @@ const CELL := 0.2
 ## Circling flocks: centre (x, z), height above the ground, radius, birds.
 ## Wing poses (how far the tips lift): the birds step through them as they beat.
 const POSES := [0.55, 0.0, -0.5]
-var HIDDEN := Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.0001), Vector3(0, -500, 0))
 const FLOCKS := [[Vector2(-70.0, 60.0), 34.0, 26.0, 11], [Vector2(5.0, 160.0), 30.0, 16.0, 3], [Vector2(60.0, -50.0), 40.0, 30.0, 6]]
 
 var rng := RandomNumberGenerator.new()
 var stats := {"perched": 0, "flying": 0}
 var _sit: MultiMesh
 var _fly: Array[MultiMesh] = []     # one per wing pose: up, level, down
+var _pose_counts := PackedInt32Array()
 var _seeds: Array[float] = []
 var _yaws: Array[float] = []
 var _flock: Array = []          # per flying bird: [centre, height, radius, phase, speed]
@@ -152,11 +152,13 @@ func _flying(town: Node3D) -> void:
 		node.multimesh = mm
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(node)
+	_pose_counts.resize(_fly.size())
 	stats["flying"] = n
 	_place_flock(0.0)
 
 
 func _place_flock(t: float) -> void:
+	_pose_counts.fill(0)
 	for i in _flock.size():
 		var f: Array = _flock[i]
 		var a: float = f[3] + t * f[4]
@@ -175,8 +177,11 @@ func _place_flock(t: float) -> void:
 		if sin(t * 0.9 + s * 6.0) > -0.2:
 			var beat := sin(t * 7.0 + s * 40.0)
 			pose = 0 if beat > 0.35 else (2 if beat < -0.35 else 1)
-		for k in _fly.size():
-			_fly[k].set_instance_transform(i, xf if k == pose else HIDDEN)
+		# Pack each pose contiguously so the renderer only draws the birds using it.
+		_fly[pose].set_instance_transform(_pose_counts[pose], xf)
+		_pose_counts[pose] += 1
+	for k in _fly.size():
+		_fly[k].visible_instance_count = _pose_counts[k]
 
 
 func _process(delta: float) -> void:

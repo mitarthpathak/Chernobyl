@@ -26,10 +26,7 @@ static func seat(town: Node3D) -> Dictionary:
 	var ground := town.get_node_or_null("ground_mill_road") as MeshInstance3D
 	if ground == null or ground.mesh == null:
 		return {}
-	var faces := ground.mesh.get_faces()
-	var xf := ground.global_transform
-	for i in faces.size():
-		faces[i] = xf * faces[i]
+	var faces := ground.global_transform * ground.mesh.get_faces()
 	var tm := TriangleMesh.new()
 	tm.create_from_faces(faces)
 	var stats := {"trees": 0, "trees_lifted": 0, "trees_lowered": 0, "clumps": 0, "ribbon_vertices": 0}
