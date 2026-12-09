@@ -53,6 +53,8 @@ var windows: Array[SpotLight3D] = []
 var _area := {}                      # SpotLight3D -> its window's glass area
 var _indoors := 0.0
 var _daylight := -1.0
+var _solar_hour := -1.0
+var _solar_daylight := 0.0
 var _applied := false
 
 
@@ -118,8 +120,10 @@ func daylight() -> float:
 	var p := presets.preset()
 	if p.use_model_angle:
 		return 0.0
-	var el := LightingPresets.sun_angles(presets.time_hours).x
-	return smoothstep(DAWN.x, DAWN.y, el)
+	if _solar_hour != presets.time_hours:
+		_solar_hour = presets.time_hours
+		_solar_daylight = smoothstep(DAWN.x, DAWN.y, LightingPresets.sun_angles(_solar_hour).x)
+	return _solar_daylight
 
 
 func _update(delta: float, force: bool) -> void:
@@ -151,7 +155,7 @@ func _update(delta: float, force: bool) -> void:
 	_applied = f > 0.0                 # one last pass at f = 0 puts the preset's own back
 	var env: Environment = main.world_env.environment
 	var outdoor := presets.outdoor
-	var high: bool = main.get("quality") == "high"
+	var high: bool = GraphicsQuality.advanced(main.get("quality"))
 	var ambient := p.outdoor_ambient_energy if outdoor else p.ambient_energy
 	env.ambient_light_energy = ambient * lerpf(1.0, INDOOR_AMBIENT, f)
 	env.ambient_light_color = p.ambient_color.lerp(INDOOR_TINT, INDOOR_TINT_MIX * f)

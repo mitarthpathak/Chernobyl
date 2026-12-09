@@ -407,7 +407,7 @@ func _build_settings() -> void:
 	grid.add_child(gl)
 	var q := HBoxContainer.new()
 	_quality_row = q
-	for level in ["low", "high"]:
+	for level in GraphicsQuality.LEVELS:
 		var b := Button.new()
 		b.text = level.capitalize()
 		b.toggle_mode = true

@@ -877,7 +877,7 @@ func _set_zone(z: String, force := false) -> void:
 
 func _apply_quality(q: String) -> void:
 	_quality = q
-	var high := q == "high"
+	var high := GraphicsQuality.advanced(q)
 	var src: Environment = main.world_env.environment if main.get("world_env") else null
 	_env.volumetric_fog_enabled = high
 	_env.fog_enabled = not high

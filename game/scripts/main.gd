@@ -108,10 +108,13 @@ func _ready() -> void:
 	add_child(DisplayMode.Keys.new())   # F11 / Alt+Enter, also over the pause menu
 	var started := Time.get_ticks_msec()
 	LoadTimes.mark("engine up, main scene entered")
-	# A loading screen from the first frame, and the world read from disk on a
-	# thread meanwhile, so the window answers and shows how far it has got.
 	var loading: LoadingScreen = await LoadingScreen.open(self)
-	var packed := await _load_world(_world_scene(), loading)
+	var path := _world_scene()
+	var packed := await _load_world(path, loading)
+	if packed == null:
+		push_error("Could not load world scene %s" % path)
+		get_tree().quit(1)
+		return
 	await LoadingScreen.step("The town")
 	var world: Node3D = packed.instantiate()
 	add_child(world)
@@ -209,7 +212,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("toggle_fps"):
 		_fps.visible = not _fps.visible
 	elif event.is_action_pressed("toggle_quality"):
-		set_quality("low" if quality == "high" else "high")
+		set_quality(GraphicsQuality.LEVELS[(GraphicsQuality.LEVELS.find(quality) + 1) % GraphicsQuality.LEVELS.size()])
 		_save_quality()
 
 
@@ -475,7 +478,10 @@ func set_quality(wanted: String) -> void:
 	quality = _quality_name(wanted)
 	var level := quality
 	var env := world_env.environment
-	var high := level == "high"
+	var forward := GraphicsQuality.forward_plus()
+	var high := GraphicsQuality.advanced(level)
+	var medium := level == "medium"
+	var ultra := high and level == "ultra"
 	env.volumetric_fog_enabled = high
 	env.volumetric_fog_density = 0.045
 	env.volumetric_fog_albedo = Color(0.80, 0.84, 0.90)
@@ -483,7 +489,11 @@ func set_quality(wanted: String) -> void:
 	env.volumetric_fog_anisotropy = 0.45
 	env.volumetric_fog_length = 48.0
 	env.volumetric_fog_gi_inject = 0.6
-	env.sdfgi_enabled = high
+	# Town's SDFGI allocations can exhaust shared RAM on Vulkan CPU devices.
+	# Keep the authored High lighting on hardware renderers and in the house.
+	var software_town := RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_CPU \
+		and get_tree().has_group("outdoor_world")
+	env.sdfgi_enabled = high and not software_town
 	env.sdfgi_use_occlusion = true
 	env.sdfgi_cascades = 4
 	env.sdfgi_min_cell_size = 0.1
@@ -503,16 +513,16 @@ func set_quality(wanted: String) -> void:
 	env.tonemap_exposure = 1.5 if high else 1.25      # the haze eats light, so High is exposed up
 
 	var viewport := get_viewport()
-	viewport.scaling_3d_scale = 1.0 if high else 0.77
-	viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if high else Viewport.SCALING_3D_MODE_FSR
-	viewport.msaa_3d = Viewport.MSAA_2X if high else Viewport.MSAA_DISABLED
+	viewport.scaling_3d_scale = 1.0 if high else (0.86 if medium else 0.77)
+	viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if forward and not high else Viewport.SCALING_3D_MODE_BILINEAR
+	viewport.msaa_3d = Viewport.MSAA_4X if ultra else (Viewport.MSAA_2X if high else Viewport.MSAA_DISABLED)
 	# Smooth edges. Temporal AA calms what MSAA and edge filters cannot: twig
 	# cards, power lines and picket tops thinner than a pixel, glints on wet
 	# ground. Low uses it too unless `edges` asks for SMAA, a cheaper filter
 	# that only softens edges.
-	var taa := high or edges != "smaa"
+	var taa := forward and (high or edges != "smaa")
 	viewport.use_taa = taa
-	viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED if taa else Viewport.SCREEN_SPACE_AA_SMAA
+	viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA if forward and not taa else Viewport.SCREEN_SPACE_AA_DISABLED
 	viewport.positional_shadow_atlas_size = 4096 if high else 2048
 	# Slots for the shadows of lamps, bulbs and tubes. The mill's every light casts
 	# shadows (so none shines through a wall), some forty in the wing alone: the
@@ -522,7 +532,7 @@ func set_quality(wanted: String) -> void:
 	viewport.positional_shadow_atlas_quad_1 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_16
 	viewport.positional_shadow_atlas_quad_2 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_64
 	viewport.positional_shadow_atlas_quad_3 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_64
-	RenderingServer.directional_shadow_atlas_set_size(4096 if high else 2048, true)
+	RenderingServer.directional_shadow_atlas_set_size(8192 if ultra else (4096 if high else 2048), true)
 	if moon:
 		moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if high \
 			else DirectionalLight3D.SHADOW_ORTHOGONAL
@@ -547,16 +557,12 @@ func set_quality(wanted: String) -> void:
 		(get_node("LightingPresets") as LightingPresets).apply()
 
 
-## "high" or "low". The scripts test for one or the other ("high" in some
-## places, "low" in others), so anything else would leave the game half on
-## each: `--quality=Low` or a hand-edited settings file used to do that.
-## Case and spaces are forgiven; anything else falls back to the build's
-## default, with a warning.
+## Accept existing settings and command-line values with mixed case or extra spaces.
 static func _quality_name(level: Variant) -> String:
 	var wanted := str(level).strip_edges().to_lower()
-	if wanted in ["high", "low"]:
+	if wanted in GraphicsQuality.LEVELS:
 		return wanted
-	push_warning("quality '%s' is not high or low; using %s" % [level, BuildFlavor.default_quality()])
+	push_warning("Unknown quality '%s'; using %s" % [level, BuildFlavor.default_quality()])
 	return BuildFlavor.default_quality()
 
 
@@ -565,16 +571,18 @@ func _load_quality() -> void:
 	var level := BuildFlavor.default_quality()
 	if config.load(BuildFlavor.settings_file()) == OK:
 		level = str(config.get_value("graphics", "quality", level))
-		edges = config.get_value("graphics", "edges", edges)
+		edges = str(config.get_value("graphics", "edges", edges)).strip_edges().to_lower()
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--quality="):
 			level = arg.get_slice("=", 1)
 		elif arg.begins_with("--aa="):
-			edges = arg.get_slice("=", 1)
+			edges = arg.get_slice("=", 1).strip_edges().to_lower()
 	set_quality(level)
 
 
 func _save_quality() -> void:
+	if DisplayMode.left_alone():
+		return
 	var config := ConfigFile.new()
 	config.load(BuildFlavor.settings_file())      # keep the other sections (lighting presets)
 	config.set_value("graphics", "quality", quality)

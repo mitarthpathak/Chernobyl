@@ -660,7 +660,7 @@ func _drift_sky(delta: float) -> void:
 func _push(p: LightingPreset, key_basis: Basis) -> void:
 	if not main:
 		return
-	var high: bool = main.quality == "high"
+	var high: bool = GraphicsQuality.advanced(main.quality)
 	var env: Environment = main.world_env.environment
 	env.background_color = p.background_color
 	if outdoor:
@@ -894,27 +894,30 @@ func _load_settings() -> void:
 	var config := ConfigFile.new()
 	if config.load(BuildFlavor.settings_file()) == OK:
 		if config.has_section_key(SECTION, "time"):
-			time_hours = fposmod(float(config.get_value(SECTION, "time", time_hours)), 24.0)
-			var w := String(config.get_value(SECTION, "weather", weather))
+			time_hours = fposmod(BuildFlavor.finite_setting(config.get_value(SECTION, "time", time_hours), time_hours), 24.0)
+			var w := str(config.get_value(SECTION, "weather", weather))
 			weather = w if w in WEATHER_CHOICES else weather
 		elif config.has_section_key(SECTION, "preset"):
-			_set_look_id(String(config.get_value(SECTION, "preset", "")))      # a file from before the matrix
-		frozen = bool(config.get_value(SECTION, "frozen", frozen))
-		brightness = clampf(float(config.get_value(SECTION, "brightness", brightness)), BRIGHTNESS_MIN, BRIGHTNESS_MAX)
+			_set_look_id(str(config.get_value(SECTION, "preset", "")))      # a file from before the matrix
+		var freeze_value: Variant = config.get_value(SECTION, "frozen", frozen)
+		if freeze_value is bool:
+			frozen = freeze_value
+		var saved_brightness: Variant = config.get_value(SECTION, "brightness", brightness)
+		brightness = clampf(BuildFlavor.finite_setting(saved_brightness, brightness), BRIGHTNESS_MIN, BRIGHTNESS_MAX)
 	var args := OS.get_cmdline_user_args()
 	for arg in args:
 		if arg.begins_with("--preset="):
 			_set_look_id(arg.get_slice("=", 1))
 			frozen = true
 		elif arg.begins_with("--time="):
-			time_hours = fposmod(float(arg.get_slice("=", 1)), 24.0)
+			time_hours = fposmod(BuildFlavor.finite_setting(arg.get_slice("=", 1), time_hours), 24.0)
 			frozen = true
 		elif arg.begins_with("--weather=") and arg.get_slice("=", 1) in WEATHER_CHOICES:
 			weather = arg.get_slice("=", 1)
 		elif arg == "--clock":
 			frozen = false
 		elif arg.begins_with("--brightness="):
-			brightness = clampf(float(arg.get_slice("=", 1)), BRIGHTNESS_MIN, BRIGHTNESS_MAX)
+			brightness = clampf(BuildFlavor.finite_setting(arg.get_slice("=", 1), brightness), BRIGHTNESS_MIN, BRIGHTNESS_MAX)
 	# Tests and screenshots never run the clock, and never write the player's
 	# settings: a running clock saves itself every game hour. GameFeel keeps the
 	# one list of the runs that have nobody at the keyboard (--no-title only
@@ -1027,7 +1030,7 @@ func _sync_ui() -> void:
 	for i in _weather_buttons.size():
 		_weather_buttons[i].set_pressed_no_signal(WEATHER_CHOICES[i] == weather)
 	for i in _quality_buttons.size():
-		_quality_buttons[i].set_pressed_no_signal(["low", "high"][i] == main.quality)
+		_quality_buttons[i].set_pressed_no_signal(GraphicsQuality.LEVELS[i] == main.quality)
 	_freeze.set_pressed_no_signal(frozen)
 	_clock_label.text = clock_text()
 	_slider.set_value_no_signal(brightness)
@@ -1126,7 +1129,7 @@ func _build_ui() -> void:
 	row.add_child(_value_label)
 
 	row = _row(box, "Graphics")
-	for level in ["low", "high"]:
+	for level in GraphicsQuality.LEVELS:
 		_quality_buttons.append(_toggle_button(row, level.capitalize(), func() -> void:
 			main.set_quality(level)
 			main._save_quality()

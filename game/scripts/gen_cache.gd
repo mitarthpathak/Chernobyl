@@ -21,10 +21,15 @@ static func image(id: String, depends: Array, make: Callable) -> Image:
 		if kept and kept.get_meta("key", "") == key:
 			return kept
 	var img: Image = make.call()
-	if img != null:
-		DirAccess.make_dir_recursive_absolute(DIR)
+	if img != null and DirAccess.make_dir_recursive_absolute(DIR) == OK:
 		img.set_meta("key", key)
-		ResourceSaver.save(img, path, ResourceSaver.FLAG_COMPRESS)
+		# A second game instance can read or build the same entry. Publish the
+		# whole file at once so another reader never sees a partial resource.
+		var temp := "%s.%d-%d.res" % [path, OS.get_process_id(), Time.get_ticks_usec()]
+		if ResourceSaver.save(img, temp, ResourceSaver.FLAG_COMPRESS) != OK \
+				or DirAccess.rename_absolute(temp, path) != OK:
+			if FileAccess.file_exists(temp):
+				DirAccess.remove_absolute(temp)
 	return img
 
 

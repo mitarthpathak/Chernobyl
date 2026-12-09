@@ -21,7 +21,7 @@ and is switched on by one line in `main.gd` (`GameFeel.attach(self)`);
   (F4) first if it is open, and steps back out of a sub-menu.
 - **Settings**, kept in the build's settings file under `[feel]`: mouse
   sensitivity, invert Y, field of view (third person), head bob, volume,
-  music, brightness (the lighting presets' own) and graphics Low / High.
+  music, brightness (the lighting presets' own) and graphics quality.
 - Tests, screenshots and checks (`--selftest`, `--town-selftest`,
   `--preset-shots`, ...) skip the title screen.
 

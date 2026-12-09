@@ -25,6 +25,15 @@ static func settings_file() -> String:
 	return "user://settings_day.cfg" if is_day() else "user://settings.cfg"
 
 
+## ConfigFile accepts any Variant. Retain the default when a saved scalar is invalid.
+static func finite_setting(value: Variant, fallback: float) -> float:
+	if value is int or value is float or (value is String and value.is_valid_float()):
+		var number := float(value)
+		if is_finite(number):
+			return number
+	return fallback
+
+
 static func default_quality() -> String:
 	return "low" if is_day() else "high"
 

@@ -85,7 +85,7 @@ func setup(feel_menu: FeelMenu) -> void:
 		row = _row(grid, "Brightness")
 		row.add_child(_slider(0.5, 2.0, 0.05, presets.get("brightness"), func(v: float) -> void: presets.call("set_brightness", v)))
 	row = _row(grid, "Graphics")
-	for level in ["low", "high"]:
+	for level in GraphicsQuality.LEVELS:
 		var b := _small(level.capitalize(), func() -> void:
 			feel.main.call("set_quality", level)
 			feel.main.call("_save_quality")
