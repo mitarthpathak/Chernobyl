@@ -443,6 +443,11 @@ func _build_settings() -> void:
 		_click()
 		feel.save_settings()
 		_show(_back_to))
+	var credit := Label.new()
+	credit.text = "created by mitarthpathak"
+	credit.add_theme_font_size_override("font_size", 14)
+	credit.add_theme_color_override("font_color", Color(0.9, 0.87, 0.8, 0.45))
+	_settings_box.add_child(credit)
 
 
 ## Light the Display button for this mode (the window manager may take a
