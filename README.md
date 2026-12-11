@@ -20,4 +20,4 @@ git pull origin main
 git lfs pull
 ```
 
-then open `game/` in Godot 4.7.2 and hit F5. or just grab the zip from releases. whatever.
+then open `game/` in Godot 4.7.2, whatever.
