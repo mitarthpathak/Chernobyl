@@ -22,6 +22,7 @@ from mathutils import Matrix, Vector
 import plan
 from .core import MeshBuilder, collection, ground_grime, jitter_color, lerp, light, mul
 from . import facade, house_detail
+from .entry import Dwelling
 
 GROUND = plan.GROUND
 STOREY = 2.9
@@ -163,10 +164,13 @@ def sash_window(mb: MeshBuilder, wf: WallFace, u0, width, sill, head, trim, stat
             "trim", color=mul(trim, 0.7))
     mb.face([wf.at(u0, sill, BOARD_T), wf.at(u1, sill, BOARD_T), wf.at(u1, sill, -depth), wf.at(u0, sill, -depth)],
             "trim", color=dirt)
+    lived_in = isinstance(mb, Dwelling) and sill < 2.0 and wf.name in ("left", "right", "front", "back")
+    if lived_in:
+        mb.window(wf, u0, width, sill, head, state)
     # what is behind the glass: curtains, a blind, a sheet, a dark recess, or a lit room
     if state == "boarded":
-        facade.wquad(mb, wf, u0, u1, sill, head, -depth - 0.2, "interior_dark")
-    else:
+        facade.wquad(mb, wf, u0, u1, sill, head, -depth, "interior_dark")
+    elif not lived_in:
         facade.window_inside(mb, wf, u0, u1, sill, head, depth, state, rng, lit_light if lit_light is not None else [],
                              room_kind)
     if shutter is not None and state != "boarded":
@@ -217,6 +221,9 @@ def front_door(mb: MeshBuilder, wf: WallFace, u0, trim, door_col, screen=True, a
         mb.face(list(reversed(q)) if flip else q, "trim", color=mul(trim, 0.8))
     mb.face([wf.at(u0, DOOR_H, inset), wf.at(u1, DOOR_H, inset), wf.at(u1, DOOR_H, BOARD_T), wf.at(u0, DOOR_H, BOARD_T)],
             "trim", color=mul(trim, 0.7))
+    if isinstance(mb, Dwelling) and wf.name == "front":
+        mb.threshold(wf, u0, DOOR_W, DOOR_H, door_col)
+        return
     # the leaf: four raised panels
     mb.face([wf.at(u0, 0.0, inset), wf.at(u1, 0.0, inset), wf.at(u1, DOOR_H, inset), wf.at(u0, DOOR_H, inset)], "door",
             color=door_col)
@@ -289,6 +296,10 @@ def porch(mb: MeshBuilder, h, trim, deck_col, rng, ramps: list, hero=False):
     else:
         n = 4 if h.width < 8.5 else 5
         posts = [x0 + 0.08 + (x1 - x0 - 0.16) * i / (n - 1) for i in range(n)]
+        # Paired columns beside the steps, never a centre post in the path.
+        for i, px in enumerate(posts):
+            if sx0 - 0.09 < px < sx1 + 0.09:
+                posts[i] = sx0 - 0.10 if px < (sx0 + sx1) / 2 else sx1 + 0.10
     for i, px in enumerate(posts):
         dz = sag if i == len(posts) - 1 else 0.0
         mb.box((px - 0.06, yf + 0.04, deck_z - dz), (px + 0.06, yf + 0.16, top - dz), "trim", color=trim, skip="-z")
@@ -524,7 +535,7 @@ def build_house(lot, rng: random.Random):
     step ramps (local boxes), lit-window light points (local), path start (local))."""
     h = lot.house
     w, d = h.width, h.depth
-    mb = MeshBuilder()
+    mb = Dwelling(lot)
     siding = paint(h.paint)
     trim = paint(h.trim)
     wear = h.wear
@@ -579,7 +590,9 @@ def build_house(lot, rng: random.Random):
             clapboard(mb, wf, [], EAVE, EAVE + span / 2 * math.tan(pitch) + 0.05, siding, rng, wear,
                       gable=(EAVE, math.tan(pitch)))
         # water table at the bottom, frieze under the eaves
-        board_on_wall(mb, wf, 0.0, wf.length, 0.0, 0.18, 0.03, "trim", mul(trim, 0.85))
+        bands = [(0.0, h.door_at), (h.door_at + DOOR_W, wf.length)] if key == "front" else [(0.0, wf.length)]
+        for a, b in bands:
+            board_on_wall(mb, wf, a, b, 0.0, 0.18, 0.03, "trim", mul(trim, 0.85))
         board_on_wall(mb, wf, 0.0, wf.length, EAVE - 0.22, EAVE, 0.03, "trim", trim, BOARD_T)
         # foundation below the siding
         mb.face([wf.at(0, GROUND - 0.05, 0.0), wf.at(wf.length, GROUND - 0.05, 0.0), wf.at(wf.length, 0.0, 0.0),
@@ -594,7 +607,7 @@ def build_house(lot, rng: random.Random):
                 front_door(mb, wf, o[0], trim, door_col, screen=h.screen_door)
             else:
                 front_door(mb, wf, o[0], trim, mul(door_col, 0.8), screen=False)
-    # at the front door: number plaque, lantern, kick plate, letter slot
+    # The lantern stays on the siding. The letter slot travels with the door.
     facade.door_dressing(mb, faces["front"], h.door_at, DOOR_W, lot.key, trim, rng, lit_points, lit=bool(rooms) and wear < 0.6)
     if lot.key in facade.EAVE_BRACKETS and "front" not in gable_walls:
         facade.eave_brackets(mb, faces["front"], trim, EAVE)
@@ -658,18 +671,20 @@ def builder(kind: str):
         raise
 
 
-def kit_houses(coll="houses"):
-    """Build every house in plan.HOUSES (kit houses and the buildings with their own
+def kit_houses(coll="houses", lots=plan.HOUSES, seed=100):
+    """Build the supplied lots (kit houses and the buildings with their own
     builder). Returns {lot key: (object, matrix, ramps, steps)}."""
     out = {}
-    for i, lot in enumerate(plan.HOUSES):
-        rng = random.Random(100 + i)
+    for i, lot in enumerate(lots):
+        rng = random.Random(seed + i)
         mb, m, ramps, lit_points, steps = builder(lot.house.kind)(lot, rng)
         world = MeshBuilder()
         world.extend(mb, m)
         obj = world.build(f"house_{lot.key}", coll)
         obj["lot"] = lot.key
         obj["address"] = lot.address
+        if isinstance(mb, Dwelling):
+            mb.build_entry(m, coll)
         for k, p in enumerate(lit_points):
             light(f"lit_window_{lot.key}_{k}", m @ p, "point", 18.0, (1.0, 0.62, 0.32), coll="lights", radius=0.2)
         out[lot.key] = (obj, m, ramps, steps)
