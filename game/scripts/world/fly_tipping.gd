@@ -18,7 +18,7 @@ const FADE := 60.0
 ## and the lane past the mill yard. Each is moved out until it is DUMP_OUT
 ## metres past the edge walls.
 const SPOTS := [Vector2(-8.0, 74.0), Vector2(15.0, 88.0), Vector2(-7.0, 108.0), Vector2(14.0, 62.0),
-	Vector2(-37.0, 12.0), Vector2(45.0, 30.0), Vector2(-12.0, -25.0), Vector2(25.0, 142.0)]
+	Vector2(-105.0, 12.0), Vector2(45.0, 30.0), Vector2(-12.0, -54.0), Vector2(25.0, 142.0)]
 const DUMP_OUT := 4.5
 
 var s: WorldSurround

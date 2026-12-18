@@ -1,7 +1,7 @@
 class_name WireFence
 extends RefCounted
 ## An old stock fence round the edge of the wood, a few metres out from the
-## edge walls (WorldSurround calls build()): split wooden posts leaning every
+## wooded banks (WorldSurround calls build()): split wooden posts leaning every
 ## which way, three strands of barbed wire sagging between them, rusted and
 ## broken in places, a post down here and there with its wire trailing.
 ##

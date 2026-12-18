@@ -11,7 +11,7 @@ extends RefCounted
 ## The stands are MillKit parts (planks, rusted tin); the boards are plywood
 ## with the words painted on in Label3D. Nothing has collision.
 
-const STANDS := [Vector2(-16.0, 84.0), Vector2(-14.0, -30.0)]
+const STANDS := [Vector2(-63.0, 84.0), Vector2(-14.0, -58.0)]
 const WORDS := ["PRIVATE LAND", "NO HUNTING", "KEEP OUT", "NO TRESPASSING", "POSTED"]
 
 var s: WorldSurround

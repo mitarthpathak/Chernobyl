@@ -19,8 +19,8 @@ extends Node3D
 ##   a low-poly stand-in past NEAR_RANGE, out to WOOD_REACH metres.
 ## - The lawn shader (lawn.gdshader) on the terrain and on the mill road's
 ##   plains, which were one flat beige colour.
-## The flat tree cards go. Nothing here has collision: the edge walls already
-## keep the player in. `--no-surround` leaves it all out, to compare.
+## Trees inside the walking area come from the town kit and have collision.
+## This band of distant scenery starts beyond the real banks and fences.
 
 const STEP := 6.0
 const GRID_MIN := Vector2(-330.0, -320.0)      # x, z
@@ -28,8 +28,13 @@ const GRID_MAX := Vector2(342.0, 514.0)
 const CENTRE := Vector2(4.0, 90.0)
 ## The ground meshes the land joins (by name prefix).
 const GROUND_PREFIXES := ["ground_", "backdrop_mill_ground"]
-## Where the player can go (inside the edge walls), as x, z, width, depth.
-const PLAY := [Rect2(-31.5, -19.0, 70.5, 76.0), Rect2(-1.9, 57.0, 10.9, 64.0), Rect2(-9.3, 121.0, 28.3, 16.0)]
+## Forest exclusion footprints, in Godot X/Z metres. The ridge joins the
+## school to the freight apron and slopes down to the old county road.
+const PLAY := [
+	Rect2(-96, -46, 135, 103.35),
+	Rect2(-54, 57.35, 64, 63.65),
+	Rect2(-54, 121, 73, 16),
+]
 ## The mill and its yard buildings: no trees here.
 const BUILDINGS := [Rect2(-50.0, 131.0, 94.0, 58.0)]
 ## How close a tree may come to where the player can walk.
@@ -344,8 +349,8 @@ func _far_ring(lawn: Material) -> void:
 
 ## Roughly how far (x, z) is from the map's ground (its bounding box).
 func _map_distance(x: float, z: float) -> float:
-	var dx := maxf(maxf(-80.0 - x, x - 80.0), 0.0)
-	var dz := maxf(maxf(-22.0 - z, z - 197.0), 0.0)
+	var dx := maxf(maxf(-102.0 - x, x - 80.0), 0.0)
+	var dz := maxf(maxf(-51.0 - z, z - 197.0), 0.0)
 	return sqrt(dx * dx + dz * dz)
 
 

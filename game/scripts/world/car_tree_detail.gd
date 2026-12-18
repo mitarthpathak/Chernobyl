@@ -25,7 +25,11 @@ const SH := "res://scripts/world/shaders/"
 const TEX := "res://assets/town/textures/"
 const GEN := "res://assets/town/textures/gen/"      # photo textures made for this pass
 ## How long each car has stood: 0 looked after .. 1 left for years.
-const AGE := {"car_sedan": 0.55, "car_wagon": 0.75, "car_west": 0.9, "car_mill_dispatch": 0.7, "car_mill_delivery": 0.85}
+const AGE := {
+	"car_sedan": 0.55, "car_wagon": 0.75, "car_west": 0.9, "car_mill_dispatch": 0.7,
+	"car_mill_delivery": 0.85, "car_orchard": 0.66, "car_staff": 0.43,
+	"car_gardens": 0.90, "car_mechanic": 0.87,
+}
 const DAMP_DIR := Vector3(-0.35, 0.0, -1.0)
 
 var wp: WorldPass

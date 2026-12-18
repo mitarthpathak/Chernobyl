@@ -9,13 +9,11 @@ extends Node3D
 ##   the walls; ivy climbing the facade (mill_outside);
 ## - the cars: leaves on their tops, glass round the crashed ones, a roof load
 ##   (cars); paint, glass, tyres and the trees close up in CarTreeDetail;
-## - Mill Road opened: the barricade at its south end taken away, so the street
-##   runs on into the county road and down to the mill (open_mill_road);
 ## - more of the town: litter, cracks, puddles and leaves along the streets,
 ##   weeds at the kerbs (town_details).
 ##
-## Nothing here changes town.gltf: meshes are added beside it, and where a
-## piece of it has to go (the barricade) it is removed at load.
+## The street openings, gate leaves and both hillside stairs are made in
+## Blender. There is no runtime fence cut or second collision build.
 
 const Y_YARD := -3.185
 const TEX := "res://assets/town/textures/"
@@ -80,8 +78,6 @@ func build() -> void:
 	await LoadingScreen.step("Curtains in the windows")
 	stats["house_fronts"] = HouseFronts.attach(self)   # curtains behind the glass, sills, porch shade, 14's door (house_fronts.gd)
 	await LoadingScreen.step("House fronts")
-	open_mill_road()
-	await LoadingScreen.step("Opening Mill Road")
 	CountyRoad.attach(self)             # the road down to the mill: fixed and filled in (county_road.gd)
 	await LoadingScreen.step("The county road")
 	mill_outside()
@@ -376,56 +372,6 @@ func cars() -> void:
 			k.build(self, "wagon_load", true)
 
 
-## The mill's north gate had one leaf open and one chained shut across half
-## the way in. The chained leaf and its chain are taken out of the gate mesh
-## and it is rebuilt standing open against the yard, like the other.
-const GATE_LEAF := AABB(Vector3(1.05, -3.3, 121.05), Vector3(2.9, 2.6, 0.32))
-
-
-func _open_gate() -> void:
-	var gate := town.get_node_or_null("barrier_mill_gate") as MeshInstance3D
-	if gate == null:
-		return
-	var mesh := ArrayMesh.new()
-	var cut := 0
-	for si in gate.mesh.get_surface_count():
-		var arrays := gate.mesh.surface_get_arrays(si)
-		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-		var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
-		var kept := PackedInt32Array()
-		for t in range(0, idx.size(), 3):
-			var inside := true
-			for k in 3:
-				if not GATE_LEAF.has_point(gate.transform * verts[idx[t + k]]):
-					inside = false
-					break
-			if inside:
-				cut += 1
-			else:
-				kept.append_array([idx[t], idx[t + 1], idx[t + 2]])
-		arrays[Mesh.ARRAY_INDEX] = kept
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-		mesh.surface_set_material(si, gate.mesh.surface_get_material(si))
-	gate.mesh = mesh
-	for child in gate.get_children():
-		if child is StaticBody3D:
-			child.free()
-	gate.create_trimesh_collision()
-	stats["gate_triangles_cut"] = cut
-	# the leaf again, swung open into the yard (mirroring the other one)
-	var k := MillKit.new()
-	var hinge := Vector3(1.1, Y_YARD, 121.19)
-	var reach := Vector3(0.65, 0.0, 2.76)
-	for h in [0.19, 1.90]:
-		k.rod("painted", hinge + Vector3(0, h, 0), hinge + reach + Vector3(0, h - 0.07, 0), 0.045, 6, Color(0.16, 0.2, 0.17))
-	for i in 13:
-		var f := i / 12.0
-		k.cylinder("iron", hinge + reach * f + Vector3(0, 0.17 - 0.07 * f, 0), Vector3(0, 1.98, 0), 0.025, 6, MillProps.RUST, false)
-	var mid := hinge + reach * 0.5 + Vector3(0, 1.0, 0)
-	k.collider_box(Transform3D(Basis.looking_at(reach, Vector3.UP), mid), Vector3(0.1, 2.0, reach.length()))
-	k.build(self, "mill_gate_leaf", true)
-
-
 func _tarp_bundle() -> MillKit:
 	var k := MillKit.new()
 	k.cylinder("fabric", Vector3(-0.9, 0.16, 0.0), Vector3(1.7, 0, 0), 0.17, 12, Color(0.32, 0.38, 0.3))
@@ -577,97 +523,13 @@ func _process(delta: float) -> void:
 	_failing_lens.transparency = 0.0 if level > 0.5 else 0.7
 
 
-# --- 4. Mill Road opened --------------------------------------------------------------------------
-
-## The south end of Mill Road was shut: three jersey barriers across it, a
-## pickup crashed into them, a ROAD CLOSED sign, the tall board fence right
-## across the street and an invisible wall behind it, leaving a 2.5 m gap at
-## the east kerb. All of that goes: the street now runs straight on into the
-## county road and down to the mill. The glass and tyre marks stay on the road,
-## as after an accident that has been towed away; the cones stand at the side.
-const ROAD_END := AABB(Vector3(-1.95, -2.0, 56.6), Vector3(11.0, 8.0, 1.2))     # the fence across it
-
-
-func open_mill_road() -> void:
-	for n in ["jersey_6", "jersey_7", "jersey_8", "car_crashed", "sign_road_closed"]:
-		var node := town.get_node_or_null(n)
-		if node:
-			town.remove_child(node)
-			node.free()
-			stats["road_removed"] = stats.get("road_removed", 0) + 1
-	# the stretch of tall fence across the road
-	var fence := town.get_node_or_null("fence_tall") as MeshInstance3D
-	if fence:
-		var cut := 0
-		var mesh := ArrayMesh.new()
-		for si in fence.mesh.get_surface_count():
-			var arrays := fence.mesh.surface_get_arrays(si)
-			var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-			var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
-			var kept := PackedInt32Array()
-			for t in range(0, idx.size(), 3):
-				var inside := true
-				for k in 3:
-					if not ROAD_END.has_point(fence.transform * verts[idx[t + k]]):
-						inside = false
-						break
-				if inside:
-					cut += 1
-				else:
-					kept.append_array([idx[t], idx[t + 1], idx[t + 2]])
-			# The base rails run 30 m along the fence and through the road, so no
-			# rail triangle lies wholly inside the cut. Pull their ends back to
-			# the kerb on whichever side the rail comes from.
-			var inv := fence.transform.affine_inverse()
-			for t in range(0, kept.size(), 3):
-				var world: Array[Vector3] = []
-				for k in 3:
-					world.append(fence.transform * verts[kept[t + k]])
-				var lo: float = minf(world[0].x, minf(world[1].x, world[2].x))
-				var hi: float = maxf(world[0].x, maxf(world[1].x, world[2].x))
-				for k in 3:
-					if not ROAD_END.has_point(world[k]):
-						continue
-					var p := world[k]
-					if lo < ROAD_END.position.x:
-						p.x = ROAD_END.position.x
-					elif hi > ROAD_END.end.x:
-						p.x = ROAD_END.end.x
-					else:
-						continue
-					verts[kept[t + k]] = inv * p
-					stats["fence_rails_trimmed"] = stats.get("fence_rails_trimmed", 0) + 1
-			arrays[Mesh.ARRAY_VERTEX] = verts
-			arrays[Mesh.ARRAY_INDEX] = kept
-			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-			mesh.surface_set_material(si, fence.mesh.surface_get_material(si))
-		fence.mesh = mesh
-		for child in fence.get_children():
-			if child is StaticBody3D:
-				child.free()
-		fence.create_trimesh_collision()
-		stats["fence_triangles_cut"] = cut
-	_open_gate()
-	# the invisible wall along the town's south edge stops at the road's west side now
-	var wall := town.get_node_or_null("edge_wall_s") as StaticBody3D
-	if wall:
-		for child in wall.get_children():
-			child.free()
-		var cs := CollisionShape3D.new()
-		var bs := BoxShape3D.new()
-		bs.size = Vector3(29.1, 5.0, 0.5)
-		cs.shape = bs
-		cs.position = wall.transform.affine_inverse() * Vector3(-16.45, 1.5, 57.25)
-		wall.add_child(cs)
-
-
-# --- 5. More of the town -------------------------------------------------------------------------
+# --- 4. More of the town -------------------------------------------------------------------------
 
 ## The streets came out clean: straight kerbs, empty gutters, bare slabs.
 ## Gutters collect what a town sheds: weeds in the joint between kerb and road,
 ## drifts of wet leaves, litter, standing water. Sidewalks crack and stain;
 ## the asphalt gets more cracks and oil where cars stand; the lawns, leaves.
-const TOWN_AREA := Rect2(-34.0, -20.0, 76.0, 77.0)      # x, z: the town inside its edge walls
+const TOWN_AREA := Rect2(-34.0, -20.0, 76.0, 77.0)      # x, z: the original street grid
 
 
 func town_details() -> void:

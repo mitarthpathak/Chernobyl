@@ -178,20 +178,6 @@ func _open_facade(town_node: Node3D) -> void:
 	var shell := town_node.get_node_or_null("backdrop_mill") as MeshInstance3D
 	if shell:
 		_cut(shell, false)
-	# the invisible wall along the yard's south edge (inside the facade) gets a
-	# gap at the doorway: two boxes either side of it
-	var edge := town_node.get_node_or_null("edge_wall_yard_s") as StaticBody3D
-	if edge:
-		for child in edge.get_children():
-			child.free()
-		var gap := Vector2(MillBuild.DOOR.position.x - 0.25, MillBuild.DOOR.end.x + 0.25)
-		for span in [Vector2(-9.0, gap.x), Vector2(gap.y, 19.0)]:
-			var cs := CollisionShape3D.new()
-			var bs := BoxShape3D.new()
-			bs.size = Vector3(span.y - span.x, 12.0, 0.3)
-			cs.shape = bs
-			cs.position = edge.transform.affine_inverse() * Vector3((span.x + span.y) / 2.0, -2.0, 137.15)
-			edge.add_child(cs)
 
 
 func _cut(mi: MeshInstance3D, facade: bool) -> int:
