@@ -82,10 +82,10 @@ def road():
     # Splintered rails still attached to the post and two fallen boards point
     # through the opening. Keep the narrow passage clear of collision.
     for h in (0.61,1.43):
-        rail.tube([(6.06,-57.42,plan.GROUND+h),(6.24,-57.62,plan.GROUND+h-0.13),
-                   (6.41,-57.83,plan.GROUND+h-0.27)],0.052,"wood_weathered",segments=4,radii=(0.061,0.052,0.009))
+        rail.tube([(-1.98,-57.42,plan.GROUND+h),(-1.80,-57.62,plan.GROUND+h-0.13),
+                   (-1.63,-57.83,plan.GROUND+h-0.27)],0.052,"wood_weathered",segments=4,radii=(0.061,0.052,0.009))
     for k in range(2):
-        rail.obox((6.02-0.21*k,-58.2,plan.ROAD_Z+0.023),(0.14,1.62,0.038),0.18+0.16*k,"wood_weathered")
+        rail.obox((-1.85+0.21*k,-58.2,plan.ROAD_Z+0.023),(0.14,1.62,0.038),0.18+0.16*k,"wood_weathered")
 
     for y in range(-63,-120,-2):
         if -89 <= y <= -85:
@@ -131,7 +131,7 @@ def road():
             light("street_sodium_M8_flicker",(x+2,y,z+6.6),"point",200,(1,0.56,0.23))
     wires.build("wires_mill","poles",origin=(0,-92,4))
     horizon=MeshBuilder()
-    for x,angle in ((-29,-math.pi/2),(31,math.pi/2)):
+    for x,angle in ((-70,-math.pi/2),(31,math.pi/2)):
         # The treeline's solid band is the bottom quarter of the card, so each card
         # stands on the ground it is seen against: one along the corridor's banks,
         # one beside the yard (5 m lower than the west bank; standing at the bank's
@@ -337,21 +337,21 @@ def receiving_yard():
         for k in range(math.ceil((b-a)/0.22)):
             x=a+k*0.22
             gate.cylinder((x,-121.22,z+0.6),(0,0,1.86),0.023,"metal_rust",segments=4)
-    for x,dx,dy in ((1.1,2.70,0.0),(6.7,-0.65,-2.76)):
+    for x,dx,dy in ((1.1,0.65,-2.76),(6.7,-0.65,-2.76)):
         for h in (0.19,1.90):
             gate.tube([(x,-121.19,z+h),(x+dx,-121.19+dy,z+h-0.07)],0.045,"metal_painted",segments=4)
         for k in range(13):
             t=k/12
             gate.cylinder((x+t*dx,-121.19+t*dy,z+0.17-0.07*t),(0,0,1.98),0.025,"metal_rust",segments=4)
+    # The parted chain still hangs from the first open leaf.
     for k in range(9):
-        a=k*0.072
-        gate.tube([(3.76,-121.17,z+1.38-a),(3.80+0.03*(k%2),-121.12,z+1.33-a),
-                   (3.76,-121.17,z+1.28-a)],0.013,"metal_rust",segments=4)
+        a = k * 0.072
+        gate.tube([(1.71, -123.9, z + 1.90 - a), (1.75 + 0.03 * (k % 2), -123.94, z + 1.85 - a),
+                   (1.71, -123.9, z + 1.80 - a)], 0.013, "metal_rust", segments=4)
     gate.box((0.78,-121.36,z+3.24),(7,-121.12,z+3.93),"metal_painted",color=(0.16,0.20,0.17))
     iron_letters(gate,"CHERN BYL  MIL S",3.9,-121.08,z+3.36,0.58)
-    # Returning wing fences enclose the yard behind the gate.
-    for x in (-8.97,18.97):
-        gate.box((x-0.10,-137,z),(x+0.10,-121,z+2.24),"brick")
+    # The freight apron continues west. Only the east return stays.
+    gate.box((18.87,-137,z),(19.07,-121,z+2.24),"brick")
     gate.build("barrier_mill_gate","props",origin=(4,-122,z))
     shed=MeshBuilder()
     shed.box((-7.8,-127,z),(-3.6,-122.8,z+3.15),"brick")
