@@ -61,6 +61,16 @@ const CARPENTRY := [
 var meshes: Dictionary[String, Mesh] = {}
 var _stock: Dictionary[String, StandardMaterial3D] = {}
 var _finishes: Dictionary[String, StandardMaterial3D] = {}
+var _warmup: Array[String] = ["peeling", "stain", "mint"]
+
+
+## These three materials may generate a cached normal map on first use.
+## Start on approach and keep mesh import on a separate frame.
+func warm_up() -> void:
+	if meshes.is_empty():
+		load_parts()
+	elif not _warmup.is_empty():
+		finish(_warmup.pop_back(), 0)
 
 
 func load_parts() -> void:

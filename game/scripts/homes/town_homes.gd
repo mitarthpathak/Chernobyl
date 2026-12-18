@@ -77,6 +77,7 @@ func _process(_delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
 	if not player or not camera:
 		return
+	var approaching := false
 	for lot in plans:
 		var plan := plans[lot]
 		var inv := plan.frame.inverse()
@@ -89,10 +90,14 @@ func _process(_delta: float) -> void:
 			_release(lot)
 		elif not active.has(lot) and (dist < APPROACH or _assembling.has(lot)):
 			_assemble(lot, dist < URGENT)
+		elif not active.has(lot):
+			approaching = true
 		if active.has(lot):
 			HomeLighting.update(
 				active[lot], daylight.daylight(), daylight.presets.brightness, settings[lot]
 			)
+	if approaching:
+		library.warm_up()
 
 
 func _assemble(lot: String, urgent: bool) -> void:

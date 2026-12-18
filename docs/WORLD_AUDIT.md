@@ -204,3 +204,48 @@ the town, leaving street-level colour and normals intact. After the first
 build, a local cache reuses just the indexed geometry of the fixed street
 scatter. Changed inputs or a failed checksum cause regeneration. Start
 with `--no-gen-cache` to profile without this cache.
+
+### H1–H2 · A route through the front door
+
+All ten detached domestic buildings now have accessible interiors, counting
+the original at 14. The six other houses off Ashgrove and Mill Road and the
+three on Garden Lane have newly furnished ground floors. The flat over the
+bookshop, upper floors of the new interiors and public buildings such as
+the school are outside this count. No change of scene occurs at a door.
+
+| Approach | What to look for |
+| --- | --- |
+| 10 and 12 Ashgrove | Go round the crashed car to the picket gate at 10. Both porches lead to a short hall which turns into a passage. The door screen turns on the same hinge as the leaf. |
+| 16 Ashgrove | The full porch has a post to the side of the walking line. The vestibule and its two front rooms face the road. |
+| 13 and 15 Ashgrove | A double door leads to a long hall at 13, with a deep three-sided kitchen window overlooking the side yard. The little cottage at 15 uses a shortened kitchen run and single bed. |
+| 3 Mill Road | From the east, pass the mailbox and go up the steps. Return through the same opening. |
+| 2, 6 and 10 Garden Lane | The middle house reverses the side-entry plan. The three gardens and public lane are connected to the older street. |
+
+[HomePlan](../game/scripts/homes/home_plan.gd) reads the hinge, building
+dimensions and window openings from the Blender export. Each address seeds
+the plan, furniture, colour and finish choices. The floor plan determines
+where a full wall unit, armchair, dresser or washer can fit. Books, the
+printed rugs, curtain folds, enamel cookware, pinstriped paper and wood
+panels carry the detail at eye level. The builder and material keys are in
+[domestic](../projects/03-town/domestic/). Room-specific pendants and
+window spots share HouseLights and HouseDaylight with 14. Their render
+layers isolate neighbouring houses. Their shadow maps separate rooms
+within one house.
+
+[TownHomes](../game/scripts/homes/town_homes.gd) starts preparing shared
+resources within 8.6 m. It builds one room per frame within 6 m and
+finishes immediately at close range. The player and the active camera
+both count. Beyond 8.6 m, or 11.6 m with an open door, the floor is freed
+and the window backing returns. The door, threshold and outer walls stay.
+The small shared furniture library is reused for subsequent visits.
+
+I reviewed the porch, hall and four side rooms in clear daylight and
+night fog at every new address. This exposed four stacks of timber
+through the walls, a dark window backing protruding through the villa
+tiles, trees growing into rooms and a screen left in the opening.
+I adjusted the timber supports, cut the kitchen bay through the shell,
+moved four trees and attached the screen to the moving leaf.
+The [house walk](../game/scripts/homes/homes_test.gd) now runs from the
+road through the gate and over the porch, uses the interaction action,
+visits the five rooms and returns to the road. It covers 45 room visits,
+720 camera bearings, paired door movement and cleanup after travelling away.
