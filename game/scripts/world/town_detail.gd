@@ -376,7 +376,24 @@ static func _crate(k: MillKit, p: Vector3, yaw: float) -> void:
 
 ## A board leant against a wall whose outward normal is n.
 static func _lean(k: MillKit, foot: Vector3, n: Vector3, length: float, width: float) -> void:
-	var top := foot - n * (length * 0.3) + Vector3(0, length * 0.95, 0)
+	# The scatter point is only 12 cm off the siding. Move the base out and
+	# rest the upper edge against the real planks, trim or masonry at that height.
+	var at := foot + n * 0.305
+	foot = _spot(at.x, at.z, foot.y)
+	if foot == Vector3.INF:
+		return
+	var upper := foot + Vector3.UP * sqrt(length * length - 0.4 * 0.4)
+	var across := Vector3.UP.cross(n)
+	var reach := INF
+	for x in [-0.5, 0.0, 0.5]:
+		var start := upper + across * width * float(x)
+		var hit := _walls.intersect_segment(start, start - n * 0.55)
+		if not hit.is_empty():
+			reach = minf(reach, start.distance_to(hit.position) - 0.014)
+	if reach < 0.06 or reach > 0.5:
+		return
+	foot.y += 0.0125 * reach / length
+	var top := foot - n * reach + Vector3.UP * sqrt(length * length - reach * reach)
 	var up := (top - foot).normalized()
 	var side := up.cross(n).normalized()
 	var fwd := side.cross(up).normalized()
