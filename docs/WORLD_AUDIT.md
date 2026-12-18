@@ -156,3 +156,51 @@ Share resources, limit detail by range, hide opaque sightlines, and build
 nearby rooms on demand. Compare the same viewpoints and the same thermal
 and cache conditions as closely as practical. Count connected outdoor
 floor separately from bounding rectangles, scenery and indoor floors.
+
+## Changes and checks
+
+### W1–W3 · A street grid and two walks home
+
+From the steps at 14, turn right on Ashgrove. The wreck is now by the
+garage road, clear of the walking line. At School Street, the clock tower
+is on the left and the market is on the right. The square has fruit
+stalls, shop windows and a grocer advertising in English and Cyrillic.
+Orchard Road continues past the workshops to the greenhouse and allotments.
+Garden Lane connects three more porches and the six openings behind the
+original plots. The market, school and repair shop are public landmarks.
+The garage work bay and greenhouse are open.
+
+The longer loop leads past the playground and garage court, up the brick
+stairs, over a wooded rise, then down to a boxcar, crane and timber stacks.
+Return by the original gate and county road. Both flights have sloped
+walking surfaces following the tread noses and rails on the exposed sides.
+There is no map transition. Fences, the fallen tree, exposed rock, woods,
+hills and the mill bound the walk. The old perimeter stops have been
+removed. The rock faces use the same profile for display and collision.
+
+The district test ran the player along 22 neighbourhood legs, up and
+over to the yard in 13 legs, and back in 14. It went both ways through
+all six original rear gates, tested 224 camera bearings and landed 14
+jumps without a fall reset. A loose plank could previously give a runner
+its own speed. Only solid architecture acts as a moving platform now.
+The loose-object test covers 20 more pieces in the new streets.
+
+### P1 · Outdoor floor and rendering cost
+
+The same survey after construction reached 57,566 samples, approximately
+14,392 m² or 4.30 times the original connected outdoor floor. The growth
+includes lawns, play spaces, yards, the wooded slope and terraces.
+It does not measure street length. For reproducibility, see
+[the survey](../game/tools/town_survey.gd) and the
+[route tests](../game/scripts/world/district_test.gd).
+
+The town import keeps 6,149 repeated objects in 1,454 MultiMeshes. 1,442
+of those use distance-limited chunks. Opaque parts of the buildings provide
+occlusion geometry. The treeline changes to simple models at a distance,
+and small ground details are culled by patch. The interior at 14 drops
+distant furniture first. The windows and porch stay. Room lights have
+their own render layers. Roughness, AO and metal masks use up to 1K in
+the town, leaving street-level colour and normals intact. After the first
+build, a local cache reuses just the indexed geometry of the fixed street
+scatter. Changed inputs or a failed checksum cause regeneration. Start
+with `--no-gen-cache` to profile without this cache.
