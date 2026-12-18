@@ -17,6 +17,9 @@ extends RefCounted
 const GEN := "res://assets/town/textures/gen/"
 
 static var _cache := {}
+# Several photos are superseded when the player's own texture set is applied.
+# Keep sharing a normal map while any material uses it, then let it go.
+static var _normals := {}
 
 
 static func tex(file: String) -> Texture2D:
@@ -41,20 +44,25 @@ static func _image(t: Texture2D, size: int) -> Image:
 static func bump_normal(t: Texture2D, strength := 3.0, size := 1024) -> Texture2D:
 	if t == null:
 		return null
-	var key := "n|%d|%s|%d" % [t.get_instance_id(), strength, size]
-	if _cache.has(key):
-		return _cache[key]
+	var src := t.resource_path if t.resource_path else str(t.get_instance_id())
+	var key := "n|%s|%s|%d" % [src, strength, size]
+	var ref := _normals.get(key) as WeakRef
+	if ref != null:
+		var held := ref.get_ref() as Texture2D
+		if held != null:
+			return held
 	var img: Image
 	if t.resource_path.begins_with("res://"):
 		# made once and kept on disk (gen_cache.gd)
-		img = GenCache.image("normal_%s_%s_%d" % [t.resource_path.get_file(), strength, size],
+		var id := "normal_%s_%s" % [t.resource_path.get_file(), key.md5_text().left(12)]
+		img = GenCache.image(id,
 			[t.resource_path, "res://scripts/world/photo_textures.gd"], _make_normal.bind(t, strength, size))
 	else:
 		img = _make_normal(t, strength, size)
 	if img == null:
 		return null
 	var out := ImageTexture.create_from_image(img)
-	_cache[key] = out
+	_normals[key] = weakref(out)
 	return out
 
 

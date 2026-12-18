@@ -59,6 +59,9 @@ const SETS := {
 static var _materials := {}       # key -> Material, shared by every kit
 
 var collide_body: StaticBody3D
+## Optional final surfaces for the two fixed outdoor scatters.
+var indexed: Dictionary = {}
+var keep_indexed := false
 var _surfaces := {}               # key -> [verts, normals, uvs, colors]
 var _shapes: Array = []           # [Shape3D, Transform3D]
 
@@ -552,9 +555,13 @@ func to_mesh() -> ArrayMesh:
 ## one StaticBody3D. Returns the mesh nodes.
 func build(parent: Node3D, label: String, shadows := true) -> Array[MeshInstance3D]:
 	var out: Array[MeshInstance3D] = []
-	for key in _surfaces:
+	var source := indexed if not indexed.is_empty() else _surfaces
+	for key in source:
 		var mesh := ArrayMesh.new()
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _surface_arrays(key))
+		var arrays: Array = indexed[key] if indexed.has(key) else _surface_arrays(key)
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		if keep_indexed:
+			indexed[key] = arrays
 		mesh.surface_set_material(0, material(key))
 		var mi := MeshInstance3D.new()
 		mi.name = "%s_%s" % [label, key]
