@@ -33,6 +33,11 @@ const SOLIDS := {
 	"Washstand": Vector3(0.531, 0.86, 0.403),
 	"Radiator": Vector3(0.962, 0.651, 0.148),
 	"Coats": Vector3(0.791, 1.76, 0.289),
+	"Dresser": Vector3(1.105, 0.808, 0.478),
+	"Washer": Vector3(0.694, 1.029, 0.632),
+	"EnamelBowl": Vector3(0.38, 0.541, 0.356),
+	"Crockery": Vector3(1.018, 0.64, 0.23),
+	"BathShelf": Vector3(1.018, 0.64, 0.23),
 }
 var home: HomeShell
 var plan: HomePlan
@@ -198,7 +203,22 @@ func _kitchen() -> void:
 		_put("Chair", NEAR, depth - 0.494, width - x - 0.994)
 	if width > 3.02 and depth > 3.43:
 		_put("Radiator", FAR, depth * 0.51, 0.031)
-	_picture(FAR, 0.972)
+	if not _shelf("Crockery", 1.328):
+		_picture(FAR, 0.972)
+	if width > 3.72 and depth > 4.4:
+		# The large kitchen takes a serving chest and a separate work mat.
+		_put("Dresser", FAR, 1.297)
+		var mat := normal.abs() * 0.637 + along.abs() * 1.86
+		_rug(_at(sink, 1.057), mat, "runner")
+
+
+func _shelf(model: String, y: float) -> bool:
+	var positions := [depth * 0.494, 0.987, depth - 0.913, depth * 0.72]
+	for pos: float in positions:
+		if _free(FAR, pos, 1.018):
+			_put(model, FAR, pos, 0.011, y)
+			return true
+	return false
 
 
 func _bedroom() -> void:
@@ -212,9 +232,19 @@ func _bedroom() -> void:
 	_put("Bedside", BACK, x + bed_width * 0.5 + 0.27)
 	_put("MirrorRobe" if mirror else "Wardrobe", BACK, width - (0.621 if mirror else 0.509))
 	_picture(BACK, x, 1.349)
+	if depth > 3.47 and _free(FAR, depth - 0.669, 1.116):
+		_put("Dresser", FAR, depth - 0.669, 0.038)
+	elif depth > 3.09 and _free(FRONT, width - 0.669, 1.116):
+		_put("Dresser", FRONT, width - 0.669, 0.038)
 	if width > 3.4 and depth > 3.41:
-		_put("Radiator", FRONT, width * 0.473)
-	_rug(_at(width * 0.694, depth * 0.566), Vector2(0.806, minf(1.96, depth * 0.52)))
+		_put("Radiator", FRONT, width * 0.463)
+	if width > 4.0 and depth > 4.4:
+		_put("Armchair", FRONT, width - 0.679, 0.148)
+		_picture(FRONT, width - 0.755, 1.469)
+		_rug(_at(width * 0.487, depth * 0.557), Vector2(2.434, 2.924))
+	else:
+		var size := along.abs() * 0.806 + normal.abs() * minf(1.96, depth * 0.52)
+		_rug(_at(width * 0.694, depth * 0.566), size)
 
 
 func _bath() -> void:
@@ -231,7 +261,12 @@ func _bath() -> void:
 		_put("Towel", BACK, width * 0.837, 0.026, 1.092)
 		if depth > 3.13:
 			_put("Radiator", FAR, depth * 0.466)
-		_rug(centre, Vector2(0.906, 0.63), "runner")
+		_shelf("BathShelf", 1.293)
+		if width > 3.47 and depth > 3.32:
+			_put("Washer", FRONT, 0.491)
+		if width > 3.22:
+			_put("EnamelBowl", FRONT, width - 0.407, 0.116)
+		_rug(_at(width * 0.474, depth - 1.29), Vector2(0.979, 0.643), "runner")
 
 
 func _hall() -> void:

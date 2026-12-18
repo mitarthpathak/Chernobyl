@@ -22,6 +22,7 @@ sys.path[:0] = [str(HERE), str(TOWN)]
 
 import bedroom
 import hall
+import housekeeping
 import kitchen
 import plumbing
 import parlour
@@ -53,6 +54,11 @@ def pieces():
         "Washstand": plumbing.vanity(),
         "Towel": plumbing.towel(),
         "Radiator": plumbing.radiator(),
+        "Dresser": housekeeping.drawers(),
+        "Washer": housekeeping.machine(),
+        "Crockery": housekeeping.rack(True),
+        "BathShelf": housekeeping.rack(False),
+        "EnamelBowl": housekeeping.wash_stool(),
         "Coats": hall.coat_rack(),
         "Radio": hall.radio(),
         "Clock": hall.wall_clock(),
