@@ -24,6 +24,7 @@ logs="$root/.scratch/selftests"
 tests=(
   "house|--selftest"
   "town|--world=town --town-selftest"
+  "district|--world=town --district-selftest"
   "mill|--world=town --mill-selftest"
   "wing|--world=town --wing-selftest"
   "door|--world=town --door-selftest"

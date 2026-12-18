@@ -39,12 +39,25 @@ const TOWN := [
 	["can", 4.5, 26.0, 5, 2.0], ["bucket", -20.0, 8.0, 1, 0.5], ["cone", -24.0, 14.0, 3, 2.0],
 ]
 const MILL := [
-	["crate", 14.0, 127.0, 4, 2.0], ["tyre", -3.0, 129.0, 3, 1.8], ["drum", 17.0, 124.0, 2, 1.5], ["plank", -1.0, 127.0, 3, 1.5],
+	["crate", 14.0, 127.0, 4, 2.0], ["tyre", -4.8, 124.52, 3, 1.12], ["drum", 17.0, 124.0, 2, 1.5], ["plank", -1.0, 127.0, 3, 1.5],
 	["can", 3.0, 133.0, 5, 2.5], ["cone", 6.0, 125.0, 2, 2.0], ["bucket", -6.0, 133.0, 2, 1.0],
 ]
 const MILL_INSIDE := [
 	["box", -4.0, 140.5, 4, 2.0], ["can", 9.0, 141.0, 5, 2.0], ["bucket", 12.0, 150.0, 2, 1.5], ["bottle", 4.0, 165.0, 4, 2.0],
 	["can", 4.5, 170.0, 6, 3.0], ["box", 33.0, 175.0, 3, 1.5], ["crate", -2.0, 152.0, 2, 1.5], ["bucket", -25.0, 168.0, 2, 1.0],
+]
+
+# Keep Ashgrove and the mill RNG sequence intact. These props go down last,
+# in the open spaces beside the stalls, service bays, pump and warehouse.
+const WEST := [
+	["can", -62.9, -0.06, 3, 0.61], ["box", -49.13, 2.35, 2, 0.71],
+	["crate", -67.86, -3.81, 1, 0.25], ["bucket", -51.38, -33.8, 1, 0.08],
+	["cone", -72.32, 47.30, 2, 0.68], ["tyre", -83.94, 13.04, 2, 0.42],
+	["bottle", -44.12, 15.86, 2, 0.82], ["bucket", -10.59, -32.09, 1, 0.1],
+]
+const SIDING := [
+	["crate", -29.35, 123.39, 2, 0.73], ["can", -38.41, 126.22, 3, 0.73],
+	["bucket", -22.74, 125.37, 1, 0.2],
 ]
 
 var props: Array[RigidBody3D] = []
@@ -72,12 +85,15 @@ func _spawn() -> void:
 		await get_tree().physics_frame
 	var main := get_tree().current_scene
 	_feel = main.get_node_or_null("GameFeel") if main else null
-	for group in [[TOWN, 2.5], [MILL, 0.5], [MILL_INSIDE, -0.6]]:
+	for group in [
+		[TOWN, 2.5], [MILL, 0.5], [MILL_INSIDE, -0.6],
+		[WEST, 1.14], [SIDING, -1.78],
+	]:
 		for spec in group[0]:
 			for i in spec[3]:
 				var x: float = spec[1] + _rng.randf_range(-spec[4], spec[4])
 				var z: float = spec[2] + _rng.randf_range(-spec[4], spec[4])
-				_drop(spec[0], Vector3(x, group[1], z))
+				_drop(spec[0], Vector3(x, group[1], z), group[0] == WEST or group[0] == SIDING)
 				# one physics step apart: the next ray sees this prop and lands on it, rather
 				# than both appearing inside each other and one being pushed through the ground
 				await get_tree().physics_frame
@@ -88,7 +104,7 @@ func _spawn() -> void:
 		PropTest.run(self)      # the player runs into every prop (scripts/prop_test.gd)
 
 
-func _drop(kind: String, from: Vector3) -> void:
+func _drop(kind: String, from: Vector3, district := false) -> void:
 	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 8.0)
 	q.collision_mask = 1 | LAYER
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)
@@ -106,7 +122,7 @@ func _drop(kind: String, from: Vector3) -> void:
 	body.collision_mask = 1 | LAYER
 	body.can_sleep = true
 	body.continuous_cd = kind in ["can", "bottle", "plank", "box"]   # thin and light things tunnel through flat ground otherwise
-	body.contact_monitor = true
+	body.contact_monitor = not district
 	body.max_contacts_reported = 1
 	body.linear_damp = 0.25
 	body.angular_damp = ROLL_DAMP.get(kind, 0.6)
@@ -128,7 +144,10 @@ func _drop(kind: String, from: Vector3) -> void:
 	if kind in ["can", "bottle", "plank"] and _rng.randf() < 0.6:
 		up = up * Basis(Vector3.FORWARD, PI / 2.0)          # lying down
 	body.global_transform = Transform3D(up, (hit["position"] as Vector3) + Vector3(0, 0.35, 0))
-	body.body_entered.connect(_on_hit.bind(body, k[3]))
+	if district:
+		body.add_to_group("district_props")
+	else:
+		body.body_entered.connect(_on_hit.bind(body, k[3]))
 	body.set_meta("from", hit["position"])
 	props.append(body)
 

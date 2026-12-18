@@ -70,6 +70,8 @@ func _ready() -> void:
 	floor_max_angle = deg_to_rad(46.0)      # the stair ramp is 31 degrees
 	floor_snap_length = STEP_HEIGHT         # stay on the ramp, and on the ground down a step
 	collision_layer = 2
+	# Do not inherit the velocity of a rolling tyre or a kicked plank when stepping off.
+	platform_floor_layers = 1
 	collision_mask = 1 | 4              # the world, and loose physics props (scripts/world/physics_props.gd)
 
 	var shape := CollisionShape3D.new()
