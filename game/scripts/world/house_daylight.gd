@@ -102,6 +102,7 @@ func _make_windows(house: Node3D) -> void:
 		spot.light_volumetric_fog_energy = 0.0
 		spot.light_energy = 0.0
 		spot.visible = false
+		HouseLights.confine(spot, HouseLights.HOME_LAYER, 9.0)
 		main.add_child(spot)
 		var at := c + inward * WINDOW_INSET
 		spot.global_transform = Transform3D(Basis.looking_at(inward - Vector3(0.0, WINDOW_DIP, 0.0), Vector3.UP), at)

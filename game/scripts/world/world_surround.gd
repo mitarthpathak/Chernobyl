@@ -43,8 +43,8 @@ const TREE_CLEAR := 8.0
 const WOOD_REACH := 240.0
 ## The alder model is drawn to here; the low-poly tree from here on.
 ## Low (Intel UHD class) draws the alders to a shorter range, without shadows.
-const NEAR_RANGE := {"high": 85.0, "low": 55.0}
-const FAR_RANGE := {"high": 900.0, "low": 600.0}
+const NEAR_RANGE := {"high": 80.0, "low": 39.0}
+const FAR_RANGE := {"high": 440.0, "low": 215.0}
 ## Trees go in CHUNK-metre squares, all one model to a square (the squares
 ## differ): each square is drawn as alders within NEAR_RANGE of the camera and
 ## as low-poly trees beyond, so no tree is drawn twice or goes missing.
@@ -498,10 +498,17 @@ func _wood(ground: TriangleMesh) -> void:
 		z += spacing
 	for key: Vector3i in groups:
 		var variant := key.z
-		var near_node := _chunk(near_meshes[variant % near_meshes.size()], groups[key])
-		near_node.visibility_range_end_margin = 6.0
-		_near_nodes.append(near_node)
+		# The last rows of trees are unreachable. Keep one silhouette batch
+		# there, saving the extra MultiMesh, transforms and render instance.
+		var centre := Vector2(key.x + 0.5, key.y + 0.5) * CHUNK
+		var close: bool = _play_distance(centre) < NEAR_RANGE.high + CHUNK
+		if close:
+			var near_node := _chunk(near_meshes[variant % near_meshes.size()], groups[key])
+			near_node.visibility_range_end_margin = 6.0
+			_near_nodes.append(near_node)
 		var far_node := _chunk(far_meshes[variant], groups[key])
+		if not close:
+			far_node.set_meta("distant", true)
 		far_node.visibility_range_begin_margin = 6.0
 		far_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_far_nodes.append(far_node)
@@ -525,7 +532,7 @@ func _apply_quality(level: String) -> void:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if key == "high" \
 			else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for node in _far_nodes:
-		node.visibility_range_begin = NEAR_RANGE[key]
+		node.visibility_range_begin = 0.0 if node.has_meta("distant") else NEAR_RANGE[key]
 		node.visibility_range_end = FAR_RANGE[key]
 	for r: Array in ranged:
 		var node := r[0] as GeometryInstance3D
@@ -603,7 +610,7 @@ func _in_buildings(p: Vector2) -> bool:
 ## A dead tree in about 55 triangles, seen from NEAR_RANGE on: a leaning
 ## trunk and five branches, the alder's height (about 7 m). At that distance
 ## it is a silhouette.
-func _far_tree(seed_: int, bark: Material) -> ArrayMesh:
+static func _far_tree(seed_: int, bark: Material) -> ArrayMesh:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 77 + seed_
 	var st := SurfaceTool.new()

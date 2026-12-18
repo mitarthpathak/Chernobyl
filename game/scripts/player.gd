@@ -162,7 +162,7 @@ func _ready() -> void:
 ## and only that one: the flashlight leaves it out (light_cull_mask), so the
 ## body neither catches the beam nor throws its shadow down it. Every other
 ## light, camera and probe still sees all layers.
-const PLAYER_LAYER := 1 << 19
+const PLAYER_LAYER := HouseLights.ACTOR_LAYER
 
 func _own_layer(node: Node) -> void:
 	for n in node.find_children("*", "GeometryInstance3D", true, false):

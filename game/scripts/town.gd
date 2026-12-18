@@ -134,6 +134,8 @@ var _flicker_material: StandardMaterial3D
 var _flicker_emission := 1.0
 var _noise := FastNoiseLite.new()
 var _time := 0.0
+var _horizon: Array[MultiMeshInstance3D] = []
+var _alder_models := {}
 var _quality := ""
 var _advanced_quality := false
 var _chunks: Array = []          # [GeometryInstance3D, fade distance on High, is grass]
@@ -166,6 +168,7 @@ func _ready() -> void:
 		return
 	var town: Node3D = $Town
 	get_viewport().use_occlusion_culling = true
+	_trim_home()
 	await LoadingScreen.step("The town")
 	_make_house_fills()
 	var seated := MillRoadGround.seat(town)   # the county road's trees and grass onto its ground (world/mill_road_ground.gd)
@@ -224,6 +227,19 @@ func _strip_house(house: Node) -> void:
 			else:
 				house.remove_child(child)
 				child.free()
+
+
+## Do not draw all the contents of 14 through a wall from the siding.
+## Keep the shell, porch and glazing at all distances.
+func _trim_home() -> void:
+	var interior := AABB(Vector3(0.055, -0.12, -7.94), Vector3(7.19, 5.89, 7.88))
+	for mesh: MeshInstance3D in $House.find_children("*", "MeshInstance3D", true, false):
+		if not mesh.mesh or not interior.encloses(mesh.global_transform * mesh.get_aabb()):
+			continue
+		if mesh.name.begins_with("wall_") or mesh.name.begins_with("glass_"):
+			continue
+		mesh.visibility_range_end_margin = 2.0
+		_chunks.append([mesh, 47.0, false])
 
 
 func _open_front_doors() -> void:
@@ -333,6 +349,7 @@ func _make_house_fills() -> void:
 		l.shadow_enabled = false
 		l.omni_range = f[2]
 		l.omni_attenuation = 0.8
+		HouseLights.confine(l, HouseLights.HOME_LAYER)
 		l.add_to_group("night_fill")
 		add_child(l)
 		_fills[l] = f[1]
@@ -438,6 +455,9 @@ func _apply_quality(high: bool) -> void:
 	RenderingServer.positional_soft_shadow_filter_set_quality(filter)
 	if not high and not fixed_scale:
 		get_viewport().scaling_3d_scale = 0.72 if _quality == "medium" else LOW_SCALE
+	for batch in _horizon:
+		batch.visibility_range_begin = 78.0 if high else 78.0 * LOW_CHUNK_FADE
+		batch.visibility_range_end = 238.0 if high else 141.0
 	for chunk in _chunks:
 		var low: float = LOW_GRASS_FADE if chunk[2] else LOW_CHUNK_FADE
 		(chunk[0] as GeometryInstance3D).visibility_range_end = chunk[1] * (1.0 if high else low)
@@ -685,7 +705,10 @@ func _setup_town(town: Node3D) -> Dictionary:
 			# transparent pass, which cost more than the culling saved.
 			node.visibility_range_end_margin = 6.0
 			node.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
-			_chunks.append([node, CHUNKED_FADE[key[3]], key[3] in CHUNK_SIZE])
+			if String(first.name).begins_with("copse_alder"):
+				_alder_pair(town, node, list)
+			else:
+				_chunks.append([node, CHUNKED_FADE[key[3]], key[3] in CHUNK_SIZE])
 			stats["chunks"] = stats.get("chunks", 0) + 1
 		town.add_child(node)
 		for mi in list:
@@ -693,6 +716,33 @@ func _setup_town(town: Node3D) -> Dictionary:
 		stats["instanced"] += list.size()
 		stats["multimeshes"] += 1
 	return stats
+
+
+## Thin branches take more vertices than the mill itself from the west
+## junction. Reuse the distant wood's 54-triangle alders on the same roots.
+func _alder_pair(town: Node3D, near_node: MultiMeshInstance3D, sources: Array) -> void:
+	var mesh := near_node.multimesh.mesh
+	if not _alder_models.has(mesh):
+		_alder_models[mesh] = WorldSurround._far_tree(
+			_alder_models.size() + 5, mesh.surface_get_material(0)
+		)
+	var far := MultiMeshInstance3D.new()
+	far.name = "fringe_" + String(near_node.name)
+	far.position = near_node.position
+	far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	far.visibility_range_begin_margin = 2.0
+	near_node.visibility_range_end_margin = 2.0
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = _alder_models[mesh]
+	mm.instance_count = sources.size()
+	for i in sources.size():
+		var tree := sources[i] as Node3D
+		mm.set_instance_transform(i, tree.transform.translated(-far.position))
+	far.multimesh = mm
+	town.add_child(far)
+	_horizon.append(far)
+	_chunks.append([near_node, 78.0, false])
 
 
 ## A single smooth slab on the hinge. The handle and mouldings are visual.

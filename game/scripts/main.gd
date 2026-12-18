@@ -404,6 +404,7 @@ func _setup_lights() -> void:
 
 	var tv := OmniLight3D.new()
 	tv.name = "light_tv_flicker"
+	HouseLights.confine(tv, HouseLights.HOME_LAYER)
 	tv.position = TV_POSITION
 	tv.light_color = TV_COLOR
 	tv.light_energy = 1.6
