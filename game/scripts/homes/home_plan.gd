@@ -168,7 +168,7 @@ func _between_windows(side: int, split: float) -> float:
 ## rooms have independent doors. Reflect the entire plan for a right entry.
 func _return_hall(rng: RandomNumberGenerator) -> void:
 	var front := depth * 0.393
-	var rear := front + 1.727
+	var rear := front + 1.854
 	var elbow := (width - entry.x if mirrored else entry.x) + 0.807
 	var tub := width - clampf(width * 0.282, 2.04, 2.38)
 	var split := width * rng.randf_range(0.445, 0.483)
@@ -185,7 +185,7 @@ func _return_hall(rng: RandomNumberGenerator) -> void:
 	_passage("Passage", Vector2(elbow * 0.5, front), Vector2.DOWN, elbow - 0.53, height - 0.18)
 	_passage("Bath", Vector2(tub, (front + rear) * 0.5), Vector2.RIGHT, 0.933)
 	_passage(left, Vector2(split * 0.577, rear), Vector2.DOWN, 1.062)
-	_passage(right, Vector2((split + tub) * 0.5, rear), Vector2.DOWN, 1.038)
+	_passage(right, Vector2(minf(split + 1.081, tub - 0.67), rear), Vector2.DOWN, 1.038)
 	if mirrored:
 		for key: String in rooms:
 			var room := rooms[key]

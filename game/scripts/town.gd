@@ -255,6 +255,8 @@ func _setup_lights(town: Node) -> void:
 	_street_lights.clear()
 	_flicker.clear()
 	for child in town.get_children():
+		if child is Light3D:
+			child.light_cull_mask &= ~HouseLights.RESIDENCES
 		if child is SpotLight3D and child.name == &"street_workbench":
 			var tube := child as SpotLight3D
 			tube.light_color = Color(0.71, 0.89, 0.80)
@@ -554,6 +556,8 @@ func _update_indoor_fog(main: Node, delta: float) -> void:
 		return
 	var at := camera.global_position
 	var inside := not _advanced_quality and HOUSE_INDOORS.has_point(Vector2(at.x, at.z)) and at.y < 7.0
+	if not _advanced_quality and not inside and main.get("homes"):
+		inside = main.homes.contains(at)
 	var was := _indoors
 	_indoors = move_toward(_indoors, 1.0 if inside else 0.0, delta * 1.5)
 	if _indoors <= 0.0 and was <= 0.0:

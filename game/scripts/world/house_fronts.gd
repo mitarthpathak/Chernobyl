@@ -23,9 +23,10 @@ extends RefCounted
 
 ## Houses whose glazed windows get the window kit (not the hospital: it has
 ## ribbon windows and blinds of its own; not the shops' wide display windows).
-const KIT := ["house_L2", "house_L3", "house_L4", "house_L6", "house_L8", "house_L9", "house_L10"]
+const KIT := ["house_L2", "house_L3", "house_L4", "house_L6", "house_L8", "house_L9", "house_L10",
+	"house_L11", "house_L12", "house_L13"]
 ## Built by house_kit.sash_window: the casings the new sills and heads fit.
-const SASH := ["house_L2", "house_L3", "house_L6", "house_L8"]
+const SASH := ["house_L2", "house_L3", "house_L6", "house_L8", "house_L11", "house_L12", "house_L13"]
 const MAX_KIT_WIDTH := 1.7
 const F := 0.055                 # sash stile and rail: the glass stops this far inside the opening
 const GLASS_TO_WALL := 0.033     # the upper sash's glass is this far behind the wall face
@@ -54,7 +55,7 @@ const NETS := Color(0.86, 0.85, 0.80)
 ## far the last post has sunk.
 const PORCHES := [
 	{"house": "house_L3", "x": Vector2(14.85, 24.35), "wall": -0.2, "front": 2.1, "roof": Vector2(2.8, 3.0),
-		"posts": [14.93, 17.265, 19.6, 21.935, 24.27], "post_z": 2.0, "half": 0.06, "deck": -0.02, "sag": 0.0},
+		"posts": [14.93, 17.265, 20.3, 21.935, 24.27], "post_z": 2.0, "half": 0.06, "deck": -0.02, "sag": 0.0},
 	{"house": "house_L2", "x": Vector2(-16.3, -13.55), "wall": 0.6, "front": 2.3, "roof": Vector2(2.8, 3.0),
 		"posts": [-16.22, -13.63], "post_z": 2.2, "half": 0.06, "deck": -0.02, "sag": 0.045},
 	{"house": "house_L8", "x": Vector2(-29.1, -26.35), "wall": 0.8, "front": 2.5, "roof": Vector2(2.8, 3.0),
@@ -144,7 +145,7 @@ func _house_windows(mi: MeshInstance3D, list: Array) -> void:
 		var fabric := fabric_a if c.y < 2.8 else fabric_b
 		var style: String = "lit" if lit else styles[k % styles.size()]
 		k += 1 + house_rng.randi() % 2
-		_window(g, q, style, fabric, sash, house_rng)
+		_window(g, q, style, fabric, sash, house_rng, c.y >= 2.8 or mi.name == &"house_L9")
 		stats["windows"] += 1
 		if lit:
 			stats["lit"] += 1
@@ -213,7 +214,7 @@ func _planter_mesh(w: float, house_name: String, anchor: Vector3) -> ArrayMesh:
 	return kit.to_mesh()
 
 
-func _window(g: Geo, q: Array, style: String, fabric: Color, sash: bool, r: RandomNumberGenerator) -> void:
+func _window(g: Geo, q: Array, style: String, fabric: Color, sash: bool, r: RandomNumberGenerator, backdrop: bool) -> void:
 	var s: Vector2 = q[3]
 	var hw := s.x * 0.5 + F
 	var v0 := -s.y * 0.5 - F
@@ -222,9 +223,10 @@ func _window(g: Geo, q: Array, style: String, fabric: Color, sash: bool, r: Rand
 	var d_back := wall - REVEAL - 0.006 if sash else -0.075
 	var d_cur := wall - 0.10 if sash else -0.05
 	var lit := style == "lit"
-	# the room: dark, or lit by a lamp somewhere inside
-	var room := _mat("room_lit") if lit else _mat("room_dark")
-	g.quad(room, q, -hw - 0.03, v0 - 0.03, hw + 0.03, v1 + 0.03, d_back, Color.WHITE, Vector4(0, 1, 1, 0))
+	# The ground floor has a removable proxy and real rooms behind the glass.
+	if backdrop:
+		var room := _mat("room_lit") if lit else _mat("room_dark")
+		g.quad(room, q, -hw - 0.03, v0 - 0.03, hw + 0.03, v1 + 0.03, d_back, Color.WHITE, Vector4(0, 1, 1, 0))
 	var cloth := _mat("curtain_lit") if lit else _mat("curtain")
 	var top := v1 + 0.02
 	var bottom := v0 - 0.02
