@@ -25,6 +25,7 @@ tests=(
   "house|--selftest"
   "town|--world=town --town-selftest"
   "district|--world=town --district-selftest"
+  "homes|--world=town --homes-selftest"
   "mill|--world=town --mill-selftest"
   "wing|--world=town --wing-selftest"
   "door|--world=town --door-selftest"

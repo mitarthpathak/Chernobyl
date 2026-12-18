@@ -203,6 +203,8 @@ func _ready() -> void:
 		_self_test.call_deferred()
 	elif "--district-selftest" in args:
 		DistrictTest.run_district(self)
+	elif "--homes-selftest" in args:
+		HomesTest.run_homes(self)
 	elif "--jump-selftest" in args:
 		JumpTest.run_jumps(self)       # running jumps everywhere come back down (jump_test.gd)
 	elif "--camera-selftest" in args:
