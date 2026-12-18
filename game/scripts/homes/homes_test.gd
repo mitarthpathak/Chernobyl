@@ -1,6 +1,6 @@
 class_name HomesTest
 extends DistrictTest
-## One placement per porch. Enter through E and walk all five rooms with
+## One placement per street. Enter through E and walk all five rooms with
 ## normal collision. Repeat the camera test and leave through the same door.
 
 var game: Node
@@ -67,9 +67,35 @@ func _settle(frames: int) -> void:
 
 func _visit() -> bool:
 	var start := plan.entry + Vector2.UP * 1.157
-	_put(plan.world(start, 0.105))
+	var street := plan.world(plan.entry)
+	if plan.address.ends_with("Mill Road"):
+		street.x = 3.5
+	else:
+		street.z = -25.6 if plan.address.ends_with("Garden Lane") else 14.15
+	var approach: Array[Vector2] = []
+	if plan.lot == "L8":
+		# The original crashed car is parked diagonally across the kerb here.
+		street.x = -24.58
+		approach = [Vector2(-24.58, 10.35), Vector2(-27.28, 9.06), Vector2(-27.71, 7.60)]
+	_put(street)
 	_face(plan.entry)
 	await _settle(19)
+	for point in approach:
+		if not await _walk_leg(point):
+			return _issue("street route blocked on the way in")
+	if not await _from_porch(start):
+		return false
+	approach.reverse()
+	for point in approach:
+		if not await _walk_leg(point):
+			return _issue("street route blocked on the way out")
+	return await _walk_leg(Vector2(street.x, street.z))
+
+
+func _from_porch(start: Vector2) -> bool:
+	if not await _go(start):
+		return false
+	await _settle(9)
 	if not _check_rooms() or not await _use_door(true):
 		return false
 	var hall := plan.entry + Vector2.DOWN * 1.39
