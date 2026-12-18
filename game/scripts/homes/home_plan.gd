@@ -197,4 +197,3 @@ func _return_hall(rng: RandomNumberGenerator) -> void:
 				cut.centre = Vector2(width - at.x, at.y)
 				portals[cut.key] = cut.centre
 				into_room[cut.key] *= Vector2(-1, 1)
-

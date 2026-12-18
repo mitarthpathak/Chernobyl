@@ -143,4 +143,3 @@ func _texture(file: String) -> Texture2D:
 	if file.ends_with(".jpg"):
 		return load(HOUSE + file)
 	return PhotoTextures.tex(file + ".png")
-
