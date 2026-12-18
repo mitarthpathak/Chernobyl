@@ -42,7 +42,13 @@ static func quit_quietly(tree: SceneTree) -> void:
 			n.stop()
 		elif n is Timer:
 			(n as Timer).stop()
+	# At --fixed-fps the simulation can run through a timer before a
+	# single real mixer cycle. Allow the device to release its last buffers.
+	var until := Time.get_ticks_msec() + 250
 	await tree.create_timer(0.25, true, false, true).timeout
+	while Time.get_ticks_msec() < until:
+		OS.delay_msec(4)
+		await tree.process_frame
 	for i in 3:
 		await tree.process_frame
 	tree.quit()
