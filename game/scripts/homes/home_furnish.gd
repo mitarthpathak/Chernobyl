@@ -207,7 +207,14 @@ func _kitchen() -> void:
 		_picture(FAR, 0.972)
 	if width > 3.72 and depth > 4.4:
 		# The large kitchen takes a serving chest and a separate work mat.
-		_put("Dresser", FAR, 1.297)
+		_put("Dresser", FAR, depth - 1.092)
+		for window: Dictionary in plan.openings:
+			if window.state != "bay":
+				continue
+			for i in [-1, 1]:
+				var pos: Vector2 = window.centre + window.axis * (float(i) * 0.649)
+				var pot := _put("Pot", FAR, 0.0, 0.0, 0.0, 0.79 if i == 1 else 1.0)
+				pot.position = HomePlan.xyz(pos - window.inward * 0.224, window.sill)
 		var mat := normal.abs() * 0.637 + along.abs() * 1.86
 		_rug(_at(sink, 1.057), mat, "runner")
 

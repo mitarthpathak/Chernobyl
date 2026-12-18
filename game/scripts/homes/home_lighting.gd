@@ -3,6 +3,7 @@ extends RefCounted
 ## Share the player's house daylight model and keep the fixtures local to each
 ## residence. The blinds and boards stay where the original builder put them.
 
+
 static func fit(shell: HomeShell, daylight: HouseDaylight) -> void:
 	var plan := shell.plan
 	var sunlit := {}
@@ -12,23 +13,30 @@ static func fit(shell: HomeShell, daylight: HouseDaylight) -> void:
 		var p: Vector2 = cut.centre
 		var inward: Vector2 = cut.inward
 		var key := plan.room_at(p + inward * 0.24)
-		if sunlit.has(key):
-			continue
-		sunlit[key] = true
+		if not sunlit.has(key) or cut.state == "bay":
+			sunlit[key] = cut
+	for key: String in sunlit:
+		var cut: Dictionary = sunlit[key]
+		var p: Vector2 = cut.centre
+		var inward: Vector2 = cut.inward
 		var c := plan.world(p, (float(cut.top) + float(cut.sill)) / 2.0)
 		var n := plan.frame.basis * HomePlan.xyz(inward)
-		var area := float(cut.span) * (float(cut.top) - float(cut.sill))
+		var area := minf(float(cut.span), 1.52) * (float(cut.top) - float(cut.sill))
 		daylight.add_window(shell, key, c, n, area, shell.layer)
 	for key: String in plan.rooms:
 		_fixture(shell, key, sunlit.has(key))
+		if key == "Hall" and plan.clear_room(key).size.y > 7.1:
+			_fixture(shell, key, sunlit.has(key), true)
 
 
-static func _fixture(shell: HomeShell, key: String, window: bool) -> void:
+static func _fixture(shell: HomeShell, key: String, window: bool, rear := false) -> void:
 	var plan := shell.plan
 	var r := plan.clear_room(key)
 	var at := r.get_center()
 	if key == "Hall" and not plan.side_entry:
 		at.y = minf(2.82, r.size.y * 0.39)
+		if rear:
+			at.y = plan.depth - at.y
 	var style := "Shade" if key in ["Bedroom", "Living"] else "Globe"
 	var shade := shell.library.furnish(style, plan.serial)
 	shade.position = HomePlan.xyz(at, plan.height)
@@ -43,7 +51,7 @@ static func _fixture(shell: HomeShell, key: String, window: bool) -> void:
 			glass.emission = Color(1.0, 0.797, 0.533)
 			shade.set_surface_override_material(i, glass)
 	var bulb := OmniLight3D.new()
-	bulb.name = "Pendant" + key
+	bulb.name = "Pendant" + key + ("Rear" if rear else "")
 	bulb.position = HomePlan.xyz(at, plan.height - 0.449)
 	bulb.light_color = HouseLights.TUBE if key == "Bath" else HouseLights.WARM
 	bulb.omni_range = clampf(r.size.length() * 0.716 + 0.505, 3.16, 5.92)

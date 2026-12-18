@@ -45,16 +45,19 @@ func _init(leaf: MeshInstance3D) -> void:
 		var wall := FACES.find(window[0])
 		var axis: Vector2 = ALONG[wall]
 		var at := corner(bounds, wall) + axis * (float(window[1]) + float(window[2]) / 2)
-		openings.append(
-			{
-				"centre": at,
-				"axis": axis,
-				"span": float(window[2]),
-				"sill": float(window[3]),
-				"top": float(window[4]),
-				"state": window[5],
-				"inward": Vector2(-axis.y, axis.x),
-			}
+		(
+			openings
+			. append(
+				{
+					"centre": at,
+					"axis": axis,
+					"span": float(window[2]),
+					"sill": float(window[3]),
+					"top": float(window[4]),
+					"state": window[5],
+					"inward": Vector2(-axis.y, axis.x),
+				}
+			)
 		)
 	mirrored = entry.x > width * 0.63
 	side_entry = mirrored or entry.x < width * 0.37
@@ -115,16 +118,19 @@ func clear_room(key: String) -> Rect2:
 func _passage(key: String, at: Vector2, normal: Vector2, span: float, top := 2.107) -> void:
 	portals[key] = at
 	into_room[key] = normal
-	openings.append(
-		{
-			"centre": at,
-			"axis": Vector2(normal.y, -normal.x),
-			"span": span,
-			"sill": 0.0,
-			"top": top,
-			"state": "door",
-			"key": key,
-		}
+	(
+		openings
+		. append(
+			{
+				"centre": at,
+				"axis": Vector2(normal.y, -normal.x),
+				"span": span,
+				"sill": 0.0,
+				"top": top,
+				"state": "door",
+				"key": key,
+			}
+		)
 	)
 
 

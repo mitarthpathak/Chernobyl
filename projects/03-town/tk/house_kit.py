@@ -139,7 +139,7 @@ def board_on_wall(mb, wf, u0, u1, z0, z1, depth, mat, colour, off0=0.0):
 # --- Windows and doors ------------------------------------------------------------
 
 def sash_window(mb: MeshBuilder, wf: WallFace, u0, width, sill, head, trim, state, rng, lit_light=None, room_kind=None,
-                shutter=None, wear=0.5):
+                shutter=None, wear=0.5, bay=False):
     """A double-hung sash window in a board casing, recessed into the wall, with
     see-through glass and something behind it (tk/facade.py).
     state: "ok", "boarded", "broken", "lit". room_kind: a lit room to show."""
@@ -170,7 +170,7 @@ def sash_window(mb: MeshBuilder, wf: WallFace, u0, width, sill, head, trim, stat
     # what is behind the glass: curtains, a blind, a sheet, a dark recess, or a lit room
     if state == "boarded":
         facade.wquad(mb, wf, u0, u1, sill, head, -depth, "interior_dark")
-    elif not lived_in:
+    elif not lived_in and not bay:
         facade.window_inside(mb, wf, u0, u1, sill, head, depth, state, rng, lit_light if lit_light is not None else [],
                              room_kind)
     if shutter is not None and state != "boarded":

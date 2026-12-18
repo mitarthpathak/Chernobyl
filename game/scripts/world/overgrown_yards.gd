@@ -20,6 +20,7 @@ var wp: WorldPass
 var rng := RandomNumberGenerator.new()
 var kit := {}           # key -> Array[Mesh]
 var _xf := {}           # Mesh -> Array[Transform3D]
+var _floors: Array[AABB] = []
 var stats := {"foundations": 0, "fence_lines": 0, "shrubs": 0}
 
 
@@ -35,6 +36,12 @@ func build() -> Dictionary:
 	var t0 := Time.get_ticks_msec()
 	rng.seed = 7070
 	_collect()
+	for leaf: MeshInstance3D in wp.get_tree().get_nodes_in_group("town_entries"):
+		if leaf.get_meta("extras").has("frontage"):
+			var home := HomePlan.new(leaf)
+			var size := Vector3(home.width, home.height, home.depth)
+			var at := Vector3(0.0, 0.0, -home.depth)
+			_floors.append(home.frame * AABB(at, size).grow(-0.064))
 	if kit.get("clump", []).is_empty():
 		return {}
 	for n in wp.town.get_children():
@@ -83,10 +90,16 @@ func _put(key: String, at: Vector3, scale: float, sink: float) -> void:
 	if meshes.is_empty():
 		return
 	var mesh: Mesh = meshes[rng.randi_range(0, meshes.size() - 1)]
+	var b := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf_range(-0.08, 0.08))
+	var placement := Transform3D(b.scaled(Vector3.ONE * scale), at - Vector3(0, sink, 0))
+	# A clump rooted outside may still have blades through the skirting.
+	var bounds := placement * mesh.get_aabb()
+	for room in _floors:
+		if room.intersects(bounds):
+			return
 	if not _xf.has(mesh):
 		_xf[mesh] = []
-	var b := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf_range(-0.08, 0.08))
-	_xf[mesh].append(Transform3D(b.scaled(Vector3.ONE * scale), at - Vector3(0, sink, 0)))
+	_xf[mesh].append(placement)
 
 
 ## Round the foot of a house: its outline from the lowest band of its wall

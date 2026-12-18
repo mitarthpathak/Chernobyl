@@ -386,7 +386,7 @@ def _double_door(mb, wf, uc, width, leaf_h, fan_h, trim, door_col, rng):
     for i in range(n):
         tri = [(uc, cz), arc[i], arc[i + 1]]
         _face(mb, [wf.at(u, z, inset + 0.02) for u, z in tri], "window_glass", wf.n)
-        _face(mb, [wf.at(u, z, inset - 0.3) for u, z in tri], "interior_dark", wf.n)
+        _face(mb, [wf.at(u, z, inset - 0.024) for u, z in tri], "interior_dark", wf.n)
     for i in range(2, n, 2):
         (pu, pz), (qu, qz) = (uc, cz), arc[i]
         L = math.hypot(qu - pu, qz - pz)
@@ -589,6 +589,11 @@ def _villa_roof(mb, x0, y0, x1, y1, trim, rng, wear):
     return ez, roof_z
 
 
+BAY_CENTRE = 3.6
+BAY_WIDTH = 1.6
+BAY_OPEN = BAY_WIDTH + 2 * V_INSET - 0.4
+
+
 def _bay(mb, east_wf, x0, yc, face_w, trim, siding, rng, wear, openings):
     """A canted bay window on the east wall: three clapboard faces with a sash window
     each, a frieze and a low tin roof against the wall. It fills the footprint's
@@ -600,6 +605,15 @@ def _bay(mb, east_wf, x0, yc, face_w, trim, siding, rng, wear, openings):
     segs = [_wf(W1, C1, "bay1"), _wf(C1, C0, "bay2"), _wf(C0, W0, "bay3")]
     top = 3.15
     gs, gh = V_GF
+    # One opening into the kitchen. Line the volume behind all three sashes,
+    # otherwise their old dark room cards would run through the breakfast wall.
+    opening = east_wf.length - yc - BAY_OPEN / 2
+    mb.window(east_wf, opening, BAY_OPEN, gs, gh, "bay")
+    inset = 0.129
+    edge = [(x0, yc + BAY_OPEN / 2), (inset, yc + face_w / 2 - inset * 0.414),
+            (inset, yc - face_w / 2 + inset * 0.414), (x0, yc - BAY_OPEN / 2)]
+    _face(mb, [(x, y, gs) for x, y in edge], "trim", UP, trim)
+    _face(mb, [(x, y, gh) for x, y in edge], "trim", -UP, trim)
     states = ["ok", "ok", "ok"]
     for k, wf in enumerate(segs):
         L = wf.length
@@ -612,7 +626,17 @@ def _bay(mb, east_wf, x0, yc, face_w, trim, siding, rng, wear, openings):
         _wbox(mb, wf, -0.03, L + 0.03, GROUND - 0.08, 0.02, 0.0, 0.05, "concrete", (0.62, 0.6, 0.56))
         for ua, ub in ((0.0, 0.08), (L - 0.08, L)):
             board_on_wall(mb, wf, ua, ub, 0.18, top - 0.24, 0.03, "trim", trim, BOARD_T)
-        sash_window(mb, wf, u0, ww, gs, gh, trim, states[k], rng, [], wear=wear)
+        sash_window(mb, wf, u0, ww, gs, gh, trim, states[k], rng, [], wear=wear, bay=True)
+        # Return jambs to the inner reveal. Mitre the two bends in plan.
+        for jamb, endpoint in ((u0, edge[k]), (u0 + ww, edge[k + 1])):
+            a, b = wf.at(jamb, gs, -inset), wf.at(jamb, gh, -inset)
+            _face(mb, [a, b, (*endpoint, gh), (*endpoint, gs)], "trim", -wf.n, trim)
+            _face(mb, [a, b, wf.at(jamb, gh, -0.075), wf.at(jamb, gs, -0.075)],
+                  "trim", wf.a if jamb == u0 else -wf.a, trim)
+        for z, normal in ((gs, UP), (gh, -UP)):
+            _face(mb, [wf.at(j, z, d) for j, d in ((u0, -inset), (u0 + ww, -inset),
+                                                      (u0 + ww, -0.075), (u0, -0.075))],
+                  "trim", normal, trim)
         openings.setdefault(wf.name, []).append((u0, u0 + ww, gs, gh, "win", states[k]))
     # beads closing the outside corners between the faces
     for wa, wb in ((segs[0], segs[1]), (segs[1], segs[2])):
@@ -692,6 +716,9 @@ def build_villa(lot, rng: random.Random):
     # walls: clapboard cut round the openings, water table, frieze, foundation
     for key, wf in faces.items():
         ops = []
+        if key == "left":
+            u = D - BAY_CENTRE
+            ops.append((u - BAY_OPEN / 2, u + BAY_OPEN / 2, *V_GF))
         for o in openings[key]:
             if o[4] == "win":
                 ops.append((o[0] - 0.10, o[1] + 0.10, o[2] - 0.20, o[3] + 0.13))
@@ -735,7 +762,7 @@ def build_villa(lot, rng: random.Random):
     for x in (cols[0], cols[3]):
         board_on_wall(mb, fwf, x - x0 - 0.12, x - x0 + 0.12, 0.0, PORT_Z, 0.06, "trim", mul(trim, 0.95))
     # the bay window on the east side
-    _bay(mb, faces["left"], x0, 3.6, 1.6, trim, siding, rng, wear, openings)
+    _bay(mb, faces["left"], x0, BAY_CENTRE, BAY_WIDTH, trim, siding, rng, wear, openings)
 
     # chimneys: a breast up the west wall, a stack through the roof at the east back
     cy0, cy1 = D / 2 - 1.2, D / 2 + 0.6

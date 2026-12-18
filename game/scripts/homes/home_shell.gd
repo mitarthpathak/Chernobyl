@@ -197,7 +197,8 @@ class Run:
 		if window:
 			_plane(a, b, 0, low)
 			_base(a, b)
-			_band("white", a - 0.085, b + 0.085, low - 0.059, low + 0.008, -0.079, 0.077)
+			var rear := -depth if cut.state == "bay" else -0.079
+			_band("white", a - 0.085, b + 0.085, low - 0.059, low + 0.008, rear, 0.077)
 			_patch("stain", a, 0.14, b - a, low - 0.15, 0.49)
 		for x in [a - 0.031, b + 0.031]:
 			_band("white", x - 0.031, x + 0.031, low, top, -depth, 0.028)
