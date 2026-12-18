@@ -9,10 +9,12 @@ extends RefCounted
 ##   round the stumps' feet, tan, honey and rust coloured;
 ## - a few rings and tufts of them on the ground at the trees' feet.
 ##
-## Two MultiMeshes coloured per instance, gone past FADE metres. Nothing has
-## collision.
+## Colour by instance. A single MultiMesh for the entire county would draw
+## every mushroom at once when its bounding box crosses the camera frustum.
+## Keep a cap and its supporting log in range together.
 
-const FADE := 45.0
+const FADE := {"low": 30.0, "high": 45.0}
+const PATCH := 24.0
 ## The log mesh is 1 m long, radius 0.05 at its thick end tapering to 0.032.
 const LOG_R := Vector2(0.05, 0.032)
 
@@ -139,22 +141,33 @@ func _align(up: Vector3) -> Basis:
 
 
 func _commit(xforms: Array[Transform3D], cols: Array[Color], mesh: Mesh, nm: String) -> void:
-	if xforms.is_empty():
-		return
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
-	mm.mesh = mesh
-	mm.instance_count = xforms.size()
+	var patches := {}
 	for i in xforms.size():
-		mm.set_instance_transform(i, xforms[i])
-		mm.set_instance_color(i, cols[i])
-	var node := MultiMeshInstance3D.new()
-	node.name = nm
-	node.multimesh = mm
-	node.visibility_range_end = FADE
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	s.add_child(node)
+		var at := xforms[i].origin
+		var cell := Vector2i(floori(at.x / PATCH), floori(at.z / PATCH))
+		if not patches.has(cell):
+			patches[cell] = []
+		patches[cell].append(i)
+	for cell: Vector2i in patches:
+		var start := Vector3(cell.x + 0.5, 0.0, cell.y + 0.5) * PATCH
+		var indices: Array = patches[cell]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = mesh
+		mm.instance_count = indices.size()
+		for j in indices.size():
+			var i: int = indices[j]
+			mm.set_instance_transform(j, xforms[i].translated(-start))
+			mm.set_instance_color(j, cols[i])
+		var node := MultiMeshInstance3D.new()
+		node.name = "%s_%d_%d" % [nm, cell.x, cell.y]
+		node.position = start
+		node.multimesh = mm
+		node.visibility_range_end_margin = 3.0
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		s.add_child(node)
+		s.ranged.append([node, FADE, false])
 
 
 ## A shelf about 12 cm out from the bark (+z), 18 cm wide: flat on top,
