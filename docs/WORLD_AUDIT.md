@@ -1,0 +1,158 @@
+# World audit · Chernobyl
+
+I walked and photographed the game at `481b68b` before changing it. The older sweeps under `game/screenshots` and
+the house, soldier, civilian and town renders under `projects` are useful
+for checking intent, but several show earlier builds. The art direction is
+[the late-1990s northeastern mill town](ART_BIBLE.md). The porch setbacks,
+painted clapboards, dead trees, wet road and warm sodium against cold sky are
+worth keeping. In this audit, left and right on the map are west and east.
+North is towards negative Z in Godot.
+
+I used the house and town preset cameras at 03:00 in fog and 10:00 in
+clear weather, the mill walk with the flashlight, fixed ground-level and
+aerial views, and the actual third- and first-person controls. The camera
+set includes places beyond the former fence so the same shots can be
+repeated after construction. The Linux test host uses software rendering.
+The house was photographed in Vulkan and the town in GL Compatibility.
+
+| Baseline set | Views checked |
+| --- | --- |
+| House | Hall and living room, both times, 4 frames |
+| Town | 15 cameras at both times, from the front door to dock 05, 30 frames |
+| Player and free camera | 24 more frames including the west road, rear fences, four porches, hands, aim, running and an aerial survey |
+| Mill | 12 flashlight views from the dock to the ward |
+| Pose checks | 54 in-hand and 18 slung views of the playable rig |
+
+The older reference sets comprised 308 game screenshots and 130 renders
+from the four relevant Blender projects. The new comparisons use the 142
+fresh captures above.
+
+## What the player sees
+
+### W1 · The ends of Ashgrove
+
+The view from 14 gives a good bearing. Through the doorway, the porch,
+gate, overhead wire and T-junction line up with the next street. At the
+east end a fallen tree actually occupies the lane. Keep the stump, crushed
+pickets and the collision along the crown. At the other end a crashed car,
+two temporary barriers and a continuous garden fence all say stop in the
+same few metres. The west walk actually stops at x = −29.1 m.
+From above, the street runs out in a flat dark rectangle cut into the
+light woods. Looking straight on, the stripes and planks fill the frame. That
+leaves almost no choice of route once the player has seen the mill. Keep the car as a landmark and continue the street.
+
+### W2 · A second way home
+
+The road downhill has a readable grade, a damaged pickup to move around
+and the mill sign at the destination. The yard funnels everyone onto dock
+04. There is no reason to look around the side or take a different way
+back. West of the road the existing ground sits 4.58 m above road grade
+and ends in an abrupt drop into the yard. A millworkers' path can use
+that height and connect a rail siding to the new neighbourhood.
+At night the broken lettering on the gate and the lit steps carry well
+in silhouette. Keep the freight side dimmer than this main entrance.
+The road's telegraph pole and the fallen tree both stop the player where
+their geometry suggests they should. Several other stops are empty air,
+including the road verge on the slope. Replace the collision-only boxes
+at the perimeter with visible surfaces.
+
+### W3 · What lies behind the houses
+
+The yards already have bins, drums, tired lawns, fallen branches and
+occasional toys. They have much the same depth and back fence, so looking
+down the side of a house tells very little about where the player is.
+A few usable gate openings should join the original gardens to a new lane.
+Keep quiet stretches. Use the open square, a school, allotments and a
+garage court to give each turn a different shape and a clear way back.
+
+### H1 · Doors that only look usable
+
+At 14 Ashgrove the steps, open door, hallway and room beyond form one
+continuous space. The six other detached homes have casings and handles,
+but their doors belong to the facade mesh. A porch is a dead end even
+when there is light at a window. The hospital, service station and
+bookseller have a different use and should be counted separately. Preserve
+14's permanently open entrance and the working interior doors. Give the
+other homes hinged leaves, real thresholds and furnishings scaled to the
+player's 0.56 m wide capsule and 1.75 m height. Keep a door's swing and
+the route back outside clear. On the blue porch at 12 the screen fills
+the whole recess. At 13 the portico shelters two doors under a fanlight.
+At 15 the narrow cottage has almost no space for a swing beyond the steps.
+Number 3 faces east across Mill Road. Each opening needs its own
+position and heading.
+
+### H2 · Interior light and signs of use
+
+At 03:00 in the house the hall lamp cuts a clean stair shadow. Living-room
+light falls in two pools, warm over the side table and cool around the CRT.
+At 10:00 the floral paper and dado come forward and the bottles, loose
+sheets and cup stand out. Each home should have a recognisable use and wear pattern. Change the plan with the footprint and vary furniture,
+wall treatments, cloth, clutter and which light is on. A lamp behind a solid
+party wall should not light the street. Keep the existing house as a control.
+
+### H3 · Objects within reach
+
+A house visit needs the same feedback as the original doors and light
+switches. The porch lights, chairs and small objects give no indication
+of reach from the road. Keep the prompt quiet until a usable item is in
+front of the player. Let a nearby object be examined and put back. A
+target behind a wall must never steal the interaction.
+
+### C1 · The person at camera distance
+
+The playable civilian comes from a skinned mesh with a 65-bone rig. The
+older soldier renders are useful for weapon scale only. The over-the-shoulder
+view spends most of its time on the back of the head, shoulders and coat.
+In the running view the jacket is a smooth green tube with a seam down
+the back. In the closer shot it has a lapel but little thickness at the
+neck or cuffs. The jeans read as two pale stripes. Sunlight flattens out
+the cheeks and bare knuckles, and the dark hair looks almost solid.
+The support hand wraps the grip as one block despite a measured grip
+error of 0.0 cm at aim. In the slung side view the rifle seems to hover.
+The measured walk, run and jump cycles are 1.30, 0.67 and 2.27 seconds. A short work coat over a shirt, rib-knit cap, heavier denim, worn leather and detailed fingers
+should all read from the playing camera. Keep the same reach,
+stance, sight picture and feet while giving the silhouette and fabric more
+structure. Check raised and slung poses, first person, movement and landings.
+
+### G1 · Surface and navigation cues
+
+Lighting, gutter wear and loose objects do more for the older street than
+uniformly scattered props. From the east kerb under sodium lights, the
+road patches read as dark rectangles, and isolated puddles have a bright
+ring. Thin wires and pickets break into dots in the GL Low shots. In
+the 03:00 view across to 16, the neighbouring facade at 14 goes almost
+white. This also happens in the clear daytime frame. Check both angles
+again after changing the lighting. Carry the same material scale round
+each corner.
+Use poles, wires, worn paint, signs and a few lit windows to lead the eye
+in poor visibility. A small bilingual grocer's sign and imported goods can
+sit alongside the English street names. Use period domestic objects,
+including Eastern European furniture, without changing the location or
+introducing narrative.
+
+### G2 · Entering the mill
+
+The dock's yellow step edges and lit door read well in the fog. Just
+inside, the `receiving` and `entry_left` views are almost black even with
+`--flashlight`. A few bulbs are visible. Further in, the shaft in the
+spinning hall, the loom silhouettes, the light in the weaving shed, the
+exam sign and teal ward curtains all give good bearings. Check the beam,
+shadow budget and black levels in the transition room. Preserve the
+contrast and the player's reason to use the flashlight. A separate GL
+probe also logged that dual-paraboloid street shadows are unsupported.
+
+### P1 · The cost of going farther
+
+The original scene already assembles the house, streets, mill halls,
+overgrown plots and distant woods together. The first headless town test
+reported 952 MultiMeshes, including 940 culled chunks, and 96 loose props.
+A flood from the junction recorded 13,401 connected samples on a 0.5 m grid, approximately
+3,350 m². The test probes for the player's headroom on solid surfaces and
+checks for rails between adjacent samples. It ignores movable litter and
+excludes the house interior, mill interior and isolated scenery. The
+gate and yard are connected. None of the five proposed destinations are.
+There is little benefit in drawing more empty back rooms from the street.
+Share resources, limit detail by range, hide opaque sightlines, and build
+nearby rooms on demand. Compare the same viewpoints and the same thermal
+and cache conditions as closely as practical. Count connected outdoor
+floor separately from bounding rectangles, scenery and indoor floors.
