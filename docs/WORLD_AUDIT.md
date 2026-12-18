@@ -161,6 +161,9 @@ floor separately from bounding rectangles, scenery and indoor floors.
 
 ### W1–W3 · A street grid and two walks home
 
+[Walking map with the two checked routes](bigger-world/walk.svg)
+
+
 From the steps at 14, turn right on Ashgrove. The wreck is now by the
 garage road, clear of the walking line. At School Street, the clock tower
 is on the left and the market is on the right. The square has fruit
