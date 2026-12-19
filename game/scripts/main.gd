@@ -561,19 +561,15 @@ func set_quality(wanted: String) -> void:
 		moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if high \
 			else DirectionalLight3D.SHADOW_ORTHOGONAL
 	for lamp in _lamp_lights:
-		# Every lamp keeps its shadow on Low too: without one, a lamp lit the
-		# rooms beside it straight through the walls (the bedside lamp on the
-		# landing, the kitchen tube in the hall). Low keeps them cheaper: a
-		# lamp more than 14 m away drops its shadow (from there on it is only
-		# seen through windows, where a leak does not show). The shadows stay
-		# cubes: two hemispheres put the seam through the lampshade round the
-		# bulb, and the shade then shadowed the whole room.
+		# Keep the porch legible from across the street. Interior lamps can
+		# retire much sooner, still shadowed by the walls around them.
 		lamp.shadow_enabled = true
-		var street := String(lamp.name).contains("sodium")      # lights the whole street: never fades
-		lamp.distance_fade_enabled = not high and not street
-		lamp.distance_fade_begin = 40.0
-		lamp.distance_fade_length = 8.0
-		lamp.distance_fade_shadow = 14.0
+		if "sodium" in lamp.name:
+			lamp.distance_fade_enabled = false
+		elif "porch" in lamp.name:
+			HouseLights.fade(lamp, 40.0 if high else 30.0, 6.0)
+		else:
+			HouseLights.fade(lamp, 22.0 if high else 14.0)
 	if _hud:
 		_hud.text = "WASD move   Shift run   Space jump   Mouse look   V view   E door   F flashlight   F1 quality: %s   F3 FPS   F11 fullscreen   Esc free mouse" \
 			% level.capitalize()

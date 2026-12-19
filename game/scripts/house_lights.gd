@@ -100,10 +100,17 @@ static func apply(root: Node) -> Dictionary:
 static func confine(lamp: Light3D, layer: int, distance := 14.0) -> void:
 	lamp.light_cull_mask = layer | ACTOR_LAYER
 	lamp.shadow_caster_mask = layer | ACTOR_LAYER
+	fade(lamp, distance)
+
+
+## Keep the shadow until its lamp is dark. An unshadowed tail leaks through
+## walls. In Compatibility, leaving that tail after drawing a close-up can
+## also bleach a whole facade when the light's shadow slot is reused.
+static func fade(lamp: Light3D, distance: float, length := 4.0) -> void:
 	lamp.distance_fade_enabled = true
 	lamp.distance_fade_begin = distance
-	lamp.distance_fade_shadow = distance + 4.5
-	lamp.distance_fade_length = 4.0
+	lamp.distance_fade_shadow = distance + length
+	lamp.distance_fade_length = length
 
 
 ## Fog for the Low quality preset, blended by how far outdoors the camera is

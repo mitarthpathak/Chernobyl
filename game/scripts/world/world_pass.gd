@@ -434,9 +434,7 @@ func mill_lights() -> void:
 		spot.light_volumetric_fog_energy = 2.0
 		spot.shadow_enabled = i == 0
 		spot.shadow_bias = 0.05
-		spot.distance_fade_enabled = true
-		spot.distance_fade_begin = 60.0
-		spot.distance_fade_length = 12.0
+		HouseLights.fade(spot, 60.0, 12.0)
 		spot.light_bake_mode = Light3D.BAKE_DISABLED
 		add_child(spot)
 		if i == 1:
@@ -495,9 +493,7 @@ func _gooseneck_lamps() -> void:
 		spot.light_volumetric_fog_energy = 2.5
 		spot.shadow_enabled = i == 0              # the way in: the bollards and the nosing throw shadows
 		spot.shadow_bias = 0.05
-		spot.distance_fade_enabled = true
-		spot.distance_fade_begin = 70.0
-		spot.distance_fade_length = 12.0
+		HouseLights.fade(spot, 70.0, 12.0)
 		spot.light_bake_mode = Light3D.BAKE_DISABLED
 		add_child(spot)
 

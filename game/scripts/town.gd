@@ -295,10 +295,7 @@ func _setup_lights(town: Node) -> void:
 			lamp.shadow_bias = 0.06
 			lamp.shadow_blur = 1.6
 			lamp.light_size = 0.15
-			lamp.distance_fade_enabled = true
-			lamp.distance_fade_begin = 55.0
-			lamp.distance_fade_length = 12.0
-			lamp.distance_fade_shadow = 40.0
+			HouseLights.fade(lamp, 55.0, 12.0)
 			lamp.light_bake_mode = Light3D.BAKE_DYNAMIC        # direct light live, bounce baked
 			_street_lights.append(lamp)
 			if n.contains("flicker"):
