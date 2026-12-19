@@ -631,6 +631,8 @@ func _setup_town(town: Node3D) -> Dictionary:
 		var n := String(mi.name)
 		if _starts(n, NO_SHADOW_PREFIXES):
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if n.begins_with("wires"):
+			PowerLines.filter_span(mi)
 		if n == "close_garage_court":
 			# The oil on the concrete has no thickness to cast a shadow.
 			# Keep the rest of this mesh (spanners and cans) shadowed.
