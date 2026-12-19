@@ -282,18 +282,27 @@ static func place(wp: WorldPass) -> Dictionary:
 			n += 1
 	st["gutters"] = n
 	# the houses: numbers, mats, screens on the doors, mailboxes, paths worn in the lawns
-	var plaque := 0
+	var plaques := {"house_L2": 0, "house_L3": 2}
 	for p: Dictionary in HouseFronts.PORCHES:
 		var span: Vector2 = p["x"]
 		var mid := (span.x + span.y) * 0.5
 		var wall: float = p["wall"]
 		var front: float = p["front"]
 		if p["house"] != "House":
-			var nd := _decal(wp, "house_numbers.png", Vector3(mid + 0.75, 1.65, wall), Vector3.FORWARD, 0.24, 0.26, 0.2)
-			nd.texture_albedo = _plaque([0, 2, 3][plaque % 3])     # 12, 16, 18: 14 is the player's own
-			plaque += 1
+			var leaf := wp.town.get_node_or_null(p["house"].replace("house_", "entry_")) as Node3D
+			if leaf:
+				var spec: Dictionary = leaf.get_meta("extras")
+				var side := -1.0 if spec.reverse else 1.0
+				var centre := side * (float(spec.leaf_width) * 0.5 - 0.025)
+				mid = leaf.position.x + centre
+				# The screen and its outer winter bead move on the same hinge.
+				_quad(leaf, "window_screen.png", Vector3(centre, 1.04, 0.056),
+					Basis.IDENTITY, Vector2(0.78, 1.88))
+			if plaques.has(p["house"]):
+				var nd := _decal(wp, "house_numbers.png", Vector3(mid + 0.75, 1.65, wall),
+					Vector3.FORWARD, 0.24, 0.26, 0.2)
+				nd.texture_albedo = _plaque(plaques[p["house"]])
 			_decal(wp, "doormat.png", Vector3(mid, float(p["deck"]) + 0.01, wall + 0.45), Vector3.DOWN, 0.9, 0.6, 0.2)
-			_quad(root, "window_screen.png", Vector3(mid, float(p["deck"]) + 1.02, wall + 0.06), Basis.IDENTITY, Vector2(0.9, 2.0))
 		_ground_decal(wp, root, "lawn_path.png", mid, front + 2.6, 1.1, 3.4, PI * 0.5, 0.9)
 		_mailbox(wp, root, Vector3(span.x - 0.6, 0.0, front + 4.6))
 	_mailbox(wp, root, Vector3(0.4, 0.0, 7.9))

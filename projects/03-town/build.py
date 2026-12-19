@@ -29,6 +29,7 @@ if str(HERE) not in sys.path:
 import assets  # noqa: E402
 import plan  # noqa: E402
 import tk.core  # noqa: E402
+import tk.entry  # noqa: E402
 import tk.house_kit  # noqa: E402
 import tk.street_kit  # noqa: E402
 import tk.cars  # noqa: E402
@@ -39,7 +40,7 @@ import tk.yards  # noqa: E402
 import tk.trees  # noqa: E402
 import tk.house_detail  # noqa: E402
 
-for mod in (plan, assets, tk.core, tk.facade, tk.house_detail, tk.house_kit, tk.trees, tk.street_kit, tk.cars, tk.store, tk.detail, tk.yards):
+for mod in (plan, assets, tk.core, tk.entry, tk.facade, tk.house_detail, tk.house_kit, tk.trees, tk.street_kit, tk.cars, tk.store, tk.detail, tk.yards):
     importlib.reload(mod)
 from tk import core, detail, house_kit, street_kit, yards  # noqa: E402
 
@@ -206,7 +207,7 @@ def build_town():
     mill_road.roadside_stories()
     mill_road.receiving_yard()
     print("MILL_DRESSING banks %d, yard %d" % (mill_road.bank_dressing(), mill_road.yard_dressing()))
-    # Grass follows the old fence line even where boards were recently torn out.
+    # Grass along the old Mill Road gate predates the widening.
     # Preserve its continuous run so the seeded scatter elsewhere in town stays stable.
     fence_runs = street_kit.FENCE_SEGMENTS[:]
     for index, (start, end, kind) in enumerate(fence_runs[:-1]):
@@ -221,6 +222,10 @@ def build_town():
         street_kit.FENCE_SEGMENTS[:] = fence_runs
     # the yards are not flat (street_kit.lawn_offset): lift what stands in them onto the ground
     street_kit.settle_on_lawn(("grass_", "weed_", "shrub_", "tree_", "leaf_pile_", "trash_can_y", "yard_drum_", "mailbox_"))
+    from tk.west import assemble
+    gardens = house_kit.kit_houses("houses", plan.GARDEN_LOTS, seed=111)
+    assemble(gardens)
+    houses.update(gardens)
     street_kit.collision(curbs, houses, "collision")
     house_kit.kit_reference("kit")
     # the glowing window in L3 and its porch light

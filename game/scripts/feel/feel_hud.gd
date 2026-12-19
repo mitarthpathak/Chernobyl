@@ -21,7 +21,14 @@ const PLACES := [
 	["NORTH RECEIVING", Rect2(-9.5, 120.5, 29.0, 18.0)],
 	["THE COUNTY ROAD", Rect2(-3.0, 57.0, 13.0, 63.5)],
 	["MILL ROAD", Rect2(-2.0, 20.0, 12.0, 37.0)],
-	["ASHGROVE STREET", Rect2(-32.0, 8.0, 72.0, 12.5)],
+	["ASHGROVE STREET", Rect2(-78.3, 8.6, 118.3, 11.1)],
+	["MARKET SQUARE", Rect2(-70.5, -10.5, 25.5, 19.1)],
+	["ASHGROVE SCHOOL", Rect2(-70.0, 19.7, 24.0, 18.0)],
+	["GARDEN LANE", Rect2(-78.3, -29.5, 115.0, 7.8)],
+	["ALLOTMENTS", Rect2(-85.0, -45.0, 50.0, 15.5)],
+	["ORCHARD ROAD", Rect2(-80.0, -22.0, 10.0, 68.0)],
+	["MILL STEPS", Rect2(-54.0, 49.0, 15.0, 16.0)],
+	["FREIGHT SIDING", Rect2(-54.0, 121.0, 44.5, 16.0)],
 ]
 const SUBTITLES := {
 	"14 ASHGROVE STREET": "Chernobyl",

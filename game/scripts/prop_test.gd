@@ -78,6 +78,7 @@ func _run() -> void:
 	player = get_tree().current_scene.get("player") as CharacterBody3D
 	var bodies: Array[RigidBody3D] = props_node.props.duplicate()
 	var tried := 0
+	var district_hits := 0
 	var bad: Array[String] = []
 	var skipped := 0
 	for body in bodies:
@@ -105,6 +106,8 @@ func _run() -> void:
 			skipped += 1
 			continue
 		tried += 1
+		if body.is_in_group("district_props"):
+			district_hits += 1
 		player.global_position = start
 		player.velocity = Vector3.ZERO
 		player.reset_physics_interpolation()
@@ -155,7 +158,12 @@ func _run() -> void:
 	for line in bad.slice(0, 20):
 		print("TEST   ", line)
 	var good := bad.is_empty() and tried > bodies.size() / 2
-	ok = good
+	var total := get_tree().get_nodes_in_group("district_props").size()
+	var enough := total == 20 and district_hits >= 14
+	print("TEST West End and siding props: %d of %d reached: %s" % [
+		district_hits, total, "PASS" if enough else "FAIL"
+	])
+	ok = good and enough
 	print("TEST props: ran into %d of %d props (%d with no room around them), %d went wrong: %s" % [
 		tried, bodies.size(), skipped, bad.size(), "PASS" if good else "FAIL"])
 	print("TEST prop-selftest passed: ", ok)

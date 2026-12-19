@@ -109,6 +109,8 @@ func _ground() -> void:
 	var F := MillBuild.F
 	var W := MillWing
 	await _sweep("the town, its roads and the mill yard", WorldSurround.PLAY, 4.0, 1.2, STEP)
+	# This part of the old road mesh stands higher than the original sweep ray.
+	await _sweep("the ridge path", [Rect2(-54, 62, 41, 58)], 5.1, 4.55, STEP)
 	# the player's house: both floors (ground 0.0, first floor 3.06)
 	var house := [Rect2(-1.0, -11.0, 12.0, 11.5)]
 	await _sweep("the house, ground floor", house, 2.2, 0.6, 1.0)
@@ -172,7 +174,7 @@ func _walks() -> void:
 		var r: Rect2 = WorldSurround.PLAY[0] if n < 32 else WorldSurround.PLAY[1 if n < 40 else 2]
 		var x := rng.randf_range(r.position.x + 1.0, r.end.x - 1.0)
 		var z := rng.randf_range(r.position.y + 1.0, r.end.y - 1.0)
-		var hit := _floor(x, z)
+		var hit := _floor(x, z, 5.1, 4.55) if z >= 62 and z < 120 and x < -13 else _floor(x, z)
 		if hit.is_empty():
 			continue
 		var start: Vector3 = (hit["position"] as Vector3) + Vector3(0, 0.05, 0)

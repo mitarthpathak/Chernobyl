@@ -25,10 +25,15 @@ def main() -> None:
         new = re.sub(r"^compress/mode=0$", "compress/mode=2", text, flags=re.M)
         if "_nor" in path.name:
             new = re.sub(r"^compress/normal_map=0$", "compress/normal_map=1", new, flags=re.M)
+        # A separate 2K roughness/metal/AO pack per finish was costing as
+        # much as the colour. Match the house policy for these low-frequency
+        # maps and keep colour and normal detail on street-level surfaces.
+        if "_arm_2k." in path.name or path.name.startswith(("roof_slates_02_", "grey_roof_01_")):
+            new = re.sub(r"^process/size_limit=0$", "process/size_limit=1024", new, flags=re.M)
         if new != text:
             path.write_text(new, encoding="utf-8", newline="\n")
             changed += 1
-    print(f"{changed} texture import files set to VRAM compression")
+    print(f"{changed} town texture import settings updated")
 
 
 if __name__ == "__main__":

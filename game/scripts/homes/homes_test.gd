@@ -1,0 +1,402 @@
+class_name HomesTest
+extends DistrictTest
+## One placement per street. Enter through E and walk all five rooms with
+## normal collision. Repeat the camera test and leave through the same door.
+
+var game: Node
+var homes: TownHomes
+var plan: HomePlan
+var checked := 0
+var views := 0
+var circuits := 0
+var returns := 0
+var out_of_reach := 0
+var objects := 0
+var kinds := {}
+var errors: Array[String] = []
+
+
+static func run_homes(world: Node3D) -> void:
+	var test := HomesTest.new()
+	test.name = "HomesTest"
+	test.town = world
+	world.add_child(test)
+	test._exercise.call_deferred()
+
+
+func _exercise() -> void:
+	# As in StabilityTest, the town drops loose props one physics frame apart.
+	var last := -1
+	var stable := 0
+	while stable < 60:
+		await get_tree().physics_frame
+		var size := get_tree().get_node_count()
+		stable = stable + 1 if size == last else 0
+		last = size
+	game = town.get_parent()
+	player = game.player
+	player.set_first_person(false)
+	homes = game.homes
+	var original := player.global_position
+	var windows := homes.daylight.windows.size()
+	var falls := int(player.falls)
+	var count := get_tree().get_node_count()
+	_result("only the original floor at spawn", homes.active.is_empty() and homes.plans.size() == 9)
+	for lot in homes.plans:
+		plan = homes.plans[lot]
+		var before := errors.size()
+		var crossed := await _visit()
+		_result("%s via E and back" % plan.address, crossed and errors.size() == before)
+	_put(original)
+	await _settle(36)
+	_result("five rooms in each of nine homes", checked == 45)
+	_result("48 working light circuits including the three passages", circuits == 48)
+	_result("all tested floors released on leaving", homes.active.is_empty())
+	for lot in homes.plans:
+		plan = homes.plans[lot]
+		await _return_visit()
+	_put(original)
+	await _settle(36)
+	_result("light positions restored across nine visits", returns == 9)
+	_result("solid walls block interactions in all nine homes", out_of_reach == 9)
+	_result("18 shelf objects turned, inspected and returned", objects == 18 and kinds.size() == 4)
+	_result("no respawn", player.falls == falls)
+	var cleared := homes.active.is_empty() and homes._assembling.is_empty()
+	cleared = cleared and homes.daylight.windows.size() == windows
+	for proxy: MeshInstance3D in homes._proxies.values():
+		cleared = cleared and proxy.visible
+	_result("rooms, window lights and collision released", cleared)
+	var delta := get_tree().get_node_count() - count
+	_result("node count change %+d after returning" % delta, delta <= 5)
+	_result("%d camera bearings and room visits" % views, errors.is_empty() and views >= 720)
+	for issue in errors.slice(0, 16):
+		print("TEST visit problem ", issue)
+	print("TEST homes-selftest passed: ", ok)
+	await ErrorCatcher.quit_quietly(get_tree())
+
+
+func _settle(frames: int) -> void:
+	for i in frames:
+		await get_tree().physics_frame
+
+
+func _visit() -> bool:
+	var start := plan.entry + Vector2.UP * 1.157
+	var street := plan.world(plan.entry)
+	if plan.address.ends_with("Mill Road"):
+		street.x = 3.5
+	else:
+		street.z = -25.6 if plan.address.ends_with("Garden Lane") else 14.15
+	var approach: Array[Vector2] = []
+	if plan.lot == "L8":
+		# The original crashed car is parked diagonally across the kerb here.
+		street.x = -24.58
+		approach = [Vector2(-24.58, 10.35), Vector2(-27.28, 9.06), Vector2(-27.71, 7.60)]
+	_put(street)
+	_face(plan.entry)
+	await _settle(19)
+	for point in approach:
+		if not await _walk_leg(point):
+			return _issue("street route blocked on the way in")
+	if not await _from_porch(start):
+		return false
+	approach.reverse()
+	for point in approach:
+		if not await _walk_leg(point):
+			return _issue("street route blocked on the way out")
+	return await _walk_leg(Vector2(street.x, street.z))
+
+
+func _from_porch(start: Vector2) -> bool:
+	if not await _go(start):
+		return false
+	await _settle(9)
+	if not _check_rooms() or not await _use_door(true):
+		return false
+	var hall := plan.entry + Vector2.DOWN * 1.39
+	if not await _go(hall):
+		return false
+	await _scan("Hall")
+	if not await _route_inside(hall):
+		return false
+	if not await _go(hall) or not await _go(start):
+		return false
+	return await _use_door(false)
+
+
+func _check_rooms() -> bool:
+	if not homes.active.has(plan.lot) or homes._proxies[plan.lot].visible:
+		return _issue("floor missing at the porch")
+	var shell := homes.active[plan.lot]
+	for fixture in shell.fixtures:
+		var bulb: OmniLight3D = fixture.lamp
+		if (
+			not bulb.shadow_enabled
+			or bulb.light_cull_mask != (shell.layer | HouseLights.ACTOR_LAYER)
+		):
+			return _issue("unconfined light")
+	return true
+
+
+func _route_inside(hall: Vector2) -> bool:
+	if not plan.side_entry:
+		for key in ["Living", "Kitchen", "Bedroom", "Bath"]:
+			var outside := Vector2(hall.x, plan.portals[key].y)
+			if not await _room(key, outside):
+				return false
+		return true
+	if not await _room("Living", Vector2(hall.x, plan.portals.Living.y)):
+		return false
+	var elbow := Vector2(plan.portals.Passage.x, plan.portals.Bath.y)
+	if not await _go(elbow):
+		return false
+	await _light("Passage")
+	for key in ["Bedroom", "Kitchen"]:
+		if not await _room(key, Vector2(plan.portals[key].x, elbow.y)):
+			return false
+	var at := plan.portals.Bath - plan.into_room.Bath * 0.744
+	return await _room("Bath", at) and await _go(elbow)
+
+
+func _room(key: String, outside: Vector2) -> bool:
+	var d := 0.682 if (key == "Bath" and plan.side_entry) else 0.881
+	var goal := plan.portals[key] + plan.into_room[key] * d
+	if not await _go(outside) or not await _go(goal):
+		return false
+	await _scan(key)
+	return await _go(outside)
+
+
+func _face(target: Vector2) -> void:
+	var diff := plan.world(target) - player.global_position
+	player.face(atan2(-diff.x, -diff.z))
+
+
+func _go(target: Vector2) -> bool:
+	var destination := plan.world(target)
+	var walked := await _walk_leg(Vector2(destination.x, destination.z))
+	if not walked:
+		return _issue("stopped before %s" % target)
+	return true
+
+
+func _use_door(opening: bool) -> bool:
+	var leaf := homes.entries[plan.lot]
+	_face(plan.entry)
+	await _settle(4)
+	var door := game._nearest_door() as Node3D
+	if not door or door.get_meta("extras", {}).get("lot") != plan.lot:
+		return _issue("E has no door")
+	if not game._prompt.text.contains("open" if opening else "close"):
+		return _issue("missing or incorrect door prompt")
+	var event := InputEventAction.new()
+	event.action = "interact"
+	event.pressed = true
+	Input.parse_input_event(event)
+	await _settle(2)
+	event = event.duplicate()
+	event.pressed = false
+	Input.parse_input_event(event)
+	await _settle(67)
+	for panel in [leaf, leaf.get_meta("mate", leaf)]:
+		var moved := absf(angle_difference(panel.rotation.y, panel.get_meta("closed_y")))
+		if (opening and moved < 1.55) or (not opening and moved > 0.01):
+			return _issue("door stopped at %.1f degrees" % rad_to_deg(moved))
+	return true
+
+
+func _scan(key: String) -> void:
+	var local := plan.frame.inverse() * player.global_position
+	if plan.room_at(Vector2(local.x, -local.z)) != key:
+		_issue("did not reach " + key)
+		return
+	if not player.is_on_floor() or absf(local.y) > 0.057 or _inside(player.global_position):
+		_issue("bad footing in " + key)
+		return
+	checked += 1
+	await _light(key)
+	for step in YAWS:
+		for pitch: float in PITCHES:
+			player.look_at_angles(step * TAU / YAWS, pitch)
+			await _settle(4)
+			await get_tree().process_frame
+			var problem := _camera_problem()
+			views += 1
+			if not problem.is_empty():
+				_issue("camera " + key + " " + problem)
+
+
+func _issue(reason: String) -> bool:
+	var pos := plan.frame.inverse() * player.global_position
+	var issue := "%s %s at (%.2f, %.2f, %.2f)" % [plan.lot, reason, pos.x, -pos.z, pos.y]
+	errors.append(issue)
+	print("HOME ", issue)
+	return false
+
+
+func _press(action: String) -> void:
+	for down in [true, false]:
+		var event := InputEventAction.new()
+		event.action = action
+		event.pressed = down
+		Input.parse_input_event(event)
+		for i in 2:
+			await get_tree().process_frame
+
+
+func _look(at: Vector3, pitch: float) -> void:
+	var dir := at - player.global_position
+	player.face(atan2(-dir.x, -dir.z))
+	player.look_at_angles(0.0, pitch)
+	await _settle(7)
+	await get_tree().process_frame
+
+
+func _light(key: String) -> void:
+	var shell := homes.active[plan.lot]
+	if not shell.switches.has(key):
+		_issue("missing switch " + key)
+		return
+	var switch := shell.switches[key]
+	var was := switch.on
+	var others := {}
+	for name: String in shell.switches:
+		others[name] = shell.switches[name].on
+	await _look(switch.global_position, -0.13)
+	if (
+		homes.focus.closest() != switch
+		or not game._prompt.text.contains("Turn off" if was else "Turn on")
+	):
+		_issue("unreachable switch %s %s, got %s" % [key, switch.position, game._prompt.text])
+		return
+	if key == "Hall":
+		player.input_locked = true
+		await _press("interact")
+		player.input_locked = false
+		if switch.on != was or game._prompt.text != "" or homes.focus.visible:
+			_issue("prompt or switch active behind menu")
+			return
+	await _press("interact")
+	if switch.on == was or switch.locator == null or (switch.lever.rotation.x < 0) != switch.on:
+		_issue("stuck switch " + key)
+		return
+	for circuit in shell.fixtures:
+		var lamp: OmniLight3D = circuit.lamp
+		var want: bool = not was if circuit.key == key else others[circuit.key]
+		if (
+			circuit.on != want
+			or lamp.visible != want
+			or (lamp.light_energy > 0.0) != want
+			or (circuit.glass.emission_energy_multiplier > 0.0) != want
+		):
+			_issue("wrong lamp " + key + " / " + circuit.key)
+			return
+	circuits += 1
+
+
+func _return_visit() -> void:
+	_put(plan.world(plan.entry + Vector2.DOWN * 1.365, 0.03))
+	await _settle(14)
+	if not homes.active.has(plan.lot):
+		_issue("floor missing on return")
+		return
+	var shell := homes.active[plan.lot]
+	var stored: Dictionary = homes.settings[plan.lot]
+	var same := stored.size() == plan.rooms.size()
+	for key in shell.switches:
+		same = same and stored.has(key) and stored[key] == shell.switches[key].on
+	if same:
+		returns += 1
+	for item in shell.keepsakes:
+		await _inspect(item)
+	await _other_side(shell)
+
+
+func _other_side(shell: HomeShell) -> void:
+	for key in ["Living", "Kitchen", "Bedroom", "Bath", "Hall"]:
+		if not shell.switches.has(key):
+			continue
+		var plate := shell.switches[key]
+		var pos := plate.global_position - plate.global_basis.z * 0.654
+		pos.y = plan.frame.origin.y + 0.018
+		if not plan.contains(shell.to_local(pos)) or _inside(pos):
+			continue
+		_put(pos)
+		var target := homes.focus._target(plate)
+		await _look(target, -0.13)
+		var through: Array[Node3D] = [plate]
+		if (
+			game._can_reach(target, plate)
+			or homes.focus.closest() == plate
+			or homes.focus._select(player, player.get("camera"), through) == plate
+		):
+			_issue("switch reached through " + key + " wall")
+			return
+		out_of_reach += 1
+		return
+	_issue("no solid partition available for reach test")
+
+
+func _inspect(item: MeshInstance3D) -> void:
+	var at := homes.focus._target(item)
+	var spot := at + item.global_basis.z * 0.68
+	spot.y = plan.frame.origin.y + 0.016
+	_put(spot)
+	await _look(at, -0.402)
+	if (
+		homes.focus.closest() != item
+		or not game._prompt.text.contains("Inspect")
+		or not player.is_on_floor()
+		or _inside(player.global_position)
+	):
+		_issue("bad shelf approach for %s, got %s" % [item.name, game._prompt.text])
+		return
+	var original := item.global_transform
+	var facing: float = player.view_yaw()
+	await _press("interact")
+	var desk := game.get_node_or_null("Inspect") as HomeInspection
+	if desk == null or not get_tree().paused or item.visible:
+		_issue("failed to pick up " + item.name)
+		if desk:
+			desk.put_back()
+		return
+	var basis := desk.pivot.basis
+	var z := desk.camera.position.z
+	var button := InputEventMouseButton.new()
+	button.pressed = true
+	button.button_index = MOUSE_BUTTON_LEFT
+	Input.parse_input_event(button)
+	var motion := InputEventMouseMotion.new()
+	motion.relative = Vector2(115, 32)
+	Input.parse_input_event(motion)
+	var wheel := InputEventMouseButton.new()
+	wheel.button_index = MOUSE_BUTTON_WHEEL_UP
+	wheel.pressed = true
+	Input.parse_input_event(wheel)
+	var release := button.duplicate() as InputEventMouseButton
+	release.pressed = false
+	Input.parse_input_event(release)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var rotated := not desk.pivot.basis.is_equal_approx(basis)
+	var zoomed := desk.camera.position.z < z
+	await _press("interact" if item.name == "Mug" else "pause")
+	if get_tree().paused or is_instance_valid(desk):
+		if is_instance_valid(desk):
+			desk.put_back()
+		get_tree().paused = false
+		_issue("could not put back " + item.name)
+		return
+	if not (item.visible and item.global_transform.is_equal_approx(original) and rotated and zoomed):
+		_issue("inspection did not turn, zoom or restore " + item.name)
+		return
+	if not is_equal_approx(player.view_yaw(), facing):
+		_issue("inspection also turned the player")
+		return
+	player.face(facing + PI)
+	await _settle(5)
+	if homes.focus.closest() == item or not _camera_problem().is_empty():
+		_issue("shelf in focus behind player or obstructed camera")
+		return
+	kinds[item.get_meta("home_piece")] = true
+	objects += 1

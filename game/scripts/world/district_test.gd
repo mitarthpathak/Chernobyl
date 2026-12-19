@@ -1,0 +1,186 @@
+class_name DistrictTest
+extends CameraTest
+## Walk the extended network with the real player controller. Each route starts
+## with one placement. No teleporting, forced velocity or jumps between legs.
+
+const WEST := [
+	Vector2(-41, 14.15),
+	Vector2(-58, 14.15),
+	Vector2(-58, 3),
+	Vector2(-58, -7.3),
+	Vector2(-58, 14.15),
+	Vector2(-58, 23.9),
+	Vector2(-58, 14.15),
+	Vector2(-75, 14.15),
+	Vector2(-75, -25.6),
+	Vector2(-80.54, -25.6),
+	Vector2(-80.54, -42.6),
+	Vector2(-80.54, -25.6),
+	Vector2(30, -25.6),
+	Vector2(-41, -25.6),
+	Vector2(-41, 14.15),
+	Vector2(-41, 43),
+	Vector2(-61.68, 43),
+	Vector2(-61.68, 52.32),
+	Vector2(-61.68, 43),
+	Vector2(-75, 43),
+	Vector2(-75, 14.15),
+	Vector2(-23, 14.15),
+]
+const HIGH_PATH := [
+	Vector2(-45, 49.3),
+	Vector2(-45, 62.7),
+	Vector2(-46.8, 70),
+	Vector2(-48.75, 79),
+	Vector2(-45, 90),
+	Vector2(-41.4, 102),
+	Vector2(-43.2, 112),
+	Vector2(-45, 119.2),
+	Vector2(-45, 132.70),
+	Vector2(-40.4, 132.70),
+	Vector2(-40.4, 130.38),
+	Vector2(-10.2, 130.38),
+	Vector2(2.5, 127.22),
+]
+const LOOKOUTS := [
+	Vector3(-59.9, -0.4, 23.8),
+	Vector3(-61.64, -0.4, 53.2),
+	Vector3(-85, -0.45, 32),
+	Vector3(-80.54, -0.45, -36),
+	Vector3(-63.9, -0.4, -3.68),
+	Vector3(-58, -0.4, -7.0),
+	Vector3(-1.315, -0.45, -30.03),
+	Vector3(-24.945, -0.45, -30.03),
+	Vector3(15.495, -0.45, -30.03),
+	Vector3(-45, 1.8, 55.88),
+	Vector3(-45, -0.87, 126.12),
+	Vector3(-29.5, -3.185, 131.85),
+	Vector3(-17.9, -3.185, 130.22),
+	Vector3(-49.5, -3.185, 129.25),
+]
+
+
+static func run_district(world: Node3D) -> void:
+	var test := DistrictTest.new()
+	test.name = "DistrictTest"
+	test.town = world
+	world.add_child(test)
+	test._district.call_deferred()
+
+
+func _district() -> void:
+	for i in 60:
+		await get_tree().physics_frame
+	player = town.get_parent().get("player") as CharacterBody3D
+	player.set_first_person(false)
+	var falls := int(player.get("falls"))
+	await _route(
+		"streets, market, school, glasshouse and open garage", Vector3(-23, -0.51, 14.15), WEST
+	)
+	await _route("over the hill to the goods yard", Vector3(-45, -0.48, 43), HIGH_PATH)
+	var back := HIGH_PATH.duplicate()
+	back.reverse()
+	back.append(Vector2(-45, 43))
+	await _route("back up from the mill", Vector3(2.5, -3.14, 127.22), back)
+	await _gates()
+	await _look_around()
+	_result("no fall recovery during the sweeps", player.get("falls") == falls)
+	print("TEST district-selftest passed: ", ok)
+	await ErrorCatcher.quit_quietly(get_tree())
+
+
+func _result(label: String, passed: bool) -> void:
+	ok = ok and passed
+	print("TEST ", label, ": ", "PASS" if passed else "FAIL")
+
+
+func _route(label: String, at: Vector3, path: Array) -> void:
+	_put(at)
+	for i in 16:
+		await get_tree().physics_frame
+	var reached := 0
+	for target: Vector2 in path:
+		if not await _walk_leg(target):
+			print("TEST ", label, " stopped at ", player.global_position, " going to ", target)
+			break
+		reached += 1
+	_result("%s, %d/%d legs" % [label, reached, path.size()], reached == path.size())
+
+
+func _walk_leg(target: Vector2) -> bool:
+	var best := INF
+	var stationary := 0
+	var xz := Vector3(target.x, 0, target.y)
+	Input.action_press("move_forward")
+	var success := false
+	var obstacles := {}
+	var fastest := 0.0
+	for i in 7200:
+		var d := xz - player.global_position
+		d.y = 0
+		var gap := d.length()
+		if gap < 0.24:
+			success = true
+			break
+		if gap < best - 0.07:
+			best = gap
+			stationary = 0
+		stationary += 1
+		if stationary > 60:
+			print("TEST obstruction ", obstacles)
+			break
+		player.face(atan2(-d.x, -d.z))
+		if gap > 3.20:
+			Input.action_press("run")
+		else:
+			Input.action_release("run")
+		await get_tree().physics_frame
+		var flat := Vector2(player.velocity.x, player.velocity.z)
+		fastest = maxf(fastest, flat.length())
+		for j in player.get_slide_collision_count():
+			var hit := player.get_slide_collision(j)
+			if absf(hit.get_normal().y) < 0.5:
+				var collider := hit.get_collider() as Node
+				obstacles[collider.get_path()] = hit.get_position()
+	Input.action_release("move_forward")
+	Input.action_release("run")
+	for i in 14:
+		await get_tree().physics_frame
+	if fastest > CharacterRig.RUN_SPEED + 0.1:
+		print("TEST picked up %.2f m/s moving to %s" % [fastest, target])
+		return false
+	return success and player.is_on_floor()
+
+
+func _gates() -> void:
+	for x: float in [-25.7, -12.6, 1.8, 13.5, 26.3, 34.0]:
+		await _route(
+			"rear gate at %.1f" % x,
+			Vector3(x, -0.34, -17.25),
+			[Vector2(x, -24.5), Vector2(x, -17.22)]
+		)
+
+
+func _look_around() -> void:
+	var bad := []
+	var views := 0
+	for at: Vector3 in LOOKOUTS:
+		_put(at + Vector3.UP * 0.08)
+		player.face(0)
+		for i in 20:
+			await get_tree().physics_frame
+		if absf(player.global_position.y - at.y) > 0.15 or not player.is_on_floor():
+			bad.append("unexpected footing %s at %s" % [player.global_position, at])
+		for step in YAWS:
+			for pitch: float in PITCHES:
+				player.call("look_at_angles", step * TAU / YAWS, pitch)
+				for i in 4:
+					await get_tree().physics_frame
+				await get_tree().process_frame
+				var problem := _camera_problem()
+				views += 1
+				if not problem.is_empty():
+					bad.append("%s at %s" % [problem, at])
+	if not bad.is_empty():
+		print("TEST district camera failures ", bad.slice(0, 12))
+	_result("%d district camera angles and %d landings" % [views, LOOKOUTS.size()], bad.is_empty())

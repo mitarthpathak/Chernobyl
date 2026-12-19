@@ -19,8 +19,8 @@ extends Node3D
 ##   a low-poly stand-in past NEAR_RANGE, out to WOOD_REACH metres.
 ## - The lawn shader (lawn.gdshader) on the terrain and on the mill road's
 ##   plains, which were one flat beige colour.
-## The flat tree cards go. Nothing here has collision: the edge walls already
-## keep the player in. `--no-surround` leaves it all out, to compare.
+## Trees inside the walking area come from the town kit and have collision.
+## This band of distant scenery starts beyond the real banks and fences.
 
 const STEP := 6.0
 const GRID_MIN := Vector2(-330.0, -320.0)      # x, z
@@ -28,8 +28,13 @@ const GRID_MAX := Vector2(342.0, 514.0)
 const CENTRE := Vector2(4.0, 90.0)
 ## The ground meshes the land joins (by name prefix).
 const GROUND_PREFIXES := ["ground_", "backdrop_mill_ground"]
-## Where the player can go (inside the edge walls), as x, z, width, depth.
-const PLAY := [Rect2(-31.5, -19.0, 70.5, 76.0), Rect2(-1.9, 57.0, 10.9, 64.0), Rect2(-9.3, 121.0, 28.3, 16.0)]
+## Forest exclusion footprints, in Godot X/Z metres. The ridge joins the
+## school to the freight apron and slopes down to the old county road.
+const PLAY := [
+	Rect2(-96, -46, 135, 103.35),
+	Rect2(-54, 57.35, 64, 63.65),
+	Rect2(-54, 121, 73, 16),
+]
 ## The mill and its yard buildings: no trees here.
 const BUILDINGS := [Rect2(-50.0, 131.0, 94.0, 58.0)]
 ## How close a tree may come to where the player can walk.
@@ -38,8 +43,8 @@ const TREE_CLEAR := 8.0
 const WOOD_REACH := 240.0
 ## The alder model is drawn to here; the low-poly tree from here on.
 ## Low (Intel UHD class) draws the alders to a shorter range, without shadows.
-const NEAR_RANGE := {"high": 85.0, "low": 55.0}
-const FAR_RANGE := {"high": 900.0, "low": 600.0}
+const NEAR_RANGE := {"high": 80.0, "low": 39.0}
+const FAR_RANGE := {"high": 440.0, "low": 215.0}
 ## Trees go in CHUNK-metre squares, all one model to a square (the squares
 ## differ): each square is drawn as alders within NEAR_RANGE of the camera and
 ## as low-poly trees beyond, so no tree is drawn twice or goes missing.
@@ -344,8 +349,8 @@ func _far_ring(lawn: Material) -> void:
 
 ## Roughly how far (x, z) is from the map's ground (its bounding box).
 func _map_distance(x: float, z: float) -> float:
-	var dx := maxf(maxf(-80.0 - x, x - 80.0), 0.0)
-	var dz := maxf(maxf(-22.0 - z, z - 197.0), 0.0)
+	var dx := maxf(maxf(-102.0 - x, x - 80.0), 0.0)
+	var dz := maxf(maxf(-51.0 - z, z - 197.0), 0.0)
 	return sqrt(dx * dx + dz * dz)
 
 
@@ -493,10 +498,17 @@ func _wood(ground: TriangleMesh) -> void:
 		z += spacing
 	for key: Vector3i in groups:
 		var variant := key.z
-		var near_node := _chunk(near_meshes[variant % near_meshes.size()], groups[key])
-		near_node.visibility_range_end_margin = 6.0
-		_near_nodes.append(near_node)
+		# The last rows of trees are unreachable. Keep one silhouette batch
+		# there, saving the extra MultiMesh, transforms and render instance.
+		var centre := Vector2(key.x + 0.5, key.y + 0.5) * CHUNK
+		var close: bool = _play_distance(centre) < NEAR_RANGE.high + CHUNK
+		if close:
+			var near_node := _chunk(near_meshes[variant % near_meshes.size()], groups[key])
+			near_node.visibility_range_end_margin = 6.0
+			_near_nodes.append(near_node)
 		var far_node := _chunk(far_meshes[variant], groups[key])
+		if not close:
+			far_node.set_meta("distant", true)
 		far_node.visibility_range_begin_margin = 6.0
 		far_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_far_nodes.append(far_node)
@@ -520,7 +532,7 @@ func _apply_quality(level: String) -> void:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if key == "high" \
 			else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for node in _far_nodes:
-		node.visibility_range_begin = NEAR_RANGE[key]
+		node.visibility_range_begin = 0.0 if node.has_meta("distant") else NEAR_RANGE[key]
 		node.visibility_range_end = FAR_RANGE[key]
 	for r: Array in ranged:
 		var node := r[0] as GeometryInstance3D
@@ -598,7 +610,7 @@ func _in_buildings(p: Vector2) -> bool:
 ## A dead tree in about 55 triangles, seen from NEAR_RANGE on: a leaning
 ## trunk and five branches, the alder's height (about 7 m). At that distance
 ## it is a silhouette.
-func _far_tree(seed_: int, bark: Material) -> ArrayMesh:
+static func _far_tree(seed_: int, bark: Material) -> ArrayMesh:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 77 + seed_
 	var st := SurfaceTool.new()

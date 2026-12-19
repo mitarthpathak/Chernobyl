@@ -20,7 +20,7 @@ extends Node3D
 ##
 ## Command line (after `--`, with `--world=town`):
 ##   --town-selftest   walk out of the front door to the street, test curbs,
-##                     a porch and an edge wall; prints TEST lines and quits
+##                     a porch and the connecting streets; prints TEST lines and quits
 ##   --town-perf       FPS, draw calls and triangles from three viewpoints
 
 ## The house's own exterior objects that the town replaces (projects/03-town/plan.py).
@@ -31,22 +31,26 @@ const TOWN_DROP := ["door_sill_ramp_in", "door_sill_ramp_out"]
 ## Town meshes that get trimesh collision.
 const TRIMESH_PREFIXES := ["ground_", "house_", "fence_", "car_", "barrier_", "jersey_", "fallen_tree_stump", "sign_road_closed", "bench_"]
 ## Flat or thin things that should not cast shadows.
-const NO_SHADOW_PREFIXES := ["puddles", "decals_", "detail_", "road_markings", "road_patches", "grass", "weed", "wires", "manhole", "leaf_pile", "leaves_", "ground_", "backdrop"]
+const NO_SHADOW_PREFIXES := ["repeat_standard_", "tuft_", "puddles", "decals_", "detail_", "road_markings", "road_patches", "grass", "weed", "wires", "manhole", "leaf_pile", "leaves_", "ground_", "backdrop"]
 ## Repeated props drawn as MultiMesh instances.
-const INSTANCED_PREFIXES := ["milltree_", "millpole_", "grass_", "weed_", "leaf_pile_", "manhole_", "mailbox_", "trash_can_", "tree_", "edgetree_", "pole_P", "streetlamp_P", "shrub_", "yard_drum_"]
+const INSTANCED_PREFIXES := ["repeat_", "copse_", "tuft_", "milltree_", "millpole_", "grass_", "weed_", "leaf_pile_", "manhole_", "mailbox_", "trash_can_", "tree_", "edgetree_", "pole_P", "streetlamp_P", "shrub_", "yard_drum_"]
 ## Simple cylinder colliders: name prefix -> [radius, height].
 const CYLINDERS := {"tree_": [0.26, 4.0], "pole_P": [0.17, 8.0], "trash_can_": [0.31, 0.9], "hydrant_": [0.14, 0.75]}
 ## Street furniture on the walkable ground that had no collision, so the player
 ## walked straight through it: the county road's telegraph poles (on its west
-## verge, inside the edge wall at x -1.6) and the mailboxes on the sidewalks
+## verge, on the old ditch line) and the mailboxes on the sidewalks
 ## (the house world's own mailbox is solid). Same as CYLINDERS, but put in
 ## after WorldPass has dressed the streets, so nothing it sets on the ground
 ## (verge litter, stones, decals) lands on top of one.
-const LATE_CYLINDERS := {"millpole_": [0.17, 8.0], "mailbox_": [0.2, 0.9]}
+const LATE_CYLINDERS := {
+	"edgetree_": [0.24, 4.0], "copse_": [0.22, 4.0], "milltree_": [0.16, 4.0],
+	"millpole_": [0.17, 8.0], "mailbox_": [0.2, 0.9]}
 ## Small props that fade out with distance (metres). Fog hides them sooner.
 ## Decals and street detail come from Blender in 24 m sectors ("decals_3_7"), so
 ## each sector is culled and faded on its own.
-const FADE_PREFIXES := {"ground_mill_road": 88.0, "ground_mill_yard": 46.0, "backdrop_valley": 77.0,
+## Whole sheets of ground must still be visible at the far end of the siding.
+const DISTRICT_DETAIL := {"trim_": 90.0, "close_": 46.0}
+const FADE_PREFIXES := {"backdrop_valley": 77.0,
 	"barrier_mill_": 47.0, "car_mill_": 42.0, "hydrant_": 45.0, "sign_": 55.0, "barrier_": 60.0, "jersey_": 60.0, "car_": 80.0, "wires": 70.0,
 	"decals_": 46.0, "detail_": 48.0, "mprop_": 60.0, "prop_": 60.0, "leaves_": 30.0}
 ## Instanced yard and verge clutter. A MultiMesh is one node, so one range
@@ -55,11 +59,13 @@ const FADE_PREFIXES := {"ground_mill_road": 88.0, "ground_mill_yard": 46.0, "bac
 ## High; Low multiplies it by LOW_CHUNK_FADE), past which it is culled. Before
 ## this the yards' shrubs and grass were one MultiMesh each, drawn at any
 ## distance: the shrub_ entry in FADE_PREFIXES never reached them.
-const CHUNKED_FADE := {"milltree_": 69.0, "millpole_": 83.0, "grass_": 25.0, "weed_": 30.0, "shrub_": 55.0, "leaf_pile_": 45.0, "yard_drum_": 50.0}
+const CHUNKED_FADE := {
+	"repeat_": 63.0, "copse_": 146.0, "tuft_": 37.0,
+	"milltree_": 69.0, "millpole_": 83.0, "grass_": 25.0, "weed_": 30.0, "shrub_": 55.0, "leaf_pile_": 45.0, "yard_drum_": 50.0}
 const CHUNK := 16.0
 ## Smaller squares for the grass: a range is measured from a chunk's middle, so
 ## in a 16 m square a tuft near the camera could be culled with its far corner.
-const CHUNK_SIZE := {"grass_": 8.0, "weed_": 8.0}
+const CHUNK_SIZE := {"tuft_": 10.0, "grass_": 8.0, "weed_": 8.0}
 const LOW_GRASS_FADE := 0.8
 const LOW_CHUNK_FADE := 0.6
 
@@ -68,6 +74,30 @@ const WINDOW_WARM := Color(1.0, 0.62, 0.34)
 
 ## Fixed views for screenshots and performance checks: position, target (Godot axes).
 const VIEWS := {
+	"west_street": [Vector3(-30, 1.18, 13.5), Vector3(-57.5, 1.96, 15.1)],
+	"market_square": [Vector3(-58.2, 1.27, 8), Vector3(-57.95, 1.48, -6.72)],
+	"market_side": [Vector3(-69.4, 1.27, -0.68), Vector3(-60, 0.77, -6.2)],
+	"grocer": [Vector3(-54.73, 1.28, -4.85), Vector3(-58.04, 1.34, -9.92)],
+	"ashgrove_school": [Vector3(-49.3, 1.2, 8.7), Vector3(-58, 3.45, 25.3)],
+	"school_steps": [Vector3(-59.7, 1.2, 19.4), Vector3(-57.9, 1.96, 24.93)],
+	"playground": [Vector3(-56.8, 1.24, 18), Vector3(-66.8, 0.72, 23.17)],
+	"slide": [Vector3(-47, 1.27, 18.74), Vector3(-51.6, 0.8, 22.3)],
+	"garden_lane": [Vector3(-39, 1.19, -25.2), Vector3(-11, 0.79, -32.33)],
+	"garden_2": [Vector3(-21.5, 1.19, -25.49), Vector3(-25.17, 1.22, -34.2)],
+	"garden_6": [Vector3(-8.6, 1.21, -25.6), Vector3(-2.89, 1.62, -33.5)],
+	"garden_10": [Vector3(17.39, 1.07, -26.53), Vector3(14.64, 1.44, -34.41)],
+	"allotments": [Vector3(-39.6, 1.16, -28.37), Vector3(-54.68, 0.26, -37.3)],
+	"glasshouse": [Vector3(-77.9, 1.21, -30.28), Vector3(-80.41, 0.59, -36.59)],
+	"garages": [Vector3(-53.1, 1.15, 43.3), Vector3(-66.21, 0.77, 49.39)],
+	"workbench": [Vector3(-61.61, 1.26, 49.53), Vector3(-61.52, 0.69, 54.21)],
+	"orchard": [Vector3(-76.9, 1.16, 7.81), Vector3(-83.91, 1.83, 0.8)],
+	"shed": [Vector3(-80.65, 1.09, 36.5), Vector3(-86.32, 0.48, 28.22)],
+	"upper_steps": [Vector3(-42.05, 1.2, 44.47), Vector3(-45, 2.28, 54.2)],
+	"high_path": [Vector3(-47.37, 5.23, 72.11), Vector3(-48.8, 4.32, 82.56)],
+	"mill_heights": [Vector3(-45, 3.15, 118.99), Vector3(-34.25, -0.44, 131.94)],
+	"rail_siding": [Vector3(-41.47, -1.54, 129.46), Vector3(-23.5, -0.53, 134.03)],
+	"rail_crane": [Vector3(-12.5, -1.57, 127.91), Vector3(-27.7, 0.91, 130.18)],
+	"rail_return": [Vector3(-36.9, -1.42, 132.03), Vector3(-45.33, -0.33, 123.16)],
 	"mill_road_mid": [Vector3(5.0, 0.63, 79.0), Vector3(3.6, -0.4, 102.0)],
 	"mill_gate": [Vector3(4.2, -0.96, 114.0), Vector3(3.0, 0.55, 123.0)],
 	"front_door": [Vector3(1.70, 1.62, -0.45), Vector3(2.8, 0.9, 18.0)],
@@ -104,9 +134,11 @@ var _flicker_material: StandardMaterial3D
 var _flicker_emission := 1.0
 var _noise := FastNoiseLite.new()
 var _time := 0.0
+var _horizon: Array[MultiMeshInstance3D] = []
+var _alder_models := {}
 var _quality := ""
 var _advanced_quality := false
-var _chunks: Array = []          # [MultiMeshInstance3D, fade distance on High, is grass]
+var _chunks: Array = []          # [GeometryInstance3D, fade distance on High, is grass]
 var _leaves: FallingLeaves       # scripts/falling_leaves.gd
 var _life: TownLife              # scripts/town_life.gd: moths at the lamps, crows by day
 var _shadow_timer := 0.0
@@ -135,6 +167,8 @@ func _ready() -> void:
 	if Engine.is_editor_hint():
 		return
 	var town: Node3D = $Town
+	get_viewport().use_occlusion_culling = true
+	_trim_home()
 	await LoadingScreen.step("The town")
 	_make_house_fills()
 	var seated := MillRoadGround.seat(town)   # the county road's trees and grass onto its ground (world/mill_road_ground.gd)
@@ -167,6 +201,10 @@ func _ready() -> void:
 		_open_front_doors()
 	if "--town-selftest" in args:
 		_self_test.call_deferred()
+	elif "--district-selftest" in args:
+		DistrictTest.run_district(self)
+	elif "--homes-selftest" in args:
+		HomesTest.run_homes(self)
 	elif "--jump-selftest" in args:
 		JumpTest.run_jumps(self)       # running jumps everywhere come back down (jump_test.gd)
 	elif "--camera-selftest" in args:
@@ -193,6 +231,19 @@ func _strip_house(house: Node) -> void:
 				child.free()
 
 
+## Do not draw all the contents of 14 through a wall from the siding.
+## Keep the shell, porch and glazing at all distances.
+func _trim_home() -> void:
+	var interior := AABB(Vector3(0.055, -0.12, -7.94), Vector3(7.19, 5.89, 7.88))
+	for mesh: MeshInstance3D in $House.find_children("*", "MeshInstance3D", true, false):
+		if not mesh.mesh or not interior.encloses(mesh.global_transform * mesh.get_aabb()):
+			continue
+		if mesh.name.begins_with("wall_") or mesh.name.begins_with("glass_"):
+			continue
+		mesh.visibility_range_end_margin = 2.0
+		_chunks.append([mesh, 47.0, false])
+
+
 func _open_front_doors() -> void:
 	for pair in [["door_front", -95.0], ["door_screen", -105.0]]:
 		var door := get_node_or_null("House/" + pair[0]) as Node3D
@@ -206,6 +257,20 @@ func _setup_lights(town: Node) -> void:
 	_street_lights.clear()
 	_flicker.clear()
 	for child in town.get_children():
+		if child is Light3D:
+			child.light_cull_mask &= ~HouseLights.RESIDENCES
+		if child is SpotLight3D and child.name == &"street_workbench":
+			var tube := child as SpotLight3D
+			tube.light_color = Color(0.71, 0.89, 0.80)
+			tube.light_energy = 3.9
+			tube.spot_angle = 33.0
+			tube.spot_range = 3.62
+			tube.spot_attenuation = 0.78
+			tube.distance_fade_enabled = true
+			tube.distance_fade_begin = 28.0
+			tube.distance_fade_length = 9.0
+			tube.light_bake_mode = Light3D.BAKE_DISABLED
+			continue
 		if not child is OmniLight3D:
 			continue
 		var lamp := child as OmniLight3D
@@ -214,15 +279,19 @@ func _setup_lights(town: Node) -> void:
 			# The house's own street light had energy 3; out on the street the lamps
 			# have to hold their pools against the moon, so they are stronger.
 			lamp.light_color = SODIUM
-			lamp.light_energy = 9.0
+			var foot := n.begins_with("street_sodium_foot")
+			lamp.light_energy = 4.2 if foot else 9.0
 			# 16 m on High and Low alike: at 24 m (High used to) each lamp lit the
 			# whole of every facade near it and the night street went orange;
 			# at 16 m they make pools and the moon keeps the rest cold.
-			lamp.omni_range = 16.0
+			lamp.omni_range = 11.5 if foot else 16.0
 			lamp.omni_attenuation = 1.1
 			lamp.light_volumetric_fog_energy = 3.0
 			lamp.shadow_enabled = true
-			lamp.omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID   # two shadow passes, not six
+			# The GL renderer supports only cube shadows, including the first
+			# frame before the quality budget disables distant lights.
+			if RenderingServer.get_current_rendering_method() != "gl_compatibility":
+				lamp.omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID
 			lamp.shadow_bias = 0.06
 			lamp.shadow_blur = 1.6
 			lamp.light_size = 0.15
@@ -284,6 +353,7 @@ func _make_house_fills() -> void:
 		l.shadow_enabled = false
 		l.omni_range = f[2]
 		l.omni_attenuation = 0.8
+		HouseLights.confine(l, HouseLights.HOME_LAYER)
 		l.add_to_group("night_fill")
 		add_child(l)
 		_fills[l] = f[1]
@@ -389,6 +459,9 @@ func _apply_quality(high: bool) -> void:
 	RenderingServer.positional_soft_shadow_filter_set_quality(filter)
 	if not high and not fixed_scale:
 		get_viewport().scaling_3d_scale = 0.72 if _quality == "medium" else LOW_SCALE
+	for batch in _horizon:
+		batch.visibility_range_begin = 78.0 if high else 78.0 * LOW_CHUNK_FADE
+		batch.visibility_range_end = 238.0 if high else 141.0
 	for chunk in _chunks:
 		var low: float = LOW_GRASS_FADE if chunk[2] else LOW_CHUNK_FADE
 		(chunk[0] as GeometryInstance3D).visibility_range_end = chunk[1] * (1.0 if high else low)
@@ -485,6 +558,8 @@ func _update_indoor_fog(main: Node, delta: float) -> void:
 		return
 	var at := camera.global_position
 	var inside := not _advanced_quality and HOUSE_INDOORS.has_point(Vector2(at.x, at.z)) and at.y < 7.0
+	if not _advanced_quality and not inside and main.get("homes"):
+		inside = main.homes.contains(at)
 	var was := _indoors
 	_indoors = move_toward(_indoors, 1.0 if inside else 0.0, delta * 1.5)
 	if _indoors <= 0.0 and was <= 0.0:
@@ -524,6 +599,7 @@ func _starts(n: String, prefixes: Array) -> bool:
 
 
 func _setup_town(town: Node3D) -> Dictionary:
+	var lawn: ShaderMaterial
 	var stats := {"bodies": 0, "meshes": 0, "instanced": 0, "multimeshes": 0}
 	var groups := {}                     # Mesh -> Array of MeshInstance3D
 	var flicker_heads: Array[String] = []          # "street_sodium_P5_flicker" -> "streetlamp_P5"
@@ -537,7 +613,11 @@ func _setup_town(town: Node3D) -> Dictionary:
 			child.free()
 			continue
 		if child is StaticBody3D:
-			stats["bodies"] += 1         # curb ramps, step ramps, edge walls ("-convcolonly" in Blender)
+			# The stair balusters are handrails. A mantle onto their air gaps
+			# would let the player stand on a narrow strip above a fall.
+			if String(child.name) in ["solid_school_stair", "solid_freight_stair"]:
+				child.set_meta("no_climb", true)
+			stats["bodies"] += 1
 			continue
 		if not child is MeshInstance3D:
 			continue
@@ -563,8 +643,13 @@ func _setup_town(town: Node3D) -> Dictionary:
 					water.metallic_specular = 0.3
 					water.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 		if n.begins_with("ground_lawns"):
-			_lawn_material(mi)
-		if _starts(n, TRIMESH_PREFIXES):
+			if lawn == null:
+				lawn = _lawn_shader()
+			_lawn_material(mi, lawn)
+		if n.begins_with("entry_"):
+			_entry_body(mi)
+			stats["bodies"] += 1
+		elif _starts(n, TRIMESH_PREFIXES):
 			mi.create_trimesh_collision()
 			stats["bodies"] += 1
 		for prefix in CYLINDERS:
@@ -574,6 +659,10 @@ func _setup_town(town: Node3D) -> Dictionary:
 		for prefix in LATE_CYLINDERS:
 			if n.begins_with(prefix) and absf(mi.rotation.x) < 0.5:
 				_late_cylinders.append([mi.position, LATE_CYLINDERS[prefix][0] * mi.scale.x, LATE_CYLINDERS[prefix][1], "col_" + n])
+		for prefix in DISTRICT_DETAIL:
+			if n.begins_with(prefix):
+				mi.visibility_range_end_margin = 5.0
+				_chunks.append([mi, DISTRICT_DETAIL[prefix], false])
 		for prefix in FADE_PREFIXES:
 			if n.begins_with(prefix):
 				mi.visibility_range_end = FADE_PREFIXES[prefix]
@@ -622,7 +711,10 @@ func _setup_town(town: Node3D) -> Dictionary:
 			# transparent pass, which cost more than the culling saved.
 			node.visibility_range_end_margin = 6.0
 			node.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
-			_chunks.append([node, CHUNKED_FADE[key[3]], key[3] in CHUNK_SIZE])
+			if String(first.name).begins_with("copse_alder"):
+				_alder_pair(town, node, list)
+			else:
+				_chunks.append([node, CHUNKED_FADE[key[3]], key[3] in CHUNK_SIZE])
 			stats["chunks"] = stats.get("chunks", 0) + 1
 		town.add_child(node)
 		for mi in list:
@@ -632,10 +724,56 @@ func _setup_town(town: Node3D) -> Dictionary:
 	return stats
 
 
+## Thin branches take more vertices than the mill itself from the west
+## junction. Reuse the distant wood's 54-triangle alders on the same roots.
+func _alder_pair(town: Node3D, near_node: MultiMeshInstance3D, sources: Array) -> void:
+	var mesh := near_node.multimesh.mesh
+	if not _alder_models.has(mesh):
+		_alder_models[mesh] = WorldSurround._far_tree(
+			_alder_models.size() + 5, mesh.surface_get_material(0)
+		)
+	var far := MultiMeshInstance3D.new()
+	far.name = "fringe_" + String(near_node.name)
+	far.position = near_node.position
+	far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	far.visibility_range_begin_margin = 2.0
+	near_node.visibility_range_end_margin = 2.0
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = _alder_models[mesh]
+	mm.instance_count = sources.size()
+	for i in sources.size():
+		var tree := sources[i] as Node3D
+		mm.set_instance_transform(i, tree.transform.translated(-far.position))
+	far.multimesh = mm
+	town.add_child(far)
+	_horizon.append(far)
+	_chunks.append([near_node, 78.0, false])
+
+
+## A single smooth slab on the hinge. The handle and mouldings are visual.
+func _entry_body(leaf: MeshInstance3D) -> void:
+	var spec: Dictionary = leaf.get_meta("extras")
+	var width := float(spec.leaf_width) - 0.01
+	var height := float(spec.leaf_height) - 0.03
+	var side := -1.0 if spec.reverse else 1.0
+	var box := BoxShape3D.new()
+	box.size = Vector3(width, height, 0.089)
+	var shape := CollisionShape3D.new()
+	shape.shape = box
+	shape.position = Vector3(side * (width * 0.5 - 0.02), height * 0.5 + 0.021, 0)
+	var body := StaticBody3D.new()
+	body.name = "Leaf"
+	body.add_child(shape)
+	leaf.add_child(body)
+	leaf.set_meta("closed_y", leaf.rotation.y)
+	leaf.add_to_group("town_entries")
+
+
 ## The lawns: scripts/lawn.gdshader on every surface of ground_lawns, blending
 ## dead grass, bare earth (where the mesh's vertex alpha says) and leaf litter.
 ## The vacant lot (lawn_leafy) is mostly leaves.
-func _lawn_material(mi: MeshInstance3D) -> void:
+func _lawn_shader() -> ShaderMaterial:
 	var tex := func(set_id: String, part: String) -> Texture2D:
 		return load("res://assets/town/textures/%s_%s_2k.jpg" % [set_id, part]) as Texture2D
 	var noise := NoiseTexture2D.new()
@@ -661,6 +799,10 @@ func _lawn_material(mi: MeshInstance3D) -> void:
 	base.set_shader_parameter("grass_normal", PhotoTextures.bump_normal(lawn_photo, 3.0))
 	base.set_shader_parameter("dirt_albedo", mud_photo)     # wet mud, ruts
 	base.set_shader_parameter("dirt_normal", PhotoTextures.bump_normal(mud_photo, 3.0))
+	return base
+
+
+func _lawn_material(mi: MeshInstance3D, base: ShaderMaterial) -> void:
 	for surface in mi.mesh.get_surface_count():
 		var old := mi.mesh.surface_get_material(surface)
 		var mat := base.duplicate() as ShaderMaterial
@@ -826,13 +968,13 @@ func _self_test() -> void:
 		dock.z, dock.y, "PASS" if dock.z >= 135.4 and absf(dock.y + 2.455) < 0.15 else "FAIL"])
 	if dock.z < 135.4:
 		print("TEST   blocked by %s" % await _blocker(player))
-	# The county road's telegraph poles stand on its west verge, inside the
-	# edge wall (x -1.6): walking at one (millpole_1, x -0.67, z 79) stops at it.
+	# The county road's telegraph poles stand on its west verge.
+	# Walking at one (millpole_1, x -0.67, z 79) stops at it.
 	player.global_position = Vector3(0.9, -0.9, 79.0)
 	player.reset_physics_interpolation()
 	await _walk(player, PI / 2.0, 2.5)
 	var pole_x := player.global_position.x
-	print("TEST Mill Road telegraph pole stops the player: stopped at x=%.2f (pole at -0.67, edge wall at -1.6; want > -0.5): %s" % [
+	print("TEST Mill Road telegraph pole stops the player: stopped at x=%.2f (pole at -0.67, want > -0.5): %s" % [
 		pole_x, "PASS" if pole_x > -0.5 else "FAIL"])
 	# and the mailbox by the gate (mailbox_0, x 2.92..3.14), walking west along the sidewalk
 	player.global_position = Vector3(5.0, -0.35, 8.9)
@@ -848,7 +990,7 @@ func _self_test() -> void:
 	await _walk(player, 0.0, 3.5)
 	print("TEST curb: from the road to y=%.2f at z=%.1f (sidewalk is -0.40, fence at 8.4)" % [
 		player.global_position.y, player.global_position.z])
-	# Onto a neighbour's porch (16 Ashgrove Street) and against its locked door.
+	# Onto a neighbour's porch (16 Ashgrove Street) and against its closed door.
 	player.global_position = Vector3(19.4, -0.4, 7.5)
 	await _walk(player, 0.0, 6.0)
 	print("TEST neighbour porch: y=%.2f at z=%.1f (deck is -0.02, door at -0.2)" % [
@@ -856,10 +998,11 @@ func _self_test() -> void:
 	# Along Ashgrove to the east end.
 	player.global_position = Vector3(30.0, -0.5, 14.2)
 	await _walk(player, -PI / 2.0, 6.0)
-	print("TEST east end: stopped at x=%.1f (the fallen tree's crown is in the way from 32.5, its trunk crosses at 34.8, edge wall at 39)" % player.global_position.x)
+	print("TEST east end: stopped at x=%.1f (the fallen tree's crown is in the way from 32.5, its trunk crosses at 34.8)" % player.global_position.x)
 	player.global_position = Vector3(-24.0, -0.5, 14.2)
 	await _walk(player, PI / 2.0, 6.0)
-	print("TEST west end: stopped at x=%.1f (barriers at -29, edge wall at -31)" % player.global_position.x)
+	print("TEST Ashgrove west past the old barricade at x=-29, reached %.2f: %s" % [
+		player.global_position.x, "PASS" if player.global_position.x < -30.4 else "FAIL"])
 	await _fallen_tree_checks(player)
 	await _camera_checks(player)
 	await ErrorCatcher.quit_quietly(get_tree())     # no footstep left playing at exit

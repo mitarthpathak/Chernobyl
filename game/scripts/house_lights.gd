@@ -2,6 +2,12 @@ class_name HouseLights
 ## The lights that arrive with the house model, configured in one place so
 ## the running game and the editor (for baking lightmaps) see the same thing.
 
+# Keep layer 1 for existing decals and outdoor illumination. An additional
+# bit identifies the house to its window lights and shadow casters.
+const HOME_LAYER := 1 << 5
+const ACTOR_LAYER := 1 << 19
+# Layer bits 6..17 are private to the residences on lots L2..L13.
+const RESIDENCES := 0xfff << 6
 const WARM := Color(1.0, 0.62, 0.34)
 const MOONLIGHT := Color(0.50, 0.66, 1.0)
 const SODIUM := Color(1.0, 0.55, 0.20)
@@ -20,6 +26,7 @@ static func apply(root: Node) -> Dictionary:
 			stack.append(child)
 		if node is MeshInstance3D:
 			var mesh := node as MeshInstance3D
+			mesh.layers |= HOME_LAYER
 			var mesh_name := String(mesh.name)
 			# What the lightmap bake should leave alone. Doors move, so they take
 			# their light from the probes; decals, glass and haze get no lightmap.
@@ -71,6 +78,8 @@ static func apply(root: Node) -> Dictionary:
 			elif n.contains("porch"):
 				lamp.light_energy = 0.8
 				lamp.omni_range = 5.0
+			elif not n.contains("porch"):
+				confine(lamp, HOME_LAYER)
 			if n.contains("flicker"):
 				lamp.light_energy = 0.5
 				lamp.light_bake_mode = Light3D.BAKE_DISABLED   # it changes, so it cannot be baked
@@ -84,6 +93,17 @@ static func apply(root: Node) -> Dictionary:
 				lamp.omni_range = 2.6
 			result["lamps"].append(lamp)
 	return result
+
+
+## Keep a room's light and shadow map local. Outdoors this avoids rendering
+## a shadow pass for every lamp on a far side of the street.
+static func confine(lamp: Light3D, layer: int, distance := 14.0) -> void:
+	lamp.light_cull_mask = layer | ACTOR_LAYER
+	lamp.shadow_caster_mask = layer | ACTOR_LAYER
+	lamp.distance_fade_enabled = true
+	lamp.distance_fade_begin = distance
+	lamp.distance_fade_shadow = distance + 4.5
+	lamp.distance_fade_length = 4.0
 
 
 ## Fog for the Low quality preset, blended by how far outdoors the camera is

@@ -28,6 +28,13 @@ static var _all: TriangleMesh
 ## (its own signs, posts and litter count as solid too).
 static func build(town: Node3D, road: Node3D) -> Dictionary:
 	var t0 := Time.get_ticks_msec()
+	var cache := DressingCache.new("road", town)
+	var kits := {}
+	var stats := cache.restore(kits)
+	if not stats.is_empty():
+		_finish(road, kits.detail, kits.props)
+		stats["ms"] = Time.get_ticks_msec() - t0
+		return stats
 	var ground: Array = []
 	var solid: Array = []
 	for n in town.get_children():
@@ -48,7 +55,6 @@ static func build(town: Node3D, road: Node3D) -> Dictionary:
 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9133
-	var stats := {}
 	var k := MillKit.new()       # stones, asphalt, wood: textured MillKit sets
 	var props := MillKit.new()   # SmallProps things
 	stats["stones"] = _stones(k, rng)
@@ -58,19 +64,31 @@ static func build(town: Node3D, road: Node3D) -> Dictionary:
 	stats["cones"] = _gate_cones(props, k, rng)
 	stats["suitcase"] = _suitcase(props, rng)
 	stats["thrown"] = _thrown(props, rng)
+	_ground = null
+	_all = null
+	stats["triangles"] = k.triangle_count() + props.triangle_count()
+	k.keep_indexed = true
+	props.keep_indexed = true
+	_finish(road, k, props)
+	cache.save({"detail": k, "props": props}, stats)
+	stats["ms"] = Time.get_ticks_msec() - t0
+	return stats
+
+
+static func _finish(road: Node3D, k: MillKit, props: MillKit) -> void:
 	k.build(road, "road_detail", true)
 	for mi in road.get_children():
 		if mi is MeshInstance3D and String(mi.name).begins_with("road_detail_"):
 			(mi as MeshInstance3D).visibility_range_end = 60.0
 	SP.finish(props, road, "road_props", true, 50.0)
-	_ground = null
-	_all = null
-	stats["triangles"] = k.triangle_count() + props.triangle_count()
-	stats["ms"] = Time.get_ticks_msec() - t0
-	return stats
 
 
 # --- Looking things up -----------------------------------------------------------------
+
+# All placements are on the sloped road. Building the triangle accelerator
+# from every vehicle and yard in town costs more than the scatter itself.
+const VERGES := AABB(Vector3(-6, -10, 57), Vector3(22, 22, 65))
+
 
 static func _faces(nodes: Array) -> PackedVector3Array:
 	var out := PackedVector3Array()
@@ -84,7 +102,8 @@ static func _faces(nodes: Array) -> PackedVector3Array:
 		if mi.mesh == null:
 			continue
 		var x := mi.global_transform if mi.is_inside_tree() else mi.transform
-		out.append_array(x * mi.mesh.get_faces())
+		if VERGES.intersects(x * mi.get_aabb()):
+			out.append_array(x * mi.mesh.get_faces())
 	return out
 
 

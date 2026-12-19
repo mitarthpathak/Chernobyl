@@ -31,6 +31,8 @@ const BRAKING := 10.0
 const ARM_LENGTH := 1.9
 const ARM_LENGTH_AIMING := 1.15
 const SHOULDER := Vector3(0.32, 0.0, 0.0)          # the third-person camera, over the right shoulder
+const ROOM_SHOULDER := Vector3(0.56, 0.153, 0.0)
+const ROOM_ARM := 0.709
 const PIVOT_HEIGHT := 1.5
 const FOV_THIRD := 72.0
 const FOV_FIRST := 75.0
@@ -47,6 +49,7 @@ const READY_UP := 0.075
 const READY_LEFT := 0.075
 
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+var in_small_room := false
 
 var _pivot: Node3D
 var _arm: SpringArm3D
@@ -59,6 +62,7 @@ var first_person := false        # V: the camera at the eyes instead of over the
 ## A menu has the mouse and keyboard (the World menu, F4): the player stands
 ## still, the camera does not turn, and clicks stay with the menu.
 var input_locked := false
+var _room_view := 0.0
 
 var _eye := Vector3(0.0, EYE_HEIGHT, 0.0)   # first-person camera, relative to the player (world axes)
 var _crosshair: Control
@@ -70,6 +74,8 @@ func _ready() -> void:
 	floor_max_angle = deg_to_rad(46.0)      # the stair ramp is 31 degrees
 	floor_snap_length = STEP_HEIGHT         # stay on the ramp, and on the ground down a step
 	collision_layer = 2
+	# Do not inherit the velocity of a rolling tyre or a kicked plank when stepping off.
+	platform_floor_layers = 1
 	collision_mask = 1 | 4              # the world, and loose physics props (scripts/world/physics_props.gd)
 
 	var shape := CollisionShape3D.new()
@@ -160,7 +166,7 @@ func _ready() -> void:
 ## and only that one: the flashlight leaves it out (light_cull_mask), so the
 ## body neither catches the beam nor throws its shadow down it. Every other
 ## light, camera and probe still sees all layers.
-const PLAYER_LAYER := 1 << 19
+const PLAYER_LAYER := HouseLights.ACTOR_LAYER
 
 func _own_layer(node: Node) -> void:
 	for n in node.find_children("*", "GeometryInstance3D", true, false):
@@ -279,7 +285,8 @@ func _safe_shoulder() -> Vector3:
 		_shoulder_probe = SphereShape3D.new()
 		_shoulder_probe.radius = 0.2
 	var from := _pivot.global_position
-	var to := _pivot.global_transform * SHOULDER
+	var offset := SHOULDER.lerp(ROOM_SHOULDER, _room_view)
+	var to := _pivot.global_transform * offset
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = _shoulder_probe
 	q.transform = Transform3D(Basis(), from)
@@ -287,7 +294,7 @@ func _safe_shoulder() -> Vector3:
 	q.collision_mask = 1
 	q.exclude = [get_rid()]
 	var safe := get_world_3d().direct_space_state.cast_motion(q)
-	return SHOULDER * (safe[0] if safe.size() > 0 else 1.0)
+	return offset * (safe[0] if safe.size() > 0 else 1.0)
 
 
 var _shoulder_probe: SphereShape3D
@@ -516,6 +523,7 @@ func _after_move(delta: float, climbing: bool) -> void:
 		rig.set_equipped(true)
 	if rig:
 		rig.aiming = aiming
+		rig.close_quarters = in_small_room
 		rig.aim_yaw = _pivot.rotation.y
 		rig.look_pitch = _pivot.rotation.x
 		rig.position = offset
@@ -535,7 +543,12 @@ func _after_move(delta: float, climbing: bool) -> void:
 		camera.fov = move_toward(camera.fov, FOV_FIRST_AIMING if aiming else FOV_FIRST, delta * 90.0)
 		_crosshair.visible = not aiming
 	elif rig:
-		var length := ARM_LENGTH_AIMING if rig.aiming else ARM_LENGTH
+		# A short arm keeps the player's back clear of door switches and
+		# shelf items. Ease at the threshold, so looking around the room
+		# never starts a zoom when the focus moves between objects.
+		var close := in_small_room and not rig.aiming
+		_room_view = move_toward(_room_view, 1.0 if close else 0.0, delta * 2.8)
+		var length := ARM_LENGTH_AIMING if rig.aiming else lerpf(ARM_LENGTH, ROOM_ARM, _room_view)
 		_arm.spring_length = move_toward(_arm.spring_length, length, delta * 4.0)
 	if not first_person:
 		# the camera rides up a step with the body's drawn place, not the capsule's jump

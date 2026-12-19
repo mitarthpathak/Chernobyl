@@ -89,24 +89,38 @@ func _make_windows(house: Node3D) -> void:
 			else Vector3(0.0, 0.0, signf(middle.z - c.z))
 		var width := maxf(box.size.x, box.size.z)
 		var area := width * box.size.y
-		var spot := SpotLight3D.new()
-		spot.name = "daylight_" + nm.trim_prefix("glass_")
-		spot.light_color = Color(0.86, 0.9, 1.0)
-		spot.spot_range = WINDOW_RANGE
-		spot.spot_angle = WINDOW_ANGLE
-		spot.spot_angle_attenuation = 0.8
-		spot.spot_attenuation = 1.2
-		spot.light_specular = 0.25
-		spot.shadow_enabled = true
-		spot.shadow_blur = 2.5
-		spot.light_volumetric_fog_energy = 0.0
-		spot.light_energy = 0.0
-		spot.visible = false
-		main.add_child(spot)
-		var at := c + inward * WINDOW_INSET
-		spot.global_transform = Transform3D(Basis.looking_at(inward - Vector3(0.0, WINDOW_DIP, 0.0), Vector3.UP), at)
-		windows.append(spot)
-		_area[spot] = area
+		add_window(main, nm.trim_prefix("glass_"), c, inward, area, HouseLights.HOME_LAYER)
+
+
+func add_window(parent: Node, label: String, c: Vector3, inward: Vector3,
+		area: float, layer: int) -> SpotLight3D:
+	var spot := SpotLight3D.new()
+	spot.name = "daylight_" + label
+	spot.light_color = Color(0.86, 0.9, 1.0)
+	spot.spot_range = WINDOW_RANGE
+	spot.spot_angle = WINDOW_ANGLE
+	spot.spot_angle_attenuation = 0.8
+	spot.spot_attenuation = 1.2
+	spot.light_specular = 0.25
+	spot.shadow_enabled = true
+	spot.shadow_blur = 2.5
+	spot.light_volumetric_fog_energy = 0.0
+	spot.light_energy = 0.0
+	spot.visible = false
+	HouseLights.confine(spot, layer, 9.0)
+	parent.add_child(spot)
+	var at := c + inward * WINDOW_INSET
+	spot.global_transform = Transform3D(Basis.looking_at(inward - Vector3(0.0, WINDOW_DIP, 0.0), Vector3.UP), at)
+	windows.append(spot)
+	_area[spot] = area
+	spot.tree_exiting.connect(_forget.bind(spot), CONNECT_ONE_SHOT)
+	_daylight = -1.0
+	return spot
+
+
+func _forget(spot: SpotLight3D) -> void:
+	_area.erase(spot)
+	windows.erase(spot)
 
 
 func _process(delta: float) -> void:
@@ -148,6 +162,8 @@ func _update(delta: float, force: bool) -> void:
 		return
 	var at := camera.global_position
 	var inside := HOUSE.has_point(Vector2(at.x, at.z)) and at.y < HOUSE_TOP
+	if not inside and main.get("homes"):
+		inside = main.homes.contains(at)
 	_indoors = 1.0 if force and inside else move_toward(_indoors, 1.0 if inside else 0.0, delta / EASE)
 	var f := smoothstep(0.0, 1.0, _indoors) * day
 	if f <= 0.0 and not _applied:

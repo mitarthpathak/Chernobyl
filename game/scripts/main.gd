@@ -36,6 +36,7 @@ const FOG_COLOR := Color(0.035, 0.045, 0.060)
 const TV_POSITION := Vector3(6.75, 0.78, -0.92)
 
 var house: Node3D
+var homes: TownHomes
 var player: CharacterBody3D
 var world_env: WorldEnvironment
 var moon: DirectionalLight3D
@@ -103,6 +104,9 @@ func _exit_tree() -> void:
 
 
 func _ready() -> void:
+	if "--worker-selftest" in OS.get_cmdline_user_args():
+		WorkerTest.start(self)
+		return
 	DisplayMode.apply_saved()       # fullscreen, or the window the player chose (scripts/display_mode.gd)
 	_setup_input()
 	add_child(DisplayMode.Keys.new())   # F11 / Alt+Enter, also over the pause menu
@@ -133,7 +137,9 @@ func _ready() -> void:
 	await LoadingScreen.step("The player")
 	_load_quality()
 	LightingPresets.attach(self)    # time-of-day presets and brightness (F2, F4)
-	HouseDaylight.attach(self)      # light through the windows by day, less ambient indoors (scripts/world/house_daylight.gd)
+	var daylight := HouseDaylight.attach(self)
+	if get_tree().has_group("town_entries"):
+		homes = TownHomes.attach(self, daylight)
 	GameFeel.attach(self)           # title, pause menu, sound, camera feel, HUD (scripts/feel/)
 	await LoadingScreen.step("Ready")
 	if loading:
@@ -205,6 +211,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		# E is also "up" for the free camera (F6): it must not swing a door
 		# by the player standing somewhere else. Nor with the World menu open.
 		if not _player_in_control():
+			return
+		if homes and not homes.active.is_empty() and homes.focus.interact():
+			get_viewport().set_input_as_handled()
 			return
 		var door := _nearest_door()
 		if door:
@@ -298,10 +307,17 @@ func _nearest_door() -> Node3D:
 		if facing < -0.3 and distance > 0.9:
 			continue
 		var score := distance - 0.6 * facing
-		if score < best_score:
+		if score < best_score and _can_reach(centre, door):
 			best_score = score
 			best = door
 	return best
+
+
+func _can_reach(at: Vector3, target: Node3D) -> bool:
+	var start := player.global_position + Vector3.UP * 1.36
+	var ray := PhysicsRayQueryParameters3D.create(start, at, 1)
+	var hit := player.get_world_3d().direct_space_state.intersect_ray(ray)
+	return hit.is_empty() or target == hit.collider or target.is_ancestor_of(hit.collider)
 
 
 func toggle_door(door: Node3D) -> void:
@@ -314,8 +330,15 @@ func toggle_door(door: Node3D) -> void:
 		and (_door_tweens[door] as Tween).is_running()
 	var is_open: bool = _door_open[door] if moving \
 		else absf(angle_difference(door.rotation.y, closed)) > absf(swing) * 0.5
-	var target := closed if is_open else closed + swing
-	_door_open[door] = not is_open
+	_send_door(door, not is_open)
+	if door.has_meta("mate"):
+		_send_door(door.get_meta("mate") as Node3D, not is_open)
+
+
+func _send_door(door: Node3D, opening: bool) -> void:
+	var closed: float = door.get_meta("closed_y")
+	var target := closed + deg_to_rad(_door_swing(door)) if opening else closed
+	_door_open[door] = opening
 	if _door_tweens.has(door) and is_instance_valid(_door_tweens[door]):
 		(_door_tweens[door] as Tween).kill()
 	# in physics steps, so the door is drawn smoothly in between (physics interpolation)
@@ -404,6 +427,7 @@ func _setup_lights() -> void:
 
 	var tv := OmniLight3D.new()
 	tv.name = "light_tv_flicker"
+	HouseLights.confine(tv, HouseLights.HOME_LAYER)
 	tv.position = TV_POSITION
 	tv.light_color = TV_COLOR
 	tv.light_energy = 1.6
@@ -631,9 +655,16 @@ func _player_in_control() -> bool:
 func _update_prompt() -> void:
 	if not _prompt:
 		return
+	if homes and homes.focus.visible and (homes.active.is_empty() or not _player_in_control()):
+		homes.focus.hide()
 	if not _player_in_control():
 		_prompt.text = ""
 		return
+	if homes and not homes.active.is_empty():
+		var hint := homes.focus.hint()
+		if not hint.is_empty():
+			_prompt.text = hint
+			return
 	var door := _nearest_door()
 	_prompt.text = ("E  %s door" % ("close" if _door_open[door] else "open")) if door else ""
 

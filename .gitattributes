@@ -38,3 +38,6 @@
 *.mp3   binary
 *.gltf  text
 *.obj   text
+
+# The town importer reads this binary UV cache alongside the street mesh.
+/game/assets/town/town.gltf.unwrap_cache filter=lfs diff=lfs merge=lfs -text

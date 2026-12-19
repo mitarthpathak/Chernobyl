@@ -214,7 +214,7 @@ def gable_vent(mb, wf, colour, z_mid):
 
 
 def door_dressing(mb, wf, door_u0, door_w, lot_key, colour, rng, lights, lit=False):
-    """Number plaque, lantern, kick plate and letter slot at a front door."""
+    """Number plaque and lantern beside a front door."""
     u1 = door_u0 + door_w
     cell = NUMBER_CELL.get(lot_key)
     if cell is not None:
@@ -229,9 +229,6 @@ def door_dressing(mb, wf, door_u0, door_w, lot_key, colour, rng, lights, lit=Fal
     wbox(mb, wf, lu - 0.08, lu + 0.08, 1.98, 2.02, 0.03, 0.18, "metal_painted", (0.2, 0.2, 0.2))
     if lit:
         lights.append(wf.at(lu, 1.88, 0.3))
-    inset = -0.10
-    wquad(mb, wf, door_u0 + 0.04, u1 - 0.04, 0.03, 0.22, inset + 0.004, "chrome_dull")                              # kick plate
-    wbox(mb, wf, door_u0 + 0.30, u1 - 0.30, 0.99, 1.04, inset + 0.002, inset + 0.012, "chrome_dull")                # letter slot
 
 
 # --- porch furniture ---------------------------------------------------------------------------

@@ -1,22 +1,21 @@
 class_name CharacterLook
 extends RefCounted
-## The character's materials, finished (CharacterRig calls apply() once the
-## model is in): the FBX from Mixamo brings only base colours, so every
-## surface came in flat, with no normal map and a roughness of 1.0. The maps
-## are MakeHuman's own (projects/03-character/textures, copied in by
-## projects/03-character/face_detail.py), on the same UV layout:
-##
-##   skin    stubble on the face (skin_face.png), normal and roughness maps,
-##           light scattering under the skin, a soft sheen at grazing angles
-##   eyes    wet: smooth, with a clear coat
-##   lashes  a little less matte (their soft blended edges are kept)
-##   hair    a gentle normal map and a little sheen
-##   outfit and boots: normal and roughness maps
+## The GLB supplies the cut, dye, wear, seam occlusion and UVs. Bind the
+## textures once here so the face, hair and shoes can share their existing
+## images with the FBX. Keep colour and alpha cutouts in --flat-look too.
 
 const DIR := "res://assets/character/"
+const BASE := {
+	"skin": "skin_face.png",
+	"eyes": "workwear/hazel.png",
+	"lashes": "character_2.png",
+	"hair": "character_4.png",
+	"boots": "character_7.png",
+}
+const WEAVES := {"canvas": 0.82, "rib": 0.91, "flannel": 0.65, "hide": 0.8, "hardware": 0.16}
 
 
-static func apply(model: Node) -> int:
+static func apply(model: Node, flat := false) -> int:
 	var done := 0
 	for node in model.find_children("*", "MeshInstance3D", true, false):
 		var mi := node as MeshInstance3D
@@ -27,13 +26,23 @@ static func apply(model: Node) -> int:
 			if source == null:
 				continue
 			var m := source.duplicate() as StandardMaterial3D
-			if _finish(m, source.resource_name):
+			if _finish(m, source.resource_name, flat):
 				mi.set_surface_override_material(i, m)
 				done += 1
 	return done
 
 
-static func _finish(m: StandardMaterial3D, kind: String) -> bool:
+static func _finish(m: StandardMaterial3D, kind: String, flat: bool) -> bool:
+	if kind in WEAVES:
+		return _weave(m, kind, flat)
+	if kind in BASE and m.albedo_texture == null:
+		_tex(m, "albedo_texture", BASE[kind])
+		m.vertex_color_use_as_albedo = true
+		m.vertex_color_is_srgb = true
+		if kind in ["hair", "lashes"]:
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
+	if flat:
+		return kind in BASE
 	match kind:
 		"skin":
 			_tex(m, "albedo_texture", "skin_face.png")
@@ -52,7 +61,7 @@ static func _finish(m: StandardMaterial3D, kind: String) -> bool:
 			m.clearcoat = 1.0
 			m.clearcoat_roughness = 0.03
 		"lashes":
-			m.roughness = 0.7          # the brows and lashes keep their soft blended edges
+			m.roughness = 0.7
 		"hair":
 			_maps(m, "hair_nor.jpg", "", 0.45)
 			m.roughness = 0.62
@@ -63,6 +72,29 @@ static func _finish(m: StandardMaterial3D, kind: String) -> bool:
 			_maps(m, "boots_nor.jpg", "boots_rough.jpg", 0.7)
 		_:
 			return false
+	return true
+
+
+static func _weave(m: StandardMaterial3D, kind: String, flat: bool) -> bool:
+	var name := "workwear/" + ("hide" if kind == "hardware" else kind)
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	if not _tex(m, "albedo_texture", name + ".png"):
+		return false
+	if flat:
+		return true
+	_maps(m, name + "_normal.png", "", WEAVES[kind])
+	m.roughness_texture = m.albedo_texture
+	m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_ALPHA
+	m.roughness = 1.0
+	if kind == "hardware":
+		m.metallic = 0.77
+		m.roughness = 0.73
+	elif kind == "rib":
+		m.rim_enabled = true
+		m.rim = 0.14
+		m.rim_tint = 0.87
 	return true
 
 

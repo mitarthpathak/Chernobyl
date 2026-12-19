@@ -738,6 +738,9 @@ func _push(p: LightingPreset, key_basis: Basis) -> void:
 				light.light_volumetric_fog_energy = p.outdoor_street_fog_energy
 				light.set_meta("preset_halo", p.outdoor_street_halo_low * minf(scale, 1.0))
 			light.visible = scale > 0.002 and not light.has_meta("broken")
+		elif light is OmniLight3D and light.shadow_enabled:
+			# A dark light can still allocate and draw its shadow cube in GL.
+			light.visible = energy > 0.0001 and not light.has_meta("broken")
 		if flicker_base.has(light):
 			flicker_base[light] = energy     # main.gd flickers around this level
 

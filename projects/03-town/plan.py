@@ -43,12 +43,24 @@ HOUSE_HIDE = (
 )
 
 # --- Extent ------------------------------------------------------------------
-# Everything the player can reach lies inside WALK; the invisible collision
-# walls stand on its edge. BUILD is a little bigger so the edges are dressed.
-WALK = (-31.0, -57.0, 39.0, 18.5)               # x0, y0, x1, y1
-MILL_BREACH = (6.1, 8.65)
-MILL_CORRIDOR = (-1.6, -121.0, 9.0, -57.0)
-MILL_YARD = (-9.0, -137.0, 19.0, -121.0)
+# Ashgrove and Mill Road occupy the original town plan. Ground added in
+# tk/west/ joins BUILD. These are survey bounds, never collision walls.
+WALK = (-96.0, -57.4, 39.0, 46.0)
+MILL_BREACH = (-1.95, 9.05)
+MILL_CORRIDOR = (-54.0, -121.0, 9.0, -57.0)
+MILL_YARD = (-54.0, -137.0, 19.0, -121.0)
+
+# Rotated lots use the same gates as the fence and path builders. The first
+# coordinate is the fence line, the last two are distances along that line.
+BACK_GATES = (-25.7, -12.6, 1.8, 13.5, 26.3, 34.0)
+FENCE_GAPS = (
+    ("x", 18.45, tuple((x - 1.05, x + 1.05) for x in BACK_GATES)),
+    ("x", -57.35, (MILL_BREACH,)),
+    ("y", -30.55, ((-20.0, -8.3), (12.6, 14.6))),
+    ("y", -20.45, ((-47.8, -45.6),)),
+    ("y", -7.75, ((-43.0, -41.0),)),
+)
+
 
 def mill_grade(y):
     """Drop 4.5 centimetres per metre after the old pavement ends."""
@@ -105,7 +117,7 @@ SIDEWALKS = (
 # --- Lots and houses ---------------------------------------------------------
 @dataclass(frozen=True)
 class KitHouse:
-    """A closed house assembled from the modular kit (kit.py).
+    """A street-facing shell assembled from the modular kit.
 
     The footprint is the outside of the walls. `facing` is the side the front
     door is on. Window and door positions are offsets along the front, from
@@ -166,7 +178,7 @@ PAINTS = {
 
 LOTS = (
     Lot("L1", "14 Ashgrove Street", (-4.5, -8.6, 11.5, 18.0),
-        "The player's house. The only building with an inside.",
+        "The player's house. Both storeys come from the original house scene.",
         lawn="overgrown", fence="picket", gate_at=HOUSE_DOOR_X),
     Lot("L2", "12 Ashgrove Street", (-21.0, -8.6, -4.5, 18.0),
         "Abandoned since the mill closed. Ground floor boarded up, porch sagging.",
@@ -223,6 +235,33 @@ LOTS = (
 )
 
 HOUSES = tuple(lot for lot in LOTS if lot.house)
+
+
+# The former millworkers' row, built with the same timber kit as Ashgrove.
+# These lots have their own terrain and planting style in tk/west/garden.py.
+GARDEN_LOTS = (
+    Lot("L11", "2 Garden Lane", (-33.6, 29.5, -15.0, 44.5),
+        "Mustard paint and a full-width porch. A kitchen garden to the west.",
+        KitHouse(8.2, 7.6, "s", (-29.0, 34.20), "gable_side", "full", "mustard",
+                 wear=0.39, door_at=3.58, windows_gf=((0.9, 1.25), (5.95, 1.25)),
+                 windows_ff=((0.9, 1.1), (3.58, 1.0), (6.1, 1.1)), chimney=0.68,
+                 boarded=("ff2",), broken=("ff0",)),
+        lawn="overgrown", fence="picket", gate_at=-24.945),
+    Lot("L12", "6 Garden Lane", (-15.0, 29.5, 5.35, 44.5),
+        "A side-entry house with a hipped slate roof and a woodpile.",
+        KitHouse(9.2, 8.35, "s", (-8.7, 33.7), "hip", "entry", "oxblood",
+                 trim="trim_grey", wear=0.77, door_at=6.91,
+                 windows_gf=((0.9, 1.3), (3.85, 1.3)), windows_ff=((1.1, 1.15), (4.0, 1.12), (6.8, 1.15)),
+                 boarded=("gf1", "ff0"), chimney=0.29, screen_door=False),
+        lawn="dead", fence="chainlink", gate_at=-1.315),
+    Lot("L13", "10 Garden Lane", (5.35, 29.5, 23.6, 44.5),
+        "Dusty blue with one light in the gable. A washing line behind the fence.",
+        KitHouse(7.6, 8.10, "s", (11.8, 34.4), "gable_front", "full", "dusty_blue",
+                 wear=0.56, door_at=3.22, windows_gf=((0.97, 1.05), (5.55, 1.05)),
+                 windows_ff=((1.0, 1.1), (3.2, 1.1), (5.4, 1.1)), lit="ff1",
+                 rooms=(("ff1", "bedroom"),), chimney=0.8),
+        lawn="kept", fence="picket", gate_at=15.495),
+)
 
 
 def house_frame(h: KitHouse) -> tuple[tuple[float, float], tuple[float, float], tuple[float, float]]:
@@ -284,21 +323,15 @@ LAMP_HEIGHT = 6.40 - 0.45      # lamp height above the sidewalk, as on the house
 CARS = (
     ("car_sedan", 18.5, -16.9, 182.0, "abandoned"),   # parked, flat tyres, by L5
     ("car_wagon", 15.6, -44.0, 18.0, "on_blocks"),    # in the vacant lot
-    ("car_crashed", 2.4, -54.6, 97.0, "crashed"),     # nose into the Mill Road barriers
+    ("car_crashed", -82.0, -46.9, 7.0, "crashed"),   # behind the repair bays
 )
 
 # Edge blockers. kind, x, y, heading (deg), length.
 BLOCKERS = (
-    ("barrier", -29.0, -15.3, 90.0, 2.2),
-    ("barrier", -29.3, -13.0, 85.0, 2.2),
     ("car_west", -28.0, -10.9, 128.0, 0.0),           # crashed into the corner pole
     ("fence_tall", -30.5, -11.0, 90.0, 59.0),         # across the west end, back lots to Mill Road lots
     ("fallen_tree", 34.5, -13.0, 104.0, 15.0),        # across Ashgrove at the east end, the crown on L9's fence
     ("fence_tall", 38.5, -11.0, 90.0, 59.0),
-    ("jersey", 0.7, -55.8, 0.0, 2.0),
-    ("jersey", 2.9, -55.7, 4.0, 2.0),
-    ("jersey", 5.2, -56.0, -3.0, 2.0),
-    ("sign_closed", 3.5, -55.0, 0.0, 0.0),
     ("fence_tall", 0.0, -57.4, 0.0, 61.0),           # across the south end of Mill Road
     ("fence_tall", 4.0, 18.4, 0.0, 70.0),             # along the backs of the north lots
     ("fence_tall", -20.4, -38.5, 90.0, 37.0),         # west side of the south lots
@@ -307,12 +340,12 @@ BLOCKERS = (
 
 # Bare trees: x, y, height, seed.
 TREES = (
-    (-9.0, -5.5, 9.0, 1), (9.5, -5.0, 8.0, 2), (23.0, -4.2, 10.0, 3), (-18.5, 12.0, 11.0, 4),
-    (-11.0, -23.0, 9.5, 5), (-13.8, -36.0, 8.5, 6), (-16.0, -47.0, 10.0, 7), (20.5, -44.0, 9.0, 8),
+    (-9.0, -5.5, 9.0, 1), (9.5, -5.0, 8.0, 2), (23.0, -5.14, 10.0, 3), (-18.5, 12.0, 11.0, 4),
+    (-11.0, -23.0, 9.5, 5), (-13.8, -36.0, 8.5, 6), (-17.35, -47.0, 10.0, 7), (20.5, -44.0, 9.0, 8),
     # tree_5 moved behind the cottage and tree_13 to the hospital's back corner: they stood
     # where the hospital's canopy and its back wall are now
     (25.2, -45.4, 7.5, 9), (3.2, 14.2, 9.5, 10),     # tree_9: L1 back yard, clear of the back steps and cans
-    (-25.0, 12.5, 10.0, 11), (34.5, 12.0, 9.0, 12), (-27.5, -35.5, 9.5, 13), (36.6, -37.8, 8.5, 14),
+    (-25.0, 12.5, 10.0, 11), (34.5, 12.0, 9.0, 12), (-27.5, -37.74, 9.5, 13), (36.6, -37.8, 8.5, 14),
 )
 
 # (north side posts at y -8.78: at -8.55 the box reached through the picket fence at -8.35)

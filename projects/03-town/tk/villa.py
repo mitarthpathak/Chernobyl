@@ -40,6 +40,7 @@ from mathutils import Matrix, Vector
 import plan
 from . import facade, house_detail
 from .core import MeshBuilder, ground_grime, jitter_color, lerp, mul
+from .entry import Dwelling
 from .house_kit import (BOARD_T, DOOR_COLOURS, DOOR_H, DOOR_W, GROUND, NEUTRAL, WallFace, board_on_wall,
                         clapboard, front_door, paint, sash_window)
 
@@ -375,19 +376,7 @@ def _double_door(mb, wf, uc, width, leaf_h, fan_h, trim, door_col, rng):
     for uu, sgn in ((u0, 1), (u1, -1)):
         _face(mb, [wf.at(uu, 0.0, face), wf.at(uu, cz, face), wf.at(uu, cz, inset), wf.at(uu, 0.0, inset)], "trim",
               wf.a * sgn, mul(trim, 0.8))
-    # stone threshold
-    _face(mb, [wf.at(u0, 0.0, BOARD_T + 0.08), wf.at(u1, 0.0, BOARD_T + 0.08), wf.at(u1, 0.0, inset),
-               wf.at(u0, 0.0, inset)], "concrete", UP, (0.7, 0.68, 0.63))
-    # the two leaves, four raised panels each, an astragal where they meet
-    for a, b in ((u0, uc), (uc, u1)):
-        _wquad(mb, wf, a, b, 0.0, leaf_h, inset, "door", door_col)
-        for zb, zt in ((0.16, 0.92), (1.08, leaf_h - 0.14)):
-            board_on_wall(mb, wf, a + 0.11, b - 0.11, zb, zt, 0.014, "door", mul(door_col, 1.08), inset)
-    board_on_wall(mb, wf, uc - 0.018, uc + 0.018, 0.0, leaf_h, 0.02, "door", mul(door_col, 0.9), inset)
-    for du in (-0.07, 0.07):
-        mb.cylinder(wf.at(uc + du, 1.02, inset), wf.n * 0.065, 0.024, "chrome_dull", segments=8)
-    # a notice taped to the right leaf, long since faded
-    _wquad(mb, wf, uc + 0.18, uc + 0.48, 1.30, 1.70, inset + 0.016, "trim", (0.86, 0.84, 0.76))
+    mb.threshold(wf, u0, width, leaf_h, door_col, pair=True)
     # transom bar
     board_on_wall(mb, wf, u0, u1, leaf_h, cz, 0.05, "trim", trim, inset)
     # the fanlight: a half ellipse of glass with radial bars, the dark hall behind
@@ -397,7 +386,7 @@ def _double_door(mb, wf, uc, width, leaf_h, fan_h, trim, door_col, rng):
     for i in range(n):
         tri = [(uc, cz), arc[i], arc[i + 1]]
         _face(mb, [wf.at(u, z, inset + 0.02) for u, z in tri], "window_glass", wf.n)
-        _face(mb, [wf.at(u, z, inset - 0.3) for u, z in tri], "interior_dark", wf.n)
+        _face(mb, [wf.at(u, z, inset - 0.024) for u, z in tri], "interior_dark", wf.n)
     for i in range(2, n, 2):
         (pu, pz), (qu, qz) = (uc, cz), arc[i]
         L = math.hypot(qu - pu, qz - pz)
@@ -600,6 +589,11 @@ def _villa_roof(mb, x0, y0, x1, y1, trim, rng, wear):
     return ez, roof_z
 
 
+BAY_CENTRE = 3.6
+BAY_WIDTH = 1.6
+BAY_OPEN = BAY_WIDTH + 2 * V_INSET - 0.4
+
+
 def _bay(mb, east_wf, x0, yc, face_w, trim, siding, rng, wear, openings):
     """A canted bay window on the east wall: three clapboard faces with a sash window
     each, a frieze and a low tin roof against the wall. It fills the footprint's
@@ -611,6 +605,15 @@ def _bay(mb, east_wf, x0, yc, face_w, trim, siding, rng, wear, openings):
     segs = [_wf(W1, C1, "bay1"), _wf(C1, C0, "bay2"), _wf(C0, W0, "bay3")]
     top = 3.15
     gs, gh = V_GF
+    # One opening into the kitchen. Line the volume behind all three sashes,
+    # otherwise their old dark room cards would run through the breakfast wall.
+    opening = east_wf.length - yc - BAY_OPEN / 2
+    mb.window(east_wf, opening, BAY_OPEN, gs, gh, "bay")
+    inset = 0.129
+    edge = [(x0, yc + BAY_OPEN / 2), (inset, yc + face_w / 2 - inset * 0.414),
+            (inset, yc - face_w / 2 + inset * 0.414), (x0, yc - BAY_OPEN / 2)]
+    _face(mb, [(x, y, gs) for x, y in edge], "trim", UP, trim)
+    _face(mb, [(x, y, gh) for x, y in edge], "trim", -UP, trim)
     states = ["ok", "ok", "ok"]
     for k, wf in enumerate(segs):
         L = wf.length
@@ -623,7 +626,17 @@ def _bay(mb, east_wf, x0, yc, face_w, trim, siding, rng, wear, openings):
         _wbox(mb, wf, -0.03, L + 0.03, GROUND - 0.08, 0.02, 0.0, 0.05, "concrete", (0.62, 0.6, 0.56))
         for ua, ub in ((0.0, 0.08), (L - 0.08, L)):
             board_on_wall(mb, wf, ua, ub, 0.18, top - 0.24, 0.03, "trim", trim, BOARD_T)
-        sash_window(mb, wf, u0, ww, gs, gh, trim, states[k], rng, [], wear=wear)
+        sash_window(mb, wf, u0, ww, gs, gh, trim, states[k], rng, [], wear=wear, bay=True)
+        # Return jambs to the inner reveal. Mitre the two bends in plan.
+        for jamb, endpoint in ((u0, edge[k]), (u0 + ww, edge[k + 1])):
+            a, b = wf.at(jamb, gs, -inset), wf.at(jamb, gh, -inset)
+            _face(mb, [a, b, (*endpoint, gh), (*endpoint, gs)], "trim", -wf.n, trim)
+            _face(mb, [a, b, wf.at(jamb, gh, -0.075), wf.at(jamb, gs, -0.075)],
+                  "trim", wf.a if jamb == u0 else -wf.a, trim)
+        for z, normal in ((gs, UP), (gh, -UP)):
+            _face(mb, [wf.at(j, z, d) for j, d in ((u0, -inset), (u0 + ww, -inset),
+                                                      (u0 + ww, -0.075), (u0, -0.075))],
+                  "trim", normal, trim)
         openings.setdefault(wf.name, []).append((u0, u0 + ww, gs, gh, "win", states[k]))
     # beads closing the outside corners between the faces
     for wa, wb in ((segs[0], segs[1]), (segs[1], segs[2])):
@@ -676,7 +689,7 @@ def build_villa(lot, rng: random.Random):
     W, D = h.width, h.depth
     x0, x1 = V_INSET, W - V_INSET
     cx = W / 2
-    mb = MeshBuilder()
+    mb = Dwelling(lot, V_INSET, 2.96)
     wear = h.wear
     siding = paint(h.paint)
     trim = paint(h.trim)
@@ -703,6 +716,9 @@ def build_villa(lot, rng: random.Random):
     # walls: clapboard cut round the openings, water table, frieze, foundation
     for key, wf in faces.items():
         ops = []
+        if key == "left":
+            u = D - BAY_CENTRE
+            ops.append((u - BAY_OPEN / 2, u + BAY_OPEN / 2, *V_GF))
         for o in openings[key]:
             if o[4] == "win":
                 ops.append((o[0] - 0.10, o[1] + 0.10, o[2] - 0.20, o[3] + 0.13))
@@ -715,7 +731,9 @@ def build_villa(lot, rng: random.Random):
         clapboard(mb, wf, ops, 0.18, V_EAVE, siding, rng, wear)
         wrap = key in ("front", "back")
         L = wf.length
-        _band(mb, wf, wrap, 0.0, L, 0.0, 0.18, 0.04, mul(trim, 0.85))
+        bands = [(0.0, du - door_w / 2), (du + door_w / 2, L)] if key == "front" else [(0.0, L)]
+        for a, b in bands:
+            _band(mb, wf, wrap, a, b, 0.0, 0.18, 0.04, mul(trim, 0.85))
         _band(mb, wf, wrap, 0.0, L, V_FRIEZE, V_EAVE, BOARD_T + 0.03, trim)
         _band(mb, wf, wrap, 0.0, L, V_FRIEZE - 0.05, V_FRIEZE, BOARD_T + 0.06, mul(trim, 0.95))
         # corner pilasters with a base and a capital; the front and back ones wrap the corner
@@ -744,7 +762,7 @@ def build_villa(lot, rng: random.Random):
     for x in (cols[0], cols[3]):
         board_on_wall(mb, fwf, x - x0 - 0.12, x - x0 + 0.12, 0.0, PORT_Z, 0.06, "trim", mul(trim, 0.95))
     # the bay window on the east side
-    _bay(mb, faces["left"], x0, 3.6, 1.6, trim, siding, rng, wear, openings)
+    _bay(mb, faces["left"], x0, BAY_CENTRE, BAY_WIDTH, trim, siding, rng, wear, openings)
 
     # chimneys: a breast up the west wall, a stack through the roof at the east back
     cy0, cy1 = D / 2 - 1.2, D / 2 + 0.6
@@ -925,7 +943,7 @@ def build_cottage(lot, rng: random.Random):
     """The cottage: returns (mb in the local frame, local->world matrix, step ramps, lit points, path start)."""
     h = lot.house
     w, d = h.width, h.depth
-    mb = MeshBuilder()
+    mb = Dwelling(lot, height=2.60)
     wear = h.wear
     siding = paint(h.paint)
     trim = paint(h.trim)
@@ -968,7 +986,9 @@ def build_cottage(lot, rng: random.Random):
             facade.gable_vent(mb, wf, trim, C_EAVE + (rz - C_EAVE) * 0.5)
         wrap = key in ("front", "back")
         L = wf.length
-        _band(mb, wf, wrap, 0.0, L, 0.0, 0.18, BOARD_T + 0.03, mul(trim, 0.85))
+        bands = [(0.0, door_at), (door_at + DOOR_W, L)] if key == "front" else [(0.0, L)]
+        for a, b in bands:
+            _band(mb, wf, wrap, a, b, 0.0, 0.18, BOARD_T + 0.03, mul(trim, 0.85))
         _band(mb, wf, wrap, 0.0, L, C_EAVE - 0.20, C_EAVE, BOARD_T + 0.03, trim)
         for ua, ub in ((0.0, 0.12), (L - 0.12, L)):
             _band(mb, wf, wrap, ua, ub, 0.18, C_EAVE - 0.20, BOARD_T + 0.035, trim)
@@ -977,7 +997,7 @@ def build_cottage(lot, rng: random.Random):
         sash_window(mb, faces[face], u0, ww_, s, hd, trim, st, rng, lit_points, room_kind=room, wear=wear)
     front_door(mb, fwf, door_at, trim, door_col, screen=True)
     front_door(mb, faces["back"], w - 2.9 - DOOR_W, trim, mul(door_col, 0.8), screen=False)
-    # number plaque, kick plate and letter slot (the kit's door dressing, without its lantern: the hood has a light)
+    # The number plaque stays next to the door.
     cell = facade.NUMBER_CELL.get(lot.key)
     u1 = door_at + DOOR_W
     if cell is not None:
@@ -985,8 +1005,6 @@ def build_cottage(lot, rng: random.Random):
         uvs = [(cxn / 3, 1 - (cyn + 1) / 2), ((cxn + 1) / 3, 1 - (cyn + 1) / 2), ((cxn + 1) / 3, 1 - cyn / 2),
                (cxn / 3, 1 - cyn / 2)]
         _wquad(mb, fwf, u1 + 0.17, u1 + 0.39, 1.45, 1.615, 0.03, "house_numbers", uvs=uvs)
-    _wquad(mb, fwf, door_at + 0.04, u1 - 0.04, 0.03, 0.22, -0.10 + 0.004, "chrome_dull")
-    _wbox(mb, fwf, door_at + 0.30, u1 - 0.30, 0.99, 1.04, -0.10 + 0.002, -0.10 + 0.012, "chrome_dull")
     # the hood over the door, the stoop and its steps, a pipe handrail
     _hood(mb, dc - 0.85, dc + 0.85, 0.78, 2.46, trim, rng, fwf)
     sx0, sx1 = dc - 0.82, dc + 0.82

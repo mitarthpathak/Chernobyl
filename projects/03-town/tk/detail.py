@@ -666,7 +666,7 @@ def gate(med: Sectors, rng):
 # --- where the town ends ---------------------------------------------------------------------
 
 EDGE_TREES = (
-    (-33.5, -6.0, 11.0), (-34.5, -17.0, 9.5), (-33.0, -23.5, 12.0), (-35.5, -11.5, 13.0), (-34.0, 3.0, 10.0),
+    (-33.5, -6.0, 11.0), (-34.5, -32.0, 9.5), (-33.0, -23.5, 12.0), (-33.9, 11.0, 13.0), (-34.0, 3.0, 10.0),
     (41.5, -8.0, 12.0), (42.5, -16.5, 10.0), (41.0, -22.0, 11.5), (43.0, -2.0, 9.0), (40.8, -12.5, 13.5),
     (-2.5, -59.5, 11.0), (4.0, -60.5, 12.5), (9.5, -59.5, 10.0), (-9.0, -60.0, 9.5), (16.0, -60.5, 11.0),
 )
@@ -680,16 +680,16 @@ def fog_ends(rng):
         instance(variants[(i * 5 + 1) % len(variants)], f"edgetree_{i}", "trees", (x, y, G), rng.uniform(0, 6.28), scale=h / 9.0)
     mb = MeshBuilder()
     # (south of Mill Road there is no card: the mill itself stands there, tk/store.py)
-    for cx, cy, rot, width in ((-44.0, -14.0, -math.pi / 2, 56.0), (52.0, -14.0, math.pi / 2, 56.0),
+    for cx, cy, rot, width in ((-109.0, -14.0, -math.pi / 2, 56.0), (52.0, -14.0, math.pi / 2, 56.0),
                                # the diagonals stop short of the corner lots L10 and L11 (their
                                # inner ends were in those back yards, seen from behind: black)
-                               (-45.3, -55.3, -math.pi / 4 - math.pi / 2, 40.0),
+                               (-97.3, -68.3, -math.pi / 4 - math.pi / 2, 40.0),
                                (53.3, -55.3, math.pi / 4 + math.pi / 2, 40.0)):
         mb.card((cx, cy, G - 0.5), width, 15.0, rot, "backdrop", uvs=((0, 0), (width / 60.0, 0), (width / 60.0, 1), (0, 1)))
     mb.build("backdrop_ends", "ground")
     # the ground beyond the fences is bare and dark
     gm = MeshBuilder()
-    for rect in ((-46.0, -30.0, plan.BUILD[0], 4.0), (plan.BUILD[2], -30.0, 54.0, 4.0)):
+    for rect in ((plan.BUILD[2], -30.0, 54.0, 4.0),):
         x0, y0, x1, y1 = rect
         gm.face([Vector((x0, y0, G)), Vector((x1, y0, G)), Vector((x1, y1, G)), Vector((x0, y1, G))], "lawn_dead",
                 color=(0.3, 0.3, 0.27))
@@ -873,7 +873,7 @@ def street_extras(det: Sectors, med: Sectors, dec: Sectors, rng):
         _solid_prop(pb, f"prop_pedestal_{i}", Matrix.Translation((x, y, SW)) @ Matrix.Rotation(rot, 4, "Z"),
                     (-0.17, -0.15, 0.0), (0.17, 0.15, 0.8))
     # cones left by whoever closed the roads, two knocked over
-    for x, y, fallen in ((-27.5, -16.2, False), (-27.0, -14.3, True), (-27.8, -11.6, False),
+    for x, y, fallen in ((-28.2, -12.9, False), (-28.8, -13.5, True), (-27.8, -11.6, False),
                          (5.6, -52.6, False), (6.2, -54.0, True), (4.6, -51.0, False)):
         _cone(med.at(x, y), x, y, RD, rng, fallen)
     # the sidewalks: slabs heaved by roots and frost, one edge standing proud, and cracks
