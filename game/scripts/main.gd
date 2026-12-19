@@ -212,6 +212,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		# by the player standing somewhere else. Nor with the World menu open.
 		if not _player_in_control():
 			return
+		if homes and not homes.active.is_empty() and homes.focus.interact():
+			get_viewport().set_input_as_handled()
+			return
 		var door := _nearest_door()
 		if door:
 			toggle_door(door)
@@ -652,9 +655,16 @@ func _player_in_control() -> bool:
 func _update_prompt() -> void:
 	if not _prompt:
 		return
+	if homes and homes.focus.visible and (homes.active.is_empty() or not _player_in_control()):
+		homes.focus.hide()
 	if not _player_in_control():
 		_prompt.text = ""
 		return
+	if homes and not homes.active.is_empty():
+		var hint := homes.focus.hint()
+		if not hint.is_empty():
+			_prompt.text = hint
+			return
 	var door := _nearest_door()
 	_prompt.text = ("E  %s door" % ("close" if _door_open[door] else "open")) if door else ""
 

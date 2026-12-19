@@ -10,6 +10,7 @@ const URGENT := 1.85
 
 var main: Node
 var daylight: HouseDaylight
+var focus: HomeFocus
 var library := HomeLibrary.new()
 var plans: Dictionary[String, HomePlan] = {}
 var entries: Dictionary[String, MeshInstance3D] = {}
@@ -31,6 +32,7 @@ static func attach(game: Node, sun: HouseDaylight) -> TownHomes:
 
 
 func _ready() -> void:
+	focus = HomeFocus.attach(self)
 	for leaf: MeshInstance3D in get_tree().get_nodes_in_group("town_entries"):
 		var spec: Dictionary = leaf.get_meta("extras")
 		main._doors.append(leaf)
@@ -70,6 +72,7 @@ func _physics_process(_delta: float) -> void:
 		var pos := plan.frame.inverse() * player.global_position
 		if not active.has(lot) and plan.nearest_edge(pos) < URGENT:
 			_assemble(lot, true)
+	player.set("in_small_room", contains(player.global_position))
 
 
 func _process(_delta: float) -> void:
