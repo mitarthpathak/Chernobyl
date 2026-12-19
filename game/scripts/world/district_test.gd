@@ -74,6 +74,7 @@ func _district() -> void:
 	player = town.get_parent().get("player") as CharacterBody3D
 	player.set_first_person(false)
 	var falls := int(player.get("falls"))
+	_check_street()
 	await _route(
 		"streets, market, school, glasshouse and open garage", Vector3(-23, -0.51, 14.15), WEST
 	)
@@ -92,6 +93,46 @@ func _district() -> void:
 func _result(label: String, passed: bool) -> void:
 	ok = ok and passed
 	print("TEST ", label, ": ", "PASS" if passed else "FAIL")
+
+
+func _check_street() -> void:
+	var patches := town.get_node("Town/road_patches") as MeshInstance3D
+	var arrays := patches.mesh.surface_get_arrays(0)
+	var positions: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var tangents: PackedFloat32Array = arrays[Mesh.ARRAY_TANGENT]
+	var centres := 0
+	for r: Rect2 in RoadEdges.PATCHES:
+		var c := r.get_center()
+		for p in positions:
+			if patches.to_global(p).distance_to(Vector3(c.x, -0.526, c.y)) < 0.001:
+				centres += 1
+				break
+	var valid := tangents.size() == 4 * positions.size()
+	for i in range(0, tangents.size(), 4):
+		var t := Vector3(tangents[i], tangents[i + 1], tangents[i + 2])
+		valid = valid and t.is_finite() and t.is_normalized()
+	_result("sealed repairs on all five road cuts", centres == 5 and valid)
+	if UserPhotos.enabled():
+		var water := UserPhotos.small(UserPhotos.PUDDLE)
+		var shared := false
+		for item: MeshInstance3D in town.get_node("Town").find_children(
+			"decals_*", "MeshInstance3D", true, false
+		):
+			for s in item.mesh.get_surface_count():
+				var m := item.get_active_material(s) as BaseMaterial3D
+				if m and m.resource_name == "puddle":
+					shared = m.albedo_texture == water
+					break
+			if shared:
+				break
+		_result("road film uses the shared 512px decal", shared and water.get_width() == 512)
+	var lamps := 0
+	var guarded := true
+	for lamp: Light3D in town.find_children("*", "Light3D", true, false):
+		if lamp.shadow_enabled and lamp.distance_fade_enabled:
+			lamps += 1
+			guarded = guarded and lamp.distance_fade_shadow >= lamp.distance_fade_begin
+	_result("shadow reach covers all %d fading lamps" % lamps, lamps > 8 and guarded)
 
 
 func _route(label: String, at: Vector3, path: Array) -> void:
