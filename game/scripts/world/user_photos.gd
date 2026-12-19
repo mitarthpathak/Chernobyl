@@ -13,6 +13,7 @@ extends RefCounted
 ## --user-photos=off skips the lot, for before/after captures.
 
 const USER := "res://assets/town/textures/user/"
+const PUDDLE := "puddle_concrete.png"
 
 ## old texture file name -> the user's photo that replaces it
 const REPLACE := {
@@ -53,7 +54,9 @@ static func small(file: String) -> Texture2D:
 		return null
 	# made once and kept on disk (gen_cache.gd): the full photo is not even
 	# read after the first start
-	var img := GenCache.image("small_" + file, [USER + file, "res://scripts/world/user_photos.gd"], _make_small.bind(file))
+	var id := ("water_" if file == PUDDLE else "small_") + file
+	var inputs := [USER + file, "res://scripts/world/user_photos.gd"]
+	var img := GenCache.image(id, inputs, _make_small.bind(file))
 	if img == null:
 		return photo(file)
 	var out := ImageTexture.create_from_image(img)
@@ -75,10 +78,38 @@ static func _make_small(file: String) -> Image:
 		img.clear_mipmaps()
 	if img.get_width() > 512:
 		img.resize(512, 512 * img.get_height() / img.get_width(), Image.INTERPOLATE_BILINEAR)
-	if img.detect_alpha() == Image.ALPHA_NONE:
+	if file == PUDDLE:
+		img = _water(img)
+	elif img.detect_alpha() == Image.ALPHA_NONE:
 		img = _soft_edged(img, file)
 	img.generate_mipmaps()
 	return img
+
+
+## The edge of this particular photo includes pale concrete that shows as
+## a white outline on wet asphalt. Keep the reflections in the opaque centre
+## and taper the bright, partly transparent rim in the cached copy only.
+static func _water(img: Image) -> Image:
+	img.convert(Image.FORMAT_RGBA8)
+	var bytes := img.get_data()
+	for i in range(0, bytes.size(), 4):
+		var a := bytes[i + 3] / 255.0
+		var light := (bytes[i] + 2.0 * bytes[i + 1] + bytes[i + 2]) / 1020.0
+		var edge := 1.0 - smoothstep(0.95, 0.994, a)
+		var pale := smoothstep(0.43, 0.65, light)
+		var mask := smoothstep(0.82, 0.986, a) * (1.0 - pale * edge)
+		# A strip of soaked tarmac outside the reflection. Some pale pixels
+		# survive even at full alpha in block-compressed copies of the image.
+		var stain := 1.0 - 0.34 * pale - 0.24 * edge
+		bytes[i + 3] = roundi(238.0 * mask)
+		bytes[i] = roundi(bytes[i] * 0.82 * stain)
+		bytes[i + 1] = roundi(bytes[i + 1] * 0.85 * stain)
+		bytes[i + 2] = roundi(bytes[i + 2] * 0.88 * stain)
+	var result := Image.create_from_data(
+		img.get_width(), img.get_height(), false, Image.FORMAT_RGBA8, bytes
+	)
+	result.fix_alpha_edges()
+	return result
 
 
 ## A decal paints its whole texture, so a photo with no alpha (leaf_litter.png,
@@ -188,7 +219,7 @@ static func _swap(m: BaseMaterial3D) -> bool:
 	var name := _for(m.albedo_texture)
 	if name == "" and BY_MATERIAL.has(m.resource_name):
 		name = BY_MATERIAL[m.resource_name]
-	var p := photo(name) if name != "" else null
+	var p := small(name) if name == PUDDLE else (photo(name) if name != "" else null)
 	if p == null:
 		return false
 	m.albedo_texture = p
