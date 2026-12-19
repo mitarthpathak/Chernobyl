@@ -27,6 +27,7 @@ import kitchen
 import plumbing
 import parlour
 import sundries
+import pocket
 
 
 def pieces():
@@ -62,7 +63,11 @@ def pieces():
         "Coats": hall.coat_rack(),
         "Radio": hall.radio(),
         "Clock": hall.wall_clock(),
-        "Mug": sundries.cup(),
+        "Mug": pocket.mug(),
+        "Camera": pocket.rangefinder(),
+        "AlarmClock": pocket.alarm_clock(),
+        "SwitchPlate": pocket.plate(),
+        "SwitchRocker": pocket.rocker(),
         "Pot": sundries.flowerpot(),
         "DeskLamp": sundries.lamp(),
         "Shade": sundries.lamp_shade(1),
