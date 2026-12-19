@@ -1,16 +1,16 @@
 class_name CharacterRig
 extends Node3D
-## The animated player character, built from Mixamo files if they are there.
+## Playable millworker on the game's original skeleton and motion clips.
 ##
-## Expected in res://assets/character/ (copied in by tools/import_character.py
-## from projects/03-character/mixamo/):
+## Expected in res://assets/character/ (see projects/03-character/README.md):
 ##
-##   character.fbx   the rigged human, "With Skin"
+##   millworker.glb  playable model from projects/03-character/build.py
+##   character.fbx   original rigged human and fallback
 ##   idle.fbx walk.fbx run.fbx rifle_aim.fbx fire.fbx jump.fbx   "Without Skin"
 ##   (jump.fbx gives the poses in the air and the landing: _update_air)
 ##   rifle.glb       the carbine
 ##
-## `CharacterRig.create()` returns null when character.fbx or idle.fbx is
+## `CharacterRig.create()` returns null when both models or idle.fbx are
 ## missing, and the player stays a capsule. walk, run, rifle_aim, fire and
 ## jump are optional: a missing one falls back to idle.
 ##
@@ -29,7 +29,8 @@ extends Node3D
 ## onto the handguard and closes its fingers.
 
 const DIR := "res://assets/character/"
-const MODEL := DIR + "character.fbx"
+const MODEL := DIR + "millworker.glb"
+const SOURCE := DIR + "character.fbx"
 const RIFLE := DIR + "rifle.glb"
 ## Clip name: does it loop? strafe_left, strafe_right and walk_back are
 ## optional (Mixamo "Rifle Strafe Left/Right", "Rifle Walk Backward", In
@@ -107,6 +108,7 @@ var equipped := true             # the rifle in the hands (the start); false: sl
 var arms: ArmsRelax              # the arms hanging down while the rifle is slung; null without a rifle
 var _holster := 0.0              # 0 the rifle in the hands (where it starts), 1 on the back
 var _sling: BoneAttachment3D     # on the upper spine: where the rifle rides when slung
+var _webbing: MeshInstance3D
 var _sling_transform := Transform3D.IDENTITY
 var _hand_transform := Transform3D.IDENTITY
 var _accel := Vector3.ZERO       # the body's acceleration, smoothed: for the lean
@@ -127,7 +129,13 @@ var landings := 0                # landings played (the self-tests check it)
 
 
 static func available() -> bool:
-	return ResourceLoader.exists(MODEL) and ResourceLoader.exists(DIR + "idle.fbx")
+	return ResourceLoader.exists(_model_path()) and ResourceLoader.exists(DIR + "idle.fbx")
+
+
+static func _model_path() -> String:
+	if "--stock-worker" in OS.get_cmdline_user_args() or not ResourceLoader.exists(MODEL):
+		return SOURCE
+	return MODEL
 
 
 ## The rig, ready to add to the player, or null if the files are not there
@@ -272,6 +280,8 @@ func _place_rifle() -> void:
 	rifle.get_parent().remove_child(rifle)
 	holder.add_child(rifle)
 	rifle.transform = _sling_transform if slung else _hand_transform
+	if _webbing:
+		_webbing.visible = slung
 	rifle.reset_physics_interpolation()
 	if aim_pose:
 		aim_pose.rifle = null if slung else rifle     # it reads the rifle from the right hand
@@ -352,7 +362,7 @@ func _land(fall: float, flat: float) -> void:
 
 func _build() -> bool:
 	LoadTimes.mark("    rig: start")
-	var scene := load(MODEL) as PackedScene
+	var scene := load(_model_path()) as PackedScene
 	if scene == null:
 		return false
 	model = scene.instantiate() as Node3D
@@ -366,8 +376,10 @@ func _build() -> bool:
 	model.rotation.y = PI
 	_fit_height()
 	LoadTimes.mark("    rig: fit")
-	if not "--flat-look" in OS.get_cmdline_user_args():
-		CharacterLook.apply(model)          # normal and roughness maps, stubble, wet eyes (character_look.gd)
+	CharacterLook.apply(model, "--flat-look" in OS.get_cmdline_user_args())
+	_webbing = model.find_child("ShoulderSling", true, false) as MeshInstance3D
+	if _webbing:
+		_webbing.hide()
 	LoadTimes.mark("    rig: look")
 
 	_player = AnimationPlayer.new()
@@ -427,8 +439,12 @@ const CLIP_CACHE_VERSION := 3     # raise when _load_clip, _trim or the air pose
 
 func _clip_key() -> String:
 	var key := "%d|%s|%s|%s" % [CLIP_CACHE_VERSION, AIR_POSES, LAND_FROM, LAND_TO]
-	for file in [MODEL] + CLIPS.keys().map(func(c: String) -> String: return DIR + c + ".fbx"):
-		key += "|%s:%d" % [file, FileAccess.get_modified_time(file) if FileAccess.file_exists(file) else -1]
+	var files := [_model_path()]
+	for clip in CLIPS:
+		files.append(DIR + clip + ".fbx")
+	for file in files:
+		var stamp := FileAccess.get_modified_time(file) if FileAccess.file_exists(file) else -1
+		key += "|%s:%d" % [file, stamp]
 	return key.md5_text()
 
 
