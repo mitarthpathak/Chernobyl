@@ -15,7 +15,8 @@ Open `game/` in Godot 4.7.2, or run the Windows build in `build/`
 | Shift / Space | Run / jump; Space at a ledge up to chest height climbs onto it. Steps and kerbs are walked up |
 | Mouse | Look (Esc frees the pointer, click recaptures) |
 | V | First person / over the shoulder |
-| E | Open or close the nearest door |
+| E | Use a door or switch, inspect a marked shelf object, or put it back |
+| Drag or arrows, wheel or +/− | Turn and zoom an inspected object. Esc also puts it back. |
 | F | Flashlight |
 | Right / left mouse | Aim / fire (only once the character is installed, see below) |
 | F1 | Cycle graphics quality through Low, Medium, High and Ultra (remembered) |

@@ -253,6 +253,29 @@ road through the gate and over the porch, uses the interaction action,
 visits the five rooms and returns to the road. It covers 45 room visits,
 720 camera bearings, paired door movement and cleanup after travelling away.
 
+### H3 · Switches and shelf objects
+
+Each of the nine new halls has an enamel mug alongside a radio, camera
+or alarm clock. Face an object within 1.42 m. A small diamond marks which
+one **E** will pick up. Drag or use the arrows to turn it. Use the wheel
+or **+** and **−** to zoom, then **E** or **Esc** to put it back.
+On a pad use **X**, the right stick, the bumpers and **X** or **B**.
+These are visual inspections. The radio is silent and nothing leaves
+the house. The view shares the original mesh and materials. It pauses
+the world and keeps one frame behind the object while you turn it.
+
+The [focus check](../game/scripts/homes/home_focus.gd) requires the player
+to be in the same room with a clear path from both the body and camera.
+The rocker moves with its light. A manual setting survives a walk round
+the block until the session ends. I checked 48 circuits, including three
+cross passages, and turned and returned all 18 objects. I also tested
+blocked reaches through solid walls. These runs used simulated inputs.
+
+At 15 Ashgrove the camera could slip out of the narrow hall and lose the
+mug. A shorter shoulder offset and a low carry make the shelf visible.
+Aiming restores the normal sight picture. The first low pose left the
+support hand 164 mm off the grip. Both arms now share the change in reach.
+
 ### C1 · The millworker
 
 [Portrait and materials](bigger-world/worker.jpg) ·
@@ -274,9 +297,9 @@ above the index finger. Measuring the centre of the palm missed this.
 The new solver seats each finger, and both hands relax when the rifle
 moves to the back. Two loops of skinned webbing meet the rifle there.
 The [rig test](../game/scripts/worker_test.gd) matched the local rests
-and parents of all 65 bones, sampled 801 poses and measured the engaged
-hand in 282 of them. Maximum palm error rounded to 0.00 mm. Peak wrist
-roll was 6.2° and the index knuckle stayed at least 59.6 mm above the
+and parents of all 65 bones, sampled 977 poses and measured the engaged
+hand in 398 of them. Maximum palm error rounded to 0.00 mm. Peak wrist
+roll was 11.3° and the index knuckle stayed at least 59.6 mm above the
 little finger along the grip. It also checked takeoff and landing,
 firing, both camera modes, sprint release and sling attachments.
 
