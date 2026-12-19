@@ -13,6 +13,7 @@ var library: HomeLibrary
 var layer: int
 var structure := StaticBody3D.new()
 var objects := StaticBody3D.new()
+var clear_air: FogVolume
 var rng := RandomNumberGenerator.new()
 var finishes := {}
 var fixtures: Array[Dictionary] = []

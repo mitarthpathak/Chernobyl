@@ -128,6 +128,17 @@ func _check_rooms() -> bool:
 	if not homes.active.has(plan.lot) or homes._proxies[plan.lot].visible:
 		return _issue("floor missing at the porch")
 	var shell := homes.active[plan.lot]
+	if GraphicsQuality.forward_plus():
+		var air := shell.clear_air
+		if (
+			not air
+			or air.visible != game.world_env.environment.volumetric_fog_enabled
+			or not air.size.is_equal_approx(Vector3(plan.width, plan.height, plan.depth))
+			or (air.material as FogMaterial).density >= 0
+		):
+			return _issue("ground fog in the room")
+	elif shell.clear_air:
+		return _issue("unsupported fog volume")
 	for fixture in shell.fixtures:
 		var bulb: OmniLight3D = fixture.lamp
 		if (

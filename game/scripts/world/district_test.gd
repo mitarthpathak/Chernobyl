@@ -133,6 +133,18 @@ func _check_street() -> void:
 			lamps += 1
 			guarded = guarded and lamp.distance_fade_shadow >= lamp.distance_fade_begin
 	_result("shadow reach covers all %d fading lamps" % lamps, lamps > 8 and guarded)
+	if GraphicsQuality.forward_plus():
+		var mist := town.get_parent().get_node("GraphicsExtras").get("mist") as Array
+		var reached := 0
+		for point in [
+			Vector3(-58, 0, 0), Vector3(-22, 0, -25.6), Vector3(-75, 0, 43),
+			Vector3(-46, 3.4, 84), Vector3(-29, -2.9, 130)
+		]:
+			for volume: FogVolume in mist:
+				if AABB(-volume.size * 0.5, volume.size).has_point(volume.to_local(point)):
+					reached += 1
+					break
+		_result("ground mist extends over five new outdoor areas", reached == 5)
 
 
 func _route(label: String, at: Vector3, path: Array) -> void:

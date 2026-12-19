@@ -174,9 +174,19 @@ func _make_mist() -> void:
 	_mist_mat = ShaderMaterial.new()
 	_mist_mat.shader = load("res://scripts/graphics/ground_mist.gdshader")
 	_mist_mat.set_shader_parameter("noise_tex", noise)
-	# the streets and yards, Mill Road and the county road down to the mill yard
-	for box in [AABB(Vector3(-34.0, -1.2, -12.0), Vector3(76.0, 3.6, 34.0)), AABB(Vector3(-4.0, -1.2, 22.0), Vector3(16.0, 3.6, 40.0)),
-			AABB(Vector3(-6.0, -4.0, 60.0), Vector3(20.0, 5.5, 77.0))]:
+	# Use the same three volumes and noise field across the expanded town.
+	var areas := [
+		AABB(Vector3(-34, -1.2, -12), Vector3(76, 3.6, 34)),
+		AABB(Vector3(-4, -1.2, 22), Vector3(16, 3.6, 40)),
+		AABB(Vector3(-6, -4, 60), Vector3(20, 5.5, 77))
+	]
+	if get_tree().has_group("outdoor_world"):
+		areas = [
+			AABB(Vector3(-98, -1.2, -48), Vector3(140, 3.6, 70)),
+			AABB(Vector3(-98, -1.2, 22), Vector3(110, 7.5, 40)),
+			AABB(Vector3(-55, -4, 60), Vector3(74, 10.3, 77))
+		]
+	for box: AABB in areas:
 		var v := FogVolume.new()
 		v.shape = RenderingServer.FOG_VOLUME_SHAPE_BOX
 		v.size = box.size
