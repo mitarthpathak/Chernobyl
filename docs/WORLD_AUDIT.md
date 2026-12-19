@@ -252,3 +252,38 @@ The [house walk](../game/scripts/homes/homes_test.gd) now runs from the
 road through the gate and over the porch, uses the interaction action,
 visits the five rooms and returns to the road. It covers 45 room visits,
 720 camera bearings, paired door movement and cleanup after travelling away.
+
+### C1 · The millworker
+
+[Portrait and materials](bigger-world/worker.jpg) ·
+[Movement and grip](bigger-world/pose.jpg)
+
+I added twelve matched close-ups per build to the earlier walk and
+animation sweeps. These use the same Godot camera, poses, light and
+backdrop on the untouched baseline and the new model. The new silhouette
+comes from a short canvas coat with a yoke, back pleats, elbow panels,
+folded collar and cuffs. The watch cap leaves a line of hair over the
+ears. I reshaped the jaw, cheeks, nose and brow, adjusted the shoulders
+and gave the jeans a heavier cut with real folds. Fine ribs, hide,
+flannel and canvas use separate tangent normals and roughness maps.
+The [Blender build](../projects/03-character/README.md) packs a lit
+preview and exports the playable mesh with the original rest skeleton.
+
+The original support hand rolled so far that the little finger ended up
+above the index finger. Measuring the centre of the palm missed this.
+The new solver seats each finger, and both hands relax when the rifle
+moves to the back. Two loops of skinned webbing meet the rifle there.
+The [rig test](../game/scripts/worker_test.gd) matched the local rests
+and parents of all 65 bones, sampled 801 poses and measured the engaged
+hand in 282 of them. Maximum palm error rounded to 0.00 mm. Peak wrist
+roll was 6.2° and the index knuckle stayed at least 59.6 mm above the
+little finger along the grip. It also checked takeoff and landing,
+firing, both camera modes, sprint release and sling attachments.
+
+The closer silhouette costs 53,774 triangles on the body, up from 29,856,
+plus 1,314 when the sling is visible. The game uses Godot mesh LODs and
+shares the head, hair and boot maps with the FBX. The coat and strap are
+skinned. Neither is a cloth simulation, so a tight bend can compress
+the cuffs or a pocket flap. The hand measurements refer to the joints
+and grip target. They cannot exclude every contact between glove and
+stock during a transition.

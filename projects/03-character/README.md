@@ -1,13 +1,58 @@
-# 03 Character: base human and carbine
+# 03 Character · Millworker, base human and carbine
 
-The player character for Chernobyl (see `docs/ART_BIBLE.md`): an ordinary
-man in a field jacket, jeans and boots, and the rifle he carries.
+## Playable millworker
+
+The [civilian](../../docs/ART_BIBLE.md) wears a canvas work coat over a
+flannel shirt, denim, a ribbed watch cap, leather gloves and boots. The
+shoulder strap follows the coat when the rifle is on the player's back.
+The original rig and all the existing animation clips are still in use.
+
+From the repository root, with the Git LFS files present, Python with
+NumPy and Pillow, Blender 5.2.3 and Godot 4.7.2 installed, run
+
+```bash
+python3 projects/03-character/workwear_maps.py
+blender -b --factory-startup --python-exit-code 1 -P projects/03-character/build.py
+godot --headless --path game --import
+scripts/game-selftests.sh worker
+```
+
+The build is offline. It reads `game/assets/character/character.fbx`, the
+project's existing rigged source. Keep that file. The armature's 65 local
+rests must agree with the original, including the basis at the hips.
+
+| Source | Role |
+| --- | --- |
+| `civilian.py` | Recut the jeans, reshape the face, shorten the hair and build the cap and gloves around the existing finger chains. |
+| `outerwear.py`, `webbing.py` | Cut the coat and sleeves, fold the collar and fit the sling to the attachment on the spine. |
+| `worker_mesh.py` | Project weights onto the garment, keep up to four influences, author UVs and bake contact shade and wear into vertex colours. |
+| `workwear_maps.py` | Make 512 px tileable textiles and hide with roughness in alpha, tangent normals and a separate iris map. |
+| `worker_preview.py` | Pack the materials, studio lights and camera into `millworker.blend` for inspection. |
+
+`game/assets/character/millworker.glb` has 53,774 triangles on the body
+and 1,314 on the separate strap, before Godot generates lower detail levels.
+It contains the mesh and material slots. [CharacterLook](../../game/scripts/character_look.gd)
+binds the shared texture files at runtime. The standalone GLB therefore
+looks different from the packed Blender scene and the game.
+
+For consistent photos of the actual Godot poses, run
+
+```bash
+godot --path game --resolution 1280x960 --fixed-fps 60 \
+  --rendering-method gl_compatibility --rendering-driver opengl3 \
+  --script res://tools/worker_portraits.gd -- --out="$PWD/.scratch/worker"
+```
+
+`--stock-worker` chooses the FBX mesh while keeping the current pose
+modifiers. The [portrait](../../docs/bigger-world/worker.jpg) and
+[motion](../../docs/bigger-world/pose.jpg) comparisons use the original
+game code at `481b68b` for the left column.
+
+## Original base human
 
 ![Front](renders/human_front.png)
 
 ![Rifle](renders/rifle_side.png)
-
-## The human
 
 Made with **MPFB2 2.0.18**, the MakeHuman add-on for Blender, and the
 MakeHuman system asset pack. Nothing about the body, face or clothes is
@@ -67,7 +112,7 @@ each material are, and `compose()` in `rifle.py` turns that into anodised
 aluminium worn to bare metal on its edges, phosphated steel with rust blooms,
 moulded polymer polished where it is handled, and dust in the recesses.
 
-## Files
+## Base human and carbine sources
 
 | File | What it is |
 | --- | --- |
@@ -94,7 +139,7 @@ blender -b --python projects/03-character/rifle.py
 - The MakeHuman assets used (base mesh, targets, skin, hair, clothes) are CC0.
   Characters exported from MakeHuman are CC0 as well.
 
-## Known shortfalls
+## Limitations of the original source models
 
 - The face is MakeHuman's average face. It is realistic in proportion but
   generic, and its skin has only a colour photo behind it: the normal and
@@ -111,7 +156,3 @@ blender -b --python projects/03-character/rifle.py
   look into, and the bolt slides over a flat pocket. The reticle is painted
   on the rear lens, not projected, so it does not stay on target as the eye
   moves.
-- Not yet rigged: Mixamo needs a browser and an Adobe login, which a cloud
-  session does not have. The Godot side is ready for the files
-  (`mixamo/README.md`, `game/scripts/character.gd`); it was tested with a
-  stand-in rig, so the rifle's position in the hand is a first guess.

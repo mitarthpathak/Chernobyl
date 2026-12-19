@@ -33,14 +33,14 @@ up in code, so a fresh export from Blender needs no hand edits:
   are left out.
 - **Doors**: every door keeps its hinge pivot and swings by the
   `opens_degrees` the model carries.
-- **Player**: `scripts/player.gd`, a capsule on a spring-arm camera. When
-  the Mixamo files are in `assets/character/` (put them in
-  `projects/03-character/mixamo/`, then run `tools/import_character.py` as
-  that folder's README says), `scripts/character.gd` replaces the capsule
-  with the animated human: an AnimationTree blending idle, walk and run by
-  speed, an upper-body aim blend, fire and jump one-shots, and the rifle
-  (`assets/character/rifle.glb`) on the right-hand bone. Without those
-  files the game runs with the capsule exactly as before.
+- **Player** uses `scripts/player.gd` for a capsule on a spring-arm camera.
+  [The millworker](../projects/03-character/README.md) uses
+  `assets/character/millworker.glb` with the existing Mixamo clips.
+  `scripts/character.gd` blends idle, walk and run by speed, layers aim
+  and fire on the upper body, and handles takeoff, air and landing.
+  The rifle moves between the right hand and a sling on the upper spine.
+  Use `--stock-worker` to see the earlier FBX mesh. Without a rigged
+  model and an idle clip the game falls back to the capsule.
   - Walk 1.6 m/s, run 4.2 m/s. The clips are played faster to match
     (`tools/anim_measure.gd` measured them at 1.17 and 3.28 m/s), so the
     feet do not skate.
@@ -431,6 +431,13 @@ colour. In Clear Day it is drawn with its real materials.
 
 #### Town checks
 
+See the [walking map](../docs/bigger-world/walk.svg) and
+[world audit](../docs/WORLD_AUDIT.md) for the new streets and doors.
+The additional checks can also run individually with
+`scripts/game-selftests.sh worker district homes`. They exercise the
+playable skeleton, both routes to the mill, six rear gates and all nine
+new house interiors.
+
 ```bash
 godot --headless --path game -- --world=town --town-selftest     # front door to the road, curbs, a porch, both ends
 godot --headless --path game -- --world=town --stability-selftest  # every walkable spot (town, house, mill, wing), walks, props, wood trees on the ground, leaks, script errors (~6 min)
@@ -448,7 +455,7 @@ To run them all one after another, with a PASS/FAIL table at the end and
 each test's output kept in `.scratch/selftests/`:
 
 ```bash
-scripts/game-selftests.sh               # the quick set (about 25 minutes): house, town, mill, wing, door, switch, prop, physics, feel, gfx, look, stability
+scripts/game-selftests.sh               # the regular set, including worker, district and homes
 scripts/game-selftests.sh mill feel     # only these (--list shows the names)
 scripts/game-selftests.sh --all         # also camera and jump, 30+ minutes each
 ```
