@@ -4,7 +4,7 @@ extends Node
 ## poses at skeleton_updated, before the modifier stack restores the clip.
 
 const STEP := 1.0 / 60.0
-const ACTIVE := ["idle", "walk", "aim", "aim walk", "first"]
+const ACTIVE := ["idle", "walk", "carry", "carry walk", "aim", "aim walk", "first"]
 const CLIPS := ["idle", "walk", "run", "rifle_aim", "jump", "fire", "land"]
 const ANCHORS := [-0.267, 0.350]
 
@@ -90,8 +90,14 @@ func _run_poses() -> void:
 	await _cycle("walk", 108, walk)
 	await _cycle("sprint", 64, sprint)
 	_check("support hand releases in sprint", rig.grip.weight < 0.01)
+	rig.close_quarters = true
+	await _cycle("carry", 68)
+	await _cycle("carry walk", 108, walk)
+	_check("low carry in a small room", rig.grip.carry > 0.99)
 	rig.aiming = true
 	await _cycle("aim", 80)
+	_check("aim cancels low carry", rig.grip.carry < 0.01)
+	rig.close_quarters = false
 	await _cycle("aim walk", 100, walk)
 	rig.fire()
 	await _cycle("fire", 48)

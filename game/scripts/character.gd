@@ -102,6 +102,7 @@ var aim_pose: AimPose            # spine pitch, hidden head, eye position (scrip
 var first_person := false        # the camera is at the eyes: the body always faces it, the head is hidden
 var look_pitch := 0.0            # the camera's pitch (radians, + up): the spine follows it aiming or in first person
 var aiming := false
+var close_quarters := false
 var aim_yaw := 0.0               # where the camera looks, relative to the player: the body turns to it to aim
 var _fire_hold := 0.0            # after a shot from the hip the body faces the target for a moment
 var equipped := true             # the rifle in the hands (the start); false: slung on the back (set_equipped)
@@ -189,6 +190,8 @@ func update(velocity: Vector3, on_floor: bool, delta: float) -> void:
 		# carries it in the right hand alone, so the left lets go on the way there.
 		var running := clampf((_speed - WALK_SPEED) / ((RUN_SPEED - WALK_SPEED) * 0.5), 0.0, 1.0)
 		grip.weight = maxf(_aim_amount, 1.0 - running) * (1.0 - smoothstep(0.0, 0.5, _holster))
+		var lowered := close_quarters and not raised and _fire_hold <= 0.0 and on_floor
+		grip.carry = move_toward(grip.carry, 1.0 if lowered else 0.0, delta * 5.4)
 	if arms:
 		arms.weight = smoothstep(0.0, 1.0, _holster)
 		arms.aim = _aim_amount
@@ -300,6 +303,8 @@ func fire() -> void:
 	if rifle and not is_armed():
 		return
 	_fire_hold = 0.6
+	if grip:
+		grip.carry = 0.0
 	_tree.set("parameters/fire/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 
 

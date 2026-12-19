@@ -39,6 +39,7 @@ const WRAP := [
 
 var rifle: Node3D
 var weight := 0.0
+var carry := 0.0
 var last_error := INF            # metres from the palm to GRIP_AT after the last solve (the pose is
                                  # only modified inside the modification, so measure it there)
 
@@ -46,6 +47,8 @@ var _arm := -1
 var _fore := -1
 var _hand := -1
 var _right_hand := -1
+var _left_arm := PackedInt32Array()
+var _right_arm := PackedInt32Array()
 var _fingers: Array[PackedInt32Array] = []
 
 
@@ -56,6 +59,10 @@ func setup(skeleton: Skeleton3D, held: Node3D) -> bool:
 	_fore = _bone(skeleton, "LeftForeArm")
 	_hand = _bone(skeleton, "LeftHand")
 	_right_hand = _bone(skeleton, "RightHand")
+	_left_arm = PackedInt32Array([_arm, _fore, _hand])
+	_right_arm = PackedInt32Array(
+		[_bone(skeleton, "RightArm"), _bone(skeleton, "RightForeArm"), _right_hand]
+	)
 	_fingers.clear()
 	for finger in FINGER_NAMES:
 		var chain := PackedInt32Array()
@@ -116,6 +123,8 @@ func _process_modification() -> void:
 	var sk := get_skeleton()
 	if sk == null or rifle == null or _hand == -1 or weight <= 0.001:
 		return
+	if carry > 0.0 and -1 not in _right_arm:
+		_lower(sk)
 	# The rifle, in skeleton space: it rides on the right hand.
 	var rifle_t := sk.get_bone_global_pose(_right_hand) * rifle.transform
 	var rifle_rot := rifle_t.basis.orthonormalized()
@@ -128,48 +137,9 @@ func _process_modification() -> void:
 	var goal := rifle_t * GRIP_AT - Basis(turn) * palm_offset
 	goal = hand.origin.lerp(goal, weight)
 
-	# 2. Two-bone IK: shoulder to elbow to wrist, the elbow kept on its side.
-	var upper := sk.get_bone_global_pose(_arm)
-	var root := upper.origin
-	var elbow := sk.get_bone_global_pose(_fore).origin
-	var la := root.distance_to(elbow)
-	var lb := elbow.distance_to(hand.origin)
-	var to_goal := goal - root
-	var reach := clampf(to_goal.length(), absf(la - lb) + 1e-4, la + lb - 1e-4)
-	var aim := to_goal.normalized()
-	var bend := elbow - root
-	var pole := bend - aim * bend.dot(aim)
-	if pole.length_squared() < 1e-8:
-		pole = upper.basis.x
-	pole = pole.normalized()
-	# Let the elbow come beneath the palm rather than across the chest.
-	var down := (rifle_rot * Vector3(0.38, -1.0, 0)).slide(aim)
-	if down.length_squared() > 0.0001:
-		pole = pole.lerp(down.normalized(), 0.69 * weight).normalized()
-	var cos_a := clampf((la * la + reach * reach - lb * lb) / (2.0 * la * reach), -1.0, 1.0)
-	var new_elbow := root + aim * la * cos_a + pole * la * sqrt(1.0 - cos_a * cos_a)
-	var new_wrist := root + aim * reach
-
-	var swing := Quaternion((elbow - root).normalized(), (new_elbow - root).normalized())
-	upper.basis = Basis(swing) * upper.basis
-	sk.set_bone_global_pose(_arm, upper)
-	var fore := sk.get_bone_global_pose(_fore)
-	var wrist_now := sk.get_bone_global_pose(_hand).origin
-	var from := (wrist_now - fore.origin).normalized()
-	var toward := (new_wrist - fore.origin).normalized()
-	fore.basis = Basis(Quaternion(from, toward)) * fore.basis
-	# Roll the forearm into the turn. A large twist concentrated at the
-	# wrist collapses the skinned cuff. This rotation preserves both ends.
-	var neutral := fore.basis * sk.get_bone_rest(_hand).basis
-	var delta := (Basis(turn) * hand.basis * neutral.inverse()).orthonormalized()
-	var twist := delta.get_rotation_quaternion()
-	var axis := (new_wrist - new_elbow).normalized()
-	var roll := 2.0 * atan2(axis.dot(Vector3(twist.x, twist.y, twist.z)), twist.w)
-	fore.basis = Basis(axis, wrapf(roll, -PI, PI) * 0.7 * weight) * fore.basis
-	sk.set_bone_global_pose(_fore, fore)
-	var placed := sk.get_bone_global_pose(_hand)
-	placed.basis = Basis(turn) * hand.basis
-	sk.set_bone_global_pose(_hand, placed)
+	# 2. Keep the elbow under the palm and on the outside of the body.
+	var down := rifle_rot * Vector3(0.38, -1.0, 0)
+	_reach(sk, _left_arm, goal, Basis(turn) * hand.basis, down, weight)
 
 	# 3. The idle and aim clips have different amounts of finger curl.
 	# An additive curl drives the fingertips back through the palm in aim.
@@ -194,3 +164,78 @@ func _wrap_digit(sk: Skeleton3D, index: int, mount: Transform3D, offset: Vector3
 		var bend := Quaternion.IDENTITY.slerp(Quaternion(now, aim), weight)
 		pose.basis = Basis(bend) * pose.basis
 		sk.set_bone_global_pose(chain[i], pose)
+
+
+## Hold the rifle diagonally across the front of the coat in close quarters.
+## The shoulder line follows the clip. A straight downward turn of the right
+## arm would put the fore grip well beyond the reach of the other hand.
+func _lower(sk: Skeleton3D) -> void:
+	var left := sk.get_bone_global_pose(_arm).origin
+	var right := sk.get_bone_global_pose(_right_arm[0]).origin
+	var up := sk.global_basis.orthonormalized().inverse() * Vector3.UP
+	var across := (right - left).slide(up).normalized()
+	var front := up.cross(across)
+	var metre := 1.0 / maxf(sk.global_basis.get_scale().x, 0.0001)
+	var centre := (left + right) * 0.5
+	var at := centre + (across * 0.04 + front * 0.294 - up * 0.184) * metre
+	var axis := (front * 0.29 - across * 0.73 - up * 0.65).normalized()
+	var mount := Transform3D(Basis.looking_at(-axis, up), at)
+	var target := mount * rifle.transform.affine_inverse()
+	var amount := weight * carry
+	var hand := sk.get_bone_global_pose(_right_hand)
+	var wrist := hand.interpolate_with(target, amount)
+	_reach(sk, _right_arm, wrist.origin, wrist.basis, across * 0.43 - up, amount)
+
+
+## Analytic two-bone solve, preserving the original segment lengths. Split
+## the hand's axial twist with the forearm to avoid pinching the glove.
+func _reach(
+	sk: Skeleton3D,
+	bones: PackedInt32Array,
+	goal: Vector3,
+	angle: Basis,
+	bend_toward: Vector3,
+	amount: float
+) -> void:
+	var wrist := sk.get_bone_global_pose(bones[2]).origin
+	var upper := sk.get_bone_global_pose(bones[0])
+	var root := upper.origin
+	var elbow := sk.get_bone_global_pose(bones[1]).origin
+	var la := root.distance_to(elbow)
+	var lb := elbow.distance_to(wrist)
+	var to_goal := goal - root
+	var reach := clampf(to_goal.length(), absf(la - lb) + 1e-4, la + lb - 1e-4)
+	var aim := to_goal.normalized()
+	var bend := elbow - root
+	var pole := bend - aim * bend.dot(aim)
+	if pole.length_squared() < 1e-8:
+		pole = upper.basis.x
+	pole = pole.normalized()
+	# Let the elbow come beneath the palm rather than across the chest.
+	var down := bend_toward.slide(aim)
+	if down.length_squared() > 0.0001:
+		pole = pole.lerp(down.normalized(), 0.69 * amount).normalized()
+	var cos_a := clampf((la * la + reach * reach - lb * lb) / (2.0 * la * reach), -1.0, 1.0)
+	var new_elbow := root + aim * la * cos_a + pole * la * sqrt(1.0 - cos_a * cos_a)
+	var new_wrist := root + aim * reach
+
+	var swing := Quaternion((elbow - root).normalized(), (new_elbow - root).normalized())
+	upper.basis = Basis(swing) * upper.basis
+	sk.set_bone_global_pose(bones[0], upper)
+	var fore := sk.get_bone_global_pose(bones[1])
+	var wrist_now := sk.get_bone_global_pose(bones[2]).origin
+	var from := (wrist_now - fore.origin).normalized()
+	var toward := (new_wrist - fore.origin).normalized()
+	fore.basis = Basis(Quaternion(from, toward)) * fore.basis
+	# Roll the forearm into the turn. A large twist concentrated at the
+	# wrist collapses the skinned cuff. This rotation preserves both ends.
+	var neutral := fore.basis * sk.get_bone_rest(bones[2]).basis
+	var delta := (angle * neutral.inverse()).orthonormalized()
+	var twist := delta.get_rotation_quaternion()
+	var axis := (new_wrist - new_elbow).normalized()
+	var roll := 2.0 * atan2(axis.dot(Vector3(twist.x, twist.y, twist.z)), twist.w)
+	fore.basis = Basis(axis, wrapf(roll, -PI, PI) * 0.7 * amount) * fore.basis
+	sk.set_bone_global_pose(bones[1], fore)
+	var placed := sk.get_bone_global_pose(bones[2])
+	placed.basis = angle
+	sk.set_bone_global_pose(bones[2], placed)
