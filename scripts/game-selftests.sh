@@ -23,6 +23,7 @@ logs="$root/.scratch/selftests"
 # name, then the arguments after `--`
 tests=(
   "house|--selftest"
+  "worker|--worker-selftest"
   "town|--world=town --town-selftest"
   "district|--world=town --district-selftest"
   "homes|--world=town --homes-selftest"

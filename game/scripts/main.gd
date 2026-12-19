@@ -104,6 +104,9 @@ func _exit_tree() -> void:
 
 
 func _ready() -> void:
+	if "--worker-selftest" in OS.get_cmdline_user_args():
+		WorkerTest.start(self)
+		return
 	DisplayMode.apply_saved()       # fullscreen, or the window the player chose (scripts/display_mode.gd)
 	_setup_input()
 	add_child(DisplayMode.Keys.new())   # F11 / Alt+Enter, also over the pause menu
