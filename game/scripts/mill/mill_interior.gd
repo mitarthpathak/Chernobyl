@@ -114,6 +114,7 @@ var _reading := false
 var _streams := {}
 var _sheet_mat: ShaderMaterial
 var _radio_on := true
+var _fire_door: Node3D
 
 
 ## Build the mill under the town world's root. Returns the node.
@@ -330,6 +331,8 @@ static func _bilerp_col(arr: PackedColorArray, c: Dictionary, u: float, v: float
 ## A steel fire door on its hinge (the left end of `rect`), opening into the next room.
 func add_door(parent: Node3D, rect: Rect2, z: float, label: String) -> void:
 	var pivot := Node3D.new()
+	if parent == room_a_root and rect == MillBuild.FIRE_DOOR:
+		_fire_door = pivot
 	pivot.name = "Door_" + label.replace(" ", "_")
 	pivot.position = Vector3(rect.position.x, rect.position.y, z)
 	parent.add_child(pivot)
@@ -786,9 +789,16 @@ func _process(delta: float) -> void:
 	var at := cam.global_position
 	var z := "out"
 	if FOOTPRINT.has_point(Vector2(at.x, at.z)) and at.y < 17.0 and at.y > -6.0:
-		z = "deep" if at.z > DEEP_Z else "a"
+		# The east wing lobby and training room overlap the bay in Z.
+		z = "deep" if at.z > DEEP_Z or at.x >= MillWing.X0 else "a"
 	if z != zone:
 		_set_zone(z)
+	if zone == "a" and _fire_door:
+		# Only the steel door connects this bay to the spinning hall.
+		# Its actual angle also covers a reversal part-way through a swing.
+		# Leaving all the hidden tubes live can starve both bay lights and
+		# flashlight of shadow slots on Compatibility.
+		deep_root.visible = not is_zero_approx(_fire_door.rotation.y)
 	# the inside's environment goes on whichever camera is drawing
 	if cam != _cam_with_env:
 		if _cam_with_env and is_instance_valid(_cam_with_env):
@@ -834,7 +844,7 @@ func _set_zone(z: String, force := false) -> void:
 	var inside := z != "out"
 	var deep := z == "deep"
 	if deep_root:
-		deep_root.visible = inside
+		deep_root.visible = deep
 	_moon.visible = deep
 	_dust.emitting = inside
 	_dust.visible = inside
@@ -883,6 +893,11 @@ func _apply_quality(q: String) -> void:
 		var l := f["light"] as Light3D
 		if l is OmniLight3D and f["kind"] in ["bulb", "lamp", "tube"]:
 			l.shadow_enabled = true
+	# Even with the fire door open, the wing lamps can only reach the
+	# corridor and the rooms around them. Keep the bulb meshes visible.
+	var wing := deep_root.get_node("EastWing")
+	for l: Light3D in wing.find_children("*", "Light3D", true, false):
+		HouseLights.fade(l, 24.0 if high else 14.0, 5.0)
 
 
 var _base_exposure := 1.8
@@ -1107,9 +1122,14 @@ func _self_test() -> void:
 	await _walk(PI, 1.5)
 	blocked_z = player.global_position.z
 	var door: Dictionary = doors[0]
+	var closed := zone == "a" and not deep_root.visible
 	toggle_door(door)
 	for i in 120:
 		await get_tree().physics_frame
+	good = closed and deep_root.visible
+	ok = ok and good
+	print("TEST mill: closed fire door culls the hall and opening reveals it: ",
+		"PASS" if good else "FAIL")
 	await _walk(PI, 5.0, func() -> bool: return player.global_position.z > 146.0)
 	p = player.global_position
 	good = blocked_z < 142.75 and p.z > 145.0
