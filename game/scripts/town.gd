@@ -261,14 +261,18 @@ func _setup_lights(town: Node) -> void:
 			child.light_cull_mask &= ~HouseLights.RESIDENCES
 		if child is SpotLight3D and child.name == &"street_workbench":
 			var tube := child as SpotLight3D
+			# The worktop is behind the ceiling fixture. Keep a little spill
+			# on the floor, but let the drawer fronts and tools catch it too.
+			tube.look_at(tube.global_position + Vector3(0, -1.87, 1.12))
 			tube.light_color = Color(0.71, 0.89, 0.80)
-			tube.light_energy = 3.9
-			tube.spot_angle = 33.0
-			tube.spot_range = 3.62
-			tube.spot_attenuation = 0.78
-			tube.distance_fade_enabled = true
-			tube.distance_fade_begin = 28.0
-			tube.distance_fade_length = 9.0
+			tube.light_energy = 4.5
+			tube.spot_angle = 72.0
+			tube.spot_angle_attenuation = 1.2
+			tube.spot_range = 5.7
+			tube.spot_attenuation = 0.79
+			tube.shadow_enabled = true
+			tube.shadow_normal_bias = 0.55
+			HouseLights.fade(tube, 28.0, 9.0)
 			tube.light_bake_mode = Light3D.BAKE_DISABLED
 			continue
 		if not child is OmniLight3D:
@@ -540,6 +544,7 @@ func _update_mill(main: Node) -> void:
 
 ## The player's house in Godot x, z (world.gd's INDOORS), with a small margin.
 const HOUSE_INDOORS := Rect2(-0.5, -8.5, 8.8, 9.0)
+const WORK_BAY := Rect2(-63.46, 49.09, 3.56, 5.46)
 var _indoors := 0.0                 # 0 out on the street .. 1 inside the house
 
 
@@ -558,7 +563,11 @@ func _update_indoor_fog(main: Node, delta: float) -> void:
 	if not _advanced_quality and not inside and main.get("homes"):
 		inside = main.homes.contains(at)
 	var was := _indoors
-	_indoors = move_toward(_indoors, 1.0 if inside else 0.0, delta * 1.5)
+	var target := 1.0 if inside else 0.0
+	# The work bay has no front door. Leave some of the court's haze.
+	if not _advanced_quality and at.y < 2.7 and WORK_BAY.has_point(Vector2(at.x, at.z)):
+		target = 0.595
+	_indoors = move_toward(_indoors, target, delta * 1.5)
 	if _indoors <= 0.0 and was <= 0.0:
 		return                      # out on the street: the preset's values stand
 	var env: Environment = main.world_env.environment
@@ -622,6 +631,16 @@ func _setup_town(town: Node3D) -> Dictionary:
 		var n := String(mi.name)
 		if _starts(n, NO_SHADOW_PREFIXES):
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if n == "close_garage_court":
+			# The oil on the concrete has no thickness to cast a shadow.
+			# Keep the rest of this mesh (spanners and cans) shadowed.
+			for surface in mi.mesh.get_surface_count():
+				var film := mi.get_active_material(surface) as StandardMaterial3D
+				if film and film.resource_name == "decal_oil":
+					var stain := film.duplicate() as StandardMaterial3D
+					stain.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+					stain.albedo_color.a = 0.63
+					mi.set_surface_override_material(surface, stain)
 		if n.begins_with("decals_") and mi.mesh:
 			# Standing water mirrors the moon straight at a camera looking south; without
 			# screen-space reflections that is a flat white patch. Halve its specular, and
