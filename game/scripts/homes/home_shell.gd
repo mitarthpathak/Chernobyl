@@ -16,7 +16,9 @@ var objects := StaticBody3D.new()
 var rng := RandomNumberGenerator.new()
 var finishes := {}
 var fixtures: Array[Dictionary] = []
-var switches: Array[Dictionary] = []
+var wall_runs := {}
+var switches: Dictionary[String, HomeRocker] = {}
+var keepsakes: Array[MeshInstance3D] = []
 var wear := MillKit.new()
 
 
@@ -39,6 +41,7 @@ func configure(floor_plan: HomePlan, parts: HomeLibrary, bit: int) -> void:
 
 func build_room(key: String) -> void:
 	var r := plan.rooms[key]
+	wall_runs[key] = []
 	var kit := MillKit.new()
 	var wall := _wallpaper(key)
 	var floor_key := _floor_type(key)
@@ -55,6 +58,9 @@ func build_room(key: String) -> void:
 
 func finish_wear() -> void:
 	_commit(wear, "Wear", false)
+	for key in plan.rooms:
+		HomeRocker.install(self, key)
+	wall_runs.clear()
 
 
 func collision(body: StaticBody3D, at: Vector3, size: Vector3, basis_at := Basis()) -> void:
@@ -181,6 +187,14 @@ class Run:
 	func wall(a: float, b: float) -> void:
 		if b - a < SMALL:
 			return
+		# Leave the architrave and inside corners clear of a switch plate.
+		if b - a > 0.373:
+			var edge := start + normal * depth
+			shell.wall_runs[kind].append({
+				"start": edge + axis * (a + 0.186),
+				"end": edge + axis * (b - 0.186),
+				"normal": normal
+			})
 		_plane(a, b, 0.0, h)
 		_solid(a, b, 0.0, h)
 		_base(a, b)

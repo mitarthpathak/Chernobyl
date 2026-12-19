@@ -314,8 +314,12 @@ func _hall_shelf(side: int, at: float) -> void:
 		HomePlan.xyz(_position(side, at, 0.123), 0.912),
 		HomePlan.xyz(along.abs() * 0.246 + normal.abs() * 0.71, 0.092).abs()
 	)
-	_put("Radio", side, at, 0.053, 0.94)
+	var kind: String = ["Radio", "Camera", "AlarmClock"][(plan.serial / 97) % 3]
+	var wide := kind == "Radio"
 	var up := _direction(side)
 	var near_left := Vector2(up.y, -up.x).dot(normal)
-	_put("Mug", side, at + 0.247 * near_left, 0.149, 0.94)
+	var centre_u := at if wide else at - 0.087 * near_left
+	var cup_u := at + (0.247 if wide else 0.152) * near_left
+	home.keepsakes.append(_put(kind, side, centre_u, 0.053 if wide else 0.107, 0.94))
+	home.keepsakes.append(_put("Mug", side, cup_u, 0.149, 0.94))
 	_picture(side, at, 1.487)

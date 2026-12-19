@@ -87,6 +87,8 @@ static func update(shell: HomeShell, day: float, brightness: float, overrides: D
 		if is_equal_approx(strength, bulb.light_energy) and bulb.visible == on:
 			continue
 		fixture.on = on
+		if shell.switches.has(key):
+			shell.switches[key].set_lit(on)
 		bulb.visible = on
 		bulb.light_energy = strength
 		if glass:
