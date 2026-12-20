@@ -441,6 +441,19 @@ from its own seeded generator keeps the scene repeatable. I loaded the
 town and all nine floors twice and compared 1,797 mesh instances and
 2,402 collision shapes. All paths and contents matched.
 
+The east wing alone could take a second to build. The closed ends of
+pipes, bottles and turned parts ran through the tangent generator as
+quads with two corners in the same place. [MillKit](../game/scripts/mill/mill_kit.gd)
+now emits only the surviving triangle. Each material has typed vertex
+buffers. Cloth uses one pass to measure the folds for its texture coordinates.
+
+In the headless comparison above, counting each distinct surface once,
+this removed 44,749 collapsed triangles from 1,306,624. I expanded the
+indices and compared the remaining triangles in order. Positions, normals,
+UVs, colours and collision shapes matched. Tangent directions changed by
+at most 0.013° with no reversal of handedness. The mill test checks both
+kinds of end cap, including winding and the number of indexed triangles.
+
 A sweep through all four settings exposed a resolution reversal on
 Compatibility. High and Ultra inherited the town's 58% Low scale, below
 Medium's 72%. [GraphicsQuality](../game/scripts/graphics/graphics_quality.gd)
