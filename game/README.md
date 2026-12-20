@@ -432,7 +432,10 @@ See the [walking map](../docs/bigger-world/walk.svg) and
 The additional checks can also run individually with
 `scripts/game-selftests.sh worker district homes`. They exercise the
 playable skeleton, both routes to the mill, six rear gates, two ways up
-the freight pallets and all nine new house interiors.
+the freight pallets and all nine new house interiors. The home test
+also turns back partway through loading, then approaches again. Use the
+[windowed light test](../docs/GRAPHICS.md#light-across-a-partition)
+to measure whether a lamp changes the other side of a solid partition.
 
 ```bash
 godot --headless --path game -- --world=town --town-selftest     # front door to the road, curbs, a porch, both ends

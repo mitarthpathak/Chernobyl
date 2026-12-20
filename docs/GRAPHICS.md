@@ -92,3 +92,44 @@ The self-test checks the projector, house detail, post-processing and
 renderer-specific fog setup. It switches through all four tiers and
 verifies the viewport settings. A headless run can check configuration.
 Use a window to check the resulting image and shader compilation.
+
+### Light across a partition
+
+[The wall test](../game/tools/home_light_check.gd) needs GL Compatibility
+and a window. It looks both ways across 15 solid partitions in the nine
+new homes. Each view has three exposures. First all the room lamps are
+off. Then only the lamp in the room behind the wall is on. Finally only
+the lamp on the camera side is on. The script also verifies which lamps
+are actually emitting light.
+
+Run the following from the repository root. The first pass puts the
+camera at 1.55 m. The second looks above cupboards, 22 cm below the
+ceiling. Leave out `--out` for a numerical check without saving pictures.
+
+```bash
+for height in eye upper; do
+  args=()
+  if [ "$height" = upper ]; then args+=(--upper); fi
+  for preset in 0300_foggy 1000_clear; do
+    quality=low
+    if [ "$preset" = 1000_clear ]; then quality=high; fi
+    godot --path game --rendering-method gl_compatibility --rendering-driver opengl3 \
+      --resolution 576x324 --audio-driver Dummy --fixed-fps 20 \
+      --script res://tools/home_light_check.gd -- --world=town --no-title --no-post \
+      --quality="$quality" --preset="$preset" --brightness=1.0 "${args[@]}" \
+      --out="$PWD/.scratch/walls/$preset-$height" || exit 1
+  done
+done
+```
+
+The measurement uses the central 50% of the width and 40% of the height.
+It averages the absolute change from the first image across the red,
+green and blue channels. Each channel runs from 0 to 255. A light in the
+next room may change the mean by at most one level. The lamp in the room
+being photographed has to change it by more than five. This last check
+catches an empty view or a lamp that never came on. A desk or shelf can
+fill part of a low view, which is why the upper pass matters.
+
+The test covers direct light across the sampled partitions. Light can
+travel through a doorway. Window light, screen-space effects and bounced
+light on other renderers need separate checks.

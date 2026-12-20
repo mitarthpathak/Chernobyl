@@ -263,6 +263,24 @@ window spots share HouseLights and HouseDaylight with 14. Their render
 layers isolate neighbouring houses. Their shadow maps separate rooms
 within one house.
 
+I checked direct light on [both sides of solid partitions](bigger-world/walls.jpg)
+using [three lamp settings](GRAPHICS.md#light-across-a-partition).
+The first pass looked straight at a bookcase in the villa, so I repeated
+the check above the shelves in every home. With clear daylight on High
+and night fog on Low, all 120 comparisons passed in GL Compatibility.
+There were 15 partitions, two sides, two camera heights and two times
+of day. I independently read back the 360 saved PNGs. A lamp across the
+partition changed the mean absolute channel value by at most 0.48 out
+of 255. The lamp in the same room changed it by at least 15.97.
+
+There was a sharp rectangle of warm light on the living room wall in
+three of the night views. I switched off every lamp except the hall
+light and covered the doorway with a temporary shadow caster. At
+10 Garden Lane the result matched the lights-off image pixel for pixel.
+At 16 Ashgrove and 3 Mill Road the mean absolute difference over the
+frame fell below 0.024. The light was travelling through the opening.
+I kept the original spill. The test blocker exists only in that capture.
+
 On the sheet every front door faces the reader. I drew the walls from
 the collision boxes below the sill, the windows from the Blender opening
 list, and the furniture footprints from the meshes placed by the room
