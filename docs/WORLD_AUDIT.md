@@ -24,8 +24,9 @@ The house was photographed in Vulkan and the town in GL Compatibility.
 | Pose checks | 54 in-hand and 18 slung views of the playable rig |
 
 The older reference sets comprised 308 game screenshots and 130 renders
-from the four relevant Blender projects. The new comparisons use the 142
-fresh captures above.
+from the four relevant Blender projects. I repeated the 142 views above
+and added 20 close views of road repairs and water and 12 portraits on
+each build. The camera positions and weather are matched in each pair.
 
 ## What the player sees
 
@@ -161,11 +162,12 @@ floor separately from bounding rectangles, scenery and indoor floors.
 
 ### W1–W3 · A street grid and two walks home
 
-[Walking map with the two checked routes](bigger-world/walk.svg)
+[Walking map with the two checked routes](bigger-world/walk.svg) ·
+[The same three views looking west](bigger-world/expansion.jpg)
 
-
-From the steps at 14, turn right on Ashgrove. The wreck is now by the
-garage road, clear of the walking line. At School Street, the clock tower
+From the steps at 14, turn right on Ashgrove. Pass the red sedan at the
+pole and continue along the new section of road. The old Mill Road pickup
+is now beside the repair bays. At School Street, the clock tower
 is on the left and the market is on the right. The square has fruit
 stalls, shop windows and a grocer advertising in English and Cyrillic.
 Orchard Road continues past the workshops to the greenhouse and allotments.
@@ -278,6 +280,7 @@ support hand 164 mm off the grip. Both arms now share the change in reach.
 
 ### C1 · The millworker
 
+[The worker in play](bigger-world/player.jpg) ·
 [Portrait and materials](bigger-world/worker.jpg) ·
 [Movement and grip](bigger-world/pose.jpg)
 
@@ -310,3 +313,77 @@ skinned. Neither is a cloth simulation, so a tight bend can compress
 the cuffs or a pocket flap. The hand measurements refer to the joints
 and grip target. They cannot exclude every contact between glove and
 stock during a transition.
+
+### G1 · Street surfaces, light and silhouettes
+
+[Street comparisons](bigger-world/street.jpg) ·
+[Market and school](bigger-world/west-end.jpg) ·
+[Freight and workshop](bigger-world/freight.jpg)
+
+The five straight road patches now have chipped edges, rubbed aggregate
+and a narrow tar seal. [RoadRepair](../game/scripts/world/road_repair.gd)
+reuses their footprints and surface height. Ground decals and the shallow
+water meshes share one 512-pixel copy of the supplied puddle photograph.
+Its pale concrete fringe fades into a darker wet edge. In the open garage
+the tube points across the bench, with a broader pool of light on the
+tools. The oil stain leaves the concrete grain visible.
+
+An isolated camera cut could hide a problem at 14. I repeated a five-view
+walk ending across the road at 03:00 and counted near-white samples over
+the facade. The original lamp ranges produced 6,421 and resetting camera
+interpolation alone produced 6,415. Keeping the porch shadow until the
+lamp faded out produced zero. [HouseLights](../game/scripts/house_lights.gd)
+now keeps each local shadow through its fade. The porch reaches the far
+kerb and the indoor lamps retire sooner. A test checks the fading lamps
+as well as the street materials.
+
+On Compatibility, overhead lines thinner than one pixel now widen just
+enough to sample, with lower opacity to retain the impression of a fine
+wire. Forward+ keeps temporal filtering. Ground mist follows both sets of
+stairs and the freight path when volumetric fog is enabled. The nine
+occupied houses remove ground mist locally. The open work bay keeps some
+of the outdoor haze.
+
+The last leaves on the street trees were hanging from the transparent
+corners of twig cards. I measured the distance between each attachment and
+its nearest solid branch vertex before wind deformation. Of 4,192 anchors
+on 62 trees, none were within a millimetre. After moving the anchors onto
+the wood, all 4,192 were. The atlas now pivots each leaf about the stem.
+A gradual change in the twig cutout threshold keeps finer sprays visible
+on the smaller mip levels. Leaves, fungus and dropped branches switch
+by stand so walking the length of the street keeps nearby detail visible.
+
+### G2 · The receiving bay
+
+[Matched mill views](bigger-world/mill.jpg)
+
+The flashlight made no measurable difference in a frozen view of the bay.
+With all the lights in the halls beyond the fire door, mean display luma
+was 0.0064 with the beam both on and off. Temporarily hiding only the
+deep hall lights brought it to 0.0727 on and 0.0629 off. That located the
+problem in the competing lights behind the door.
+
+[MillInterior](../game/scripts/mill/mill_interior.gd) now hides the deeper
+rooms when the camera is in receiving and the fire door is physically
+closed. A partly open or reversing leaf still reveals the rooms. The
+east lobby and training floor use the wing's lighting. A camera held at
+the threshold recorded 10,750 draw calls looking through the open door
+and 1,394 after closure. I also reversed a closing door and checked both
+states, the lobby and the upstairs approaches.
+
+### P1 · Geometry and quality settings
+
+[WoodFloor](../game/scripts/world/wood_floor.gd) used to build a new copy
+of each fallen log, broken branch, stump and stone for every forest patch.
+Ten shared shapes now supply 2,959 instances. This preserves 191,276
+instanced triangles using 1,160 unique triangles. A bounding rectangle
+skips expensive distance tests outside the planted strip. The same random
+offsets are consumed so that the scatter keeps its positions.
+
+A sweep through all four settings exposed a resolution reversal on
+Compatibility. High and Ultra inherited the town's 58% Low scale, below
+Medium's 72%. [GraphicsQuality](../game/scripts/graphics/graphics_quality.gd)
+now separates full resolution and foliage detail from the lighting features
+that need Forward+. Colour separation at the corners stays under a pixel
+per channel to protect thin rails and shop lettering. See the
+[change log](CHANGELOG_BIGGER_WORLD.md) for the measurements and limits.
