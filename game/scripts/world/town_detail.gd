@@ -20,9 +20,14 @@ const AREA := Rect2(-34.0, -20.0, 76.0, 77.0)        # Ashgrove and Mill Road (x
 const HOME := Rect2(-2.0, -19.0, 15.0, 23.0)          # the player's house and yard
 const GROUND := ["ground_sidewalks", "ground_lawns", "ground_road", "ground_paths"]
 ## Solid things on the ground that nothing should be put inside or under.
-const SOLID := ["house_", "car_", "entry_", "fence_", "barrier", "jersey", "bench_", "hydrant", "mailbox",
-	"pole", "streetlamp", "prop_", "trash_can", "shrub", "tree", "edgetree", "fallen_tree", "detail", "mprop",
-	"yard_", "steps_ramp", "curb_ramp", "sign_", "manhole"]
+const SOLID := [
+	"house_", "car_", "entry_", "fence_", "barrier", "jersey", "bench_", "hydrant",
+	"mailbox", "pole", "streetlamp", "prop_", "trash_can", "shrub", "tree", "edgetree",
+	"fallen_tree", "detail", "mprop", "yard_", "steps_ramp", "curb_ramp", "sign_", "manhole",
+]
+# Include a margin for the searches in _wall_near and SP.put.
+const SEARCH := AABB(Vector3(-38, -3, -24), Vector3(84, 17, 85))
+
 const CELL := 24.0   # props are grouped in squares this size, so far ones are not drawn
 
 static var _ground := {}   # mesh name -> TriangleMesh
@@ -140,10 +145,6 @@ static func _finish(parent: Node3D) -> int:
 
 
 # --- Looking things up -----------------------------------------------------------------
-
-# Include a margin for the searches in _wall_near and SP.put.
-const SEARCH := AABB(Vector3(-38, -3, -24), Vector3(84, 17, 85))
-
 
 static func _faces(meshes: Array) -> PackedVector3Array:
 	var out := PackedVector3Array()

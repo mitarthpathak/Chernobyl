@@ -79,6 +79,7 @@ func build() -> Dictionary:
 	_gutters(kerbs)
 	_loose_leaves()
 	_commit_leaves()
+	stats["repairs"] = RoadRepair.fit(wp.town, PATCHES)
 	_wet(kerbs)
 	_line_wear()
 	_gate()

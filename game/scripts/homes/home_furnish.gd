@@ -7,6 +7,7 @@ const BACK := 0
 const FAR := 1
 const FRONT := 2
 const NEAR := 3
+const RUGS := ["rug", "diamond", "vine"]
 ## Width, height and depth of solid parts. Cushions, towel ends and handles
 ## are soft. A bent antenna above the TV does not block the camera.
 const SOLIDS := {
@@ -154,6 +155,13 @@ func _rug(at: Vector2, size: Vector2, mat := "rug") -> void:
 	var a := at - size * 0.5
 	var b := at + size * 0.5
 	var uv := 1.0 if mat == "rug" else size.y / size.x
+	if mat == "rug":
+		var choice := (plan.serial >> 11) % RUGS.size()
+		# Keep the sitting-room pattern out of the bedroom and entrance.
+		if key != "Living":
+			choice = (choice + (1 if key == "Bedroom" else 2)) % RUGS.size()
+		mat = RUGS[choice]
+	home.finishes[key].append(mat)
 	home.wear.quad(
 		mat,
 		HomePlan.xyz(a, 0.007),

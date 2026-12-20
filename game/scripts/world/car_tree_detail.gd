@@ -39,6 +39,7 @@ var noise: Texture2D
 var drops: Texture2D
 var stats := {}
 var _tree_info := {}                 # Mesh -> {tips, axis, radius}
+var _detail_ranges: Dictionary[MultiMeshInstance3D, float] = {}
 
 
 static func attach(world_pass: WorldPass) -> CarTreeDetail:
@@ -271,22 +272,27 @@ func trees() -> void:
 			Color(0.9, 0.84, 0.78), Vector3(rng.randf() - 0.5, 0, rng.randf() - 0.5).normalized(), 45.0)
 
 
-## Twig tips, the trunk's axis and its radius by height, in the tree mesh's space.
+## Leaf stalks must meet the solid wood. The corners of a twig card may be
+## half a metre off the branch and are transparent even at the nearest LOD.
 func _info(mesh: Mesh) -> Dictionary:
 	if _tree_info.has(mesh):
 		return _tree_info[mesh]
 	var tips := PackedVector3Array()
 	var low := PackedVector3Array()
 	for s in mesh.get_surface_count():
+		var wood := mesh.surface_get_material(s) as ShaderMaterial
+		if not wood or not wood.shader.resource_path.ends_with("bark.gdshader"):
+			continue
 		var arrays := mesh.surface_get_arrays(s)
-		var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-		var mat := mesh.surface_get_material(s)
-		var is_twig := mat is ShaderMaterial and (mat as ShaderMaterial).shader.resource_path.ends_with("twig.gdshader")
-		for p in v:
-			if is_twig and p.y > 2.5:
-				tips.append(p)
-			elif not is_twig and p.y < 2.4:
+		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+		for i in points.size():
+			var p := points[i]
+			if p.y < 2.4:
 				low.append(p)
+			# One point per tube ring, above the trunk and away from its axis.
+			elif p.y > 2.5 and uv[i].x < 0.01 and Vector2(p.x, p.z).length_squared() > 0.48:
+				tips.append(p)
 	var axis := Vector2.ZERO
 	var n := 0
 	for p in low:
@@ -310,15 +316,12 @@ func _info(mesh: Mesh) -> Dictionary:
 	return info
 
 
-## The last dead leaves hanging on at the twig tips.
+## The last dead leaves hanging from the outer limbs.
 func _dead_leaves(town_trees: Array) -> void:
 	var quad := QuadMesh.new()
 	quad.size = Vector2(1.0, 1.0)
 	quad.center_offset = Vector3(0, -0.5, 0)
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_custom_data = true
-	mm.mesh = quad
+	quad.material = _shader("dead_leaf.gdshader", {"leaf_tex": load(GEN + "dead_leaves_atlas.png")})
 	var xforms: Array[Transform3D] = []
 	var custom: Array[Color] = []
 	for tree: Array in town_trees:
@@ -332,18 +335,7 @@ func _dead_leaves(town_trees: Array) -> void:
 			var sc := rng.randf_range(0.13, 0.2)            # the leaf fills about 60% of its cell
 			xforms.append(Transform3D(b.scaled(Vector3.ONE * sc), p))
 			custom.append(Color(t.origin.x, t.origin.y, t.origin.z, float(rng.randi_range(0, 15)) + rng.randf() * 0.99))
-	mm.instance_count = xforms.size()
-	for i in xforms.size():
-		mm.set_instance_transform(i, xforms[i])
-		mm.set_instance_custom_data(i, custom[i])
-	var node := MultiMeshInstance3D.new()
-	node.name = "dead_leaves"
-	node.multimesh = mm
-	node.material_override = _shader("dead_leaf.gdshader", {"leaf_tex": load(GEN + "dead_leaves_atlas.png")})
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	node.visibility_range_end = 70.0
-	add_child(node)
-	stats["dead_leaves"] = xforms.size()
+	_scatter(quad, "dead_leaves", 50.0, xforms, [], custom)
 
 
 ## Bracket fungus in little stacks on the damp side of the trunks.
@@ -385,20 +377,7 @@ func _fungus(town_trees: Array) -> void:
 				xforms.append(Transform3D(b, world))
 				var tone := rng.randf_range(0.8, 1.1)
 				colors.append(Color(tone, tone * rng.randf_range(0.92, 1.0), tone * rng.randf_range(0.85, 0.95)))
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
-	mm.mesh = shelf
-	mm.instance_count = xforms.size()
-	for i in xforms.size():
-		mm.set_instance_transform(i, xforms[i])
-		mm.set_instance_color(i, colors[i])
-	var node := MultiMeshInstance3D.new()
-	node.name = "bracket_fungus"
-	node.multimesh = mm
-	node.visibility_range_end = 40.0
-	add_child(node)
-	stats["fungus"] = xforms.size()
+	_scatter(shelf, "bracket_fungus", 23.0, xforms, colors)
 
 
 ## Branches the wind has brought down, lying round each tree (never on the road).
@@ -440,15 +419,56 @@ func _fallen(town_trees: Array, bark: ShaderMaterial) -> void:
 			var sc := rng.randf_range(0.6, 1.6)
 			var b := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf_range(-0.06, 0.06))
 			xforms.append(Transform3D(b.scaled(Vector3(sc, 0.7 + sc * 0.3, 0.7 + sc * 0.3)), Vector3(x, float(hit[1]) + 0.025 * sc, z)))
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = mesh
-	mm.instance_count = xforms.size()
+	_scatter(mesh, "fallen_branches", 32.0, xforms)
+
+
+## The street is now much longer than these details' draw distances. Give
+## each stand of trees its own centre so nearby detail stays in view at both
+## ends of the walk, and distant detail can drop out in small groups.
+func _scatter(
+	mesh: Mesh, label: String, reach: float, xforms: Array, colors := [], custom := []
+) -> void:
+	var stands := {}
 	for i in xforms.size():
-		mm.set_instance_transform(i, xforms[i])
-	var node := MultiMeshInstance3D.new()
-	node.name = "fallen_branches"
-	node.multimesh = mm
-	node.visibility_range_end = 45.0
-	add_child(node)
-	stats["fallen_branches"] = xforms.size()
+		var at: Vector3 = xforms[i].origin
+		var cell := Vector2i(floori(at.x / 22.0), floori(at.z / 22.0))
+		if not stands.has(cell):
+			stands[cell] = []
+		stands[cell].append(i)
+	for cell: Vector2i in stands:
+		var indices: Array = stands[cell]
+		var centre := Vector3.ZERO
+		for i in indices:
+			centre += xforms[i].origin
+		centre /= indices.size()
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = not colors.is_empty()
+		mm.use_custom_data = not custom.is_empty()
+		mm.mesh = mesh
+		mm.instance_count = indices.size()
+		for j in indices.size():
+			var i: int = indices[j]
+			mm.set_instance_transform(j, xforms[i].translated(-centre))
+			if mm.use_colors:
+				mm.set_instance_color(j, colors[i])
+			if mm.use_custom_data:
+				# The shader needs the tree's world position even in a local batch.
+				mm.set_instance_custom_data(j, custom[i])
+		var node := MultiMeshInstance3D.new()
+		node.name = "%s_%d_%d" % [label, cell.x, cell.y]
+		node.position = centre
+		node.multimesh = mm
+		if label == "dead_leaves":
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.visibility_range_end = reach
+		node.visibility_range_end_margin = 3.0
+		add_child(node)
+		_detail_ranges[node] = reach
+	stats["fungus" if label == "bracket_fungus" else label] = xforms.size()
+
+
+func set_quality(high: bool) -> void:
+	for node in _detail_ranges:
+		var reach := _detail_ranges[node]
+		node.visibility_range_end = reach * 1.4 if high else reach

@@ -112,10 +112,13 @@ TAA by default and SMAA available through `-- --aa=smaa` or the saved
 `[graphics] edges` value. High uses TAA with 2x MSAA, and Ultra uses TAA with
 4x MSAA.
 
-On a Compatibility renderer, tiers use the distance-fog path and bilinear
-upscaling. High and Ultra's Forward+ effects are unavailable there. The
-software Vulkan Town path also skips SDFGI on CPU adapters to limit shared
-RAM allocations while retaining the rest of the selected tier.
+On Compatibility all four tiers use distance fog. Low and Medium use
+bilinear upscaling. High and Ultra render at native resolution with 16x
+filtering. Ultra adds 2x MSAA. The number of nearby street lamps casting
+shadows rises from zero to one, two and three as the tier increases.
+Compatibility keeps the fine overhead lines visible by widening their
+coverage at a distance. Forward+ uses temporal filtering. The software
+Vulkan Town path skips SDFGI on CPU adapters to limit shared RAM use.
 
 Choose a tier in Settings, the F4 World menu or the F10 developer menu.
 Use `-- --quality=low`, `medium`, `high` or `ultra` to override it for a
@@ -299,43 +302,33 @@ baked in the editor. The presets are built to work with that bake:
 
 ![Junction on High, Night](screenshots/town/junction_night_high.png)
 
-`world_town.tscn` is the house in its town (see `docs/TOWN.md`): Ashgrove
-Street, the T-junction with Mill Road, five closed neighbouring houses and a
-vacant lot. `main.tscn` and `world.tscn` are unchanged and still the default.
+The [town](../docs/TOWN.md) includes Ashgrove Street, Mill Road, the
+West End, the goods yard and the mill interior. Use the
+[walking map](../docs/bigger-world/walk.svg) to plan a loop from the
+starting hall back to the original junction.
 
 ```bash
 godot --path game -- --world=town                     # play the town from the editor build
 build_town/Chernobyl.exe                            # the town export (needs Chernobyl.pck beside it)
 ```
 
-The player starts in the hall as before; **E** opens the front door and the
-screen door, and the path leads down to the street. Neighbours' porches can be
-walked on; their doors are locked.
+The front and screen doors at 14 stay open. Use **E** at the other
+nine porches. Each has a furnished five-room ground floor. Look for a
+switch beside the entrance to each room, or turn towards the marked
+objects on the hall shelf. Manual light settings last for the session.
 
-`scripts/town.gd` (on the root of `world_town.tscn`) sets the scene up in
-code, like `main.gd` does for the house:
-
-- **House pieces replaced, not edited.** The house's own `yard_ground`,
-  `yard_paths`, `street_road`, `fence_picket`, `mailbox`, `telephone_pole`
-  and `light_street_sodium` are removed by name when the town loads; the
-  town model has its own at the same heights.
-- **Collision.** Trimesh for ground, houses, fences, cars and barriers;
-  cylinders for trees, poles, trash cans and the hydrant; none for mailboxes,
-  leaf piles, grass, signs, wires or decals. The town model carries
-  collision-only wedges (`-convcolonly` in Blender) for every curb and every
-  flight of porch steps, because the player capsule cannot climb a 13 cm
-  step by itself, and four invisible walls on the edge of the playable area.
-  (The two wedges that used to carry the player over a board across the
-  house's front doorway are dropped at load: the house no longer has it.)
-- **Instancing.** 199 repeated props (grass clumps, leaf piles, trees, poles,
-  lamp heads, mailboxes, cans, manholes) are folded into 15 `MultiMesh`
-  nodes at load. The five houses are one mesh each and share their materials.
-- **Lights.** Six sodium street lights (`street_sodium_P*`), one of them
-  flickering, one more broken and dark; a dim warm light behind one window
-  of 16 Ashgrove Street. All follow the lighting presets (street lights go
-  off in Foggy Overcast Day).
-- **Distance.** Street lights fade out past 55 m; small props fade between
-  45 and 80 m. Fog hides them sooner.
+- `scripts/town.gd` replaces the duplicate street and yard meshes,
+  sets up the lamps, builds collision and groups repeated objects
+  into MultiMesh chunks. Ramps follow curbs and stairs. The woods,
+  cut banks, walls, fences, tree trunks and buildings set the boundaries.
+- `scripts/homes/town_homes.gd` reads the door and window positions
+  exported by Blender. It prepares nearby rooms, frees distant floors
+  and shares a library of furniture. Each address seeds the layout
+  and finishes.
+- `scripts/world/world_pass.gd` places street details, weathering,
+  planting and mill yard lamps. The lighting presets control the timing
+  of streetlights and lit windows. Quality controls shadow budgets,
+  detail ranges, fog and the scale at which the town is drawn.
 
 The export preset **Chernobyl Town** sets the feature tag `town`, which
 makes the town the default world in that build only. `build_town/` holds a
@@ -374,7 +367,9 @@ separate: bake both scenes if you use both.
 
 #### Performance
 
-Measured on the Low target itself, an Intel HD Graphics 620 (i5-7300U),
+For current matched measurements see the
+[branch changelog](../docs/CHANGELOG_BIGGER_WORLD.md).
+The figures below describe an earlier build, measured on the Low target itself, an Intel HD Graphics 620 (i5-7300U),
 1600x900, with `-- --world=town --town-perf`:
 
 | View | Low (58 % scale) | High | Draw calls (Low) | Triangles drawn (Low) |

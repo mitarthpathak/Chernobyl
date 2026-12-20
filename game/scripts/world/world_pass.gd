@@ -18,6 +18,8 @@ extends Node3D
 const Y_YARD := -3.185
 const TEX := "res://assets/town/textures/"
 
+const TOWN_AREA := Rect2(-34.0, -20.0, 76.0, 77.0)      # x, z: the original street grid
+
 var town: Node3D
 var world: Node3D
 var rng := RandomNumberGenerator.new()
@@ -434,9 +436,7 @@ func mill_lights() -> void:
 		spot.light_volumetric_fog_energy = 2.0
 		spot.shadow_enabled = i == 0
 		spot.shadow_bias = 0.05
-		spot.distance_fade_enabled = true
-		spot.distance_fade_begin = 60.0
-		spot.distance_fade_length = 12.0
+		HouseLights.fade(spot, 60.0, 12.0)
 		spot.light_bake_mode = Light3D.BAKE_DISABLED
 		add_child(spot)
 		if i == 1:
@@ -495,9 +495,7 @@ func _gooseneck_lamps() -> void:
 		spot.light_volumetric_fog_energy = 2.5
 		spot.shadow_enabled = i == 0              # the way in: the bollards and the nosing throw shadows
 		spot.shadow_bias = 0.05
-		spot.distance_fade_enabled = true
-		spot.distance_fade_begin = 70.0
-		spot.distance_fade_length = 12.0
+		HouseLights.fade(spot, 70.0, 12.0)
 		spot.light_bake_mode = Light3D.BAKE_DISABLED
 		add_child(spot)
 
@@ -527,11 +525,8 @@ func _process(delta: float) -> void:
 
 ## The streets came out clean: straight kerbs, empty gutters, bare slabs.
 ## Gutters collect what a town sheds: weeds in the joint between kerb and road,
-## drifts of wet leaves, litter, standing water. Sidewalks crack and stain;
-## the asphalt gets more cracks and oil where cars stand; the lawns, leaves.
-const TOWN_AREA := Rect2(-34.0, -20.0, 76.0, 77.0)      # x, z: the original street grid
-
-
+## drifts of wet leaves, litter and standing water. Add oil where cars stand.
+## Cracks follow the pavement and fallen leaves cover parts of the lawn.
 func town_details() -> void:
 	var kerbs := _kerb_segments()
 	stats["kerb_metres"] = int(kerbs.reduce(func(acc: float, k: Array) -> float: return acc + (k[1] - k[0]).length(), 0.0))

@@ -42,7 +42,7 @@ var world_env: WorldEnvironment
 var moon: DirectionalLight3D
 var quality := "high"
 ## Edge smoothing: "taa" (temporal; also calms twigs, wires and glints) or "smaa" (cheaper,
-## edges only). High always uses TAA. Settings [graphics] edges, or -- --aa=smaa.
+## edges only). Forward+ High uses TAA. Settings [graphics] edges, or -- --aa=smaa.
 var edges := "taa"
 
 var _doors: Array[Node3D] = []
@@ -502,9 +502,8 @@ func set_quality(wanted: String) -> void:
 	quality = _quality_name(wanted)
 	var level := quality
 	var env := world_env.environment
-	var forward := GraphicsQuality.forward_plus()
 	var high := GraphicsQuality.advanced(level)
-	var medium := level == "medium"
+	var detailed := GraphicsQuality.detailed(level)
 	var ultra := high and level == "ultra"
 	env.volumetric_fog_enabled = high
 	env.volumetric_fog_density = 0.045
@@ -537,16 +536,7 @@ func set_quality(wanted: String) -> void:
 	env.tonemap_exposure = 1.5 if high else 1.25      # the haze eats light, so High is exposed up
 
 	var viewport := get_viewport()
-	viewport.scaling_3d_scale = 1.0 if high else (0.86 if medium else 0.77)
-	viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if forward and not high else Viewport.SCALING_3D_MODE_BILINEAR
-	viewport.msaa_3d = Viewport.MSAA_4X if ultra else (Viewport.MSAA_2X if high else Viewport.MSAA_DISABLED)
-	# Smooth edges. Temporal AA calms what MSAA and edge filters cannot: twig
-	# cards, power lines and picket tops thinner than a pixel, glints on wet
-	# ground. Low uses it too unless `edges` asks for SMAA, a cheaper filter
-	# that only softens edges.
-	var taa := forward and (high or edges != "smaa")
-	viewport.use_taa = taa
-	viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA if forward and not taa else Viewport.SCREEN_SPACE_AA_DISABLED
+	GraphicsQuality.configure_view(viewport, level, edges, get_tree().has_group("outdoor_world"))
 	viewport.positional_shadow_atlas_size = 4096 if high else 2048
 	# Slots for the shadows of lamps, bulbs and tubes. The mill's every light casts
 	# shadows (so none shines through a wall), some forty in the wing alone: the
@@ -561,19 +551,15 @@ func set_quality(wanted: String) -> void:
 		moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if high \
 			else DirectionalLight3D.SHADOW_ORTHOGONAL
 	for lamp in _lamp_lights:
-		# Every lamp keeps its shadow on Low too: without one, a lamp lit the
-		# rooms beside it straight through the walls (the bedside lamp on the
-		# landing, the kitchen tube in the hall). Low keeps them cheaper: a
-		# lamp more than 14 m away drops its shadow (from there on it is only
-		# seen through windows, where a leak does not show). The shadows stay
-		# cubes: two hemispheres put the seam through the lampshade round the
-		# bulb, and the shade then shadowed the whole room.
+		# Keep the porch legible from across the street. Interior lamps can
+		# retire much sooner, still shadowed by the walls around them.
 		lamp.shadow_enabled = true
-		var street := String(lamp.name).contains("sodium")      # lights the whole street: never fades
-		lamp.distance_fade_enabled = not high and not street
-		lamp.distance_fade_begin = 40.0
-		lamp.distance_fade_length = 8.0
-		lamp.distance_fade_shadow = 14.0
+		if "sodium" in lamp.name:
+			lamp.distance_fade_enabled = false
+		elif "porch" in lamp.name:
+			HouseLights.fade(lamp, 40.0 if detailed else 30.0, 6.0)
+		else:
+			HouseLights.fade(lamp, 22.0 if detailed else 14.0)
 	if _hud:
 		_hud.text = "WASD move   Shift run   Space jump   Mouse look   V view   E door   F flashlight   F1 quality: %s   F3 FPS   F11 fullscreen   Esc free mouse" \
 			% level.capitalize()

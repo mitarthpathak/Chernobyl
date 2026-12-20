@@ -26,7 +26,9 @@ extends RefCounted
 const KIT := ["house_L2", "house_L3", "house_L4", "house_L6", "house_L8", "house_L9", "house_L10",
 	"house_L11", "house_L12", "house_L13"]
 ## Built by house_kit.sash_window: the casings the new sills and heads fit.
-const SASH := ["house_L2", "house_L3", "house_L6", "house_L8", "house_L11", "house_L12", "house_L13"]
+const SASH := [
+	"house_L2", "house_L3", "house_L6", "house_L8", "house_L11", "house_L12", "house_L13",
+]
 const MAX_KIT_WIDTH := 1.7
 const F := 0.055                 # sash stile and rail: the glass stops this far inside the opening
 const GLASS_TO_WALL := 0.033     # the upper sash's glass is this far behind the wall face
@@ -55,7 +57,8 @@ const NETS := Color(0.86, 0.85, 0.80)
 ## far the last post has sunk.
 const PORCHES := [
 	{"house": "house_L3", "x": Vector2(14.85, 24.35), "wall": -0.2, "front": 2.1, "roof": Vector2(2.8, 3.0),
-		"posts": [14.93, 17.265, 20.3, 21.935, 24.27], "post_z": 2.0, "half": 0.06, "deck": -0.02, "sag": 0.0},
+		"posts": [14.93, 17.265, 20.3, 21.935, 24.27], "post_z": 2.0,
+		"half": 0.06, "deck": -0.02, "sag": 0.0},
 	{"house": "house_L2", "x": Vector2(-16.3, -13.55), "wall": 0.6, "front": 2.3, "roof": Vector2(2.8, 3.0),
 		"posts": [-16.22, -13.63], "post_z": 2.2, "half": 0.06, "deck": -0.02, "sag": 0.045},
 	{"house": "house_L8", "x": Vector2(-29.1, -26.35), "wall": 0.8, "front": 2.5, "roof": Vector2(2.8, 3.0),
@@ -214,7 +217,10 @@ func _planter_mesh(w: float, house_name: String, anchor: Vector3) -> ArrayMesh:
 	return kit.to_mesh()
 
 
-func _window(g: Geo, q: Array, style: String, fabric: Color, sash: bool, r: RandomNumberGenerator, backdrop: bool) -> void:
+func _window(
+	g: Geo, q: Array, style: String, fabric: Color, sash: bool,
+	r: RandomNumberGenerator, backdrop: bool
+) -> void:
 	var s: Vector2 = q[3]
 	var hw := s.x * 0.5 + F
 	var v0 := -s.y * 0.5 - F
@@ -226,7 +232,10 @@ func _window(g: Geo, q: Array, style: String, fabric: Color, sash: bool, r: Rand
 	# The ground floor has a removable proxy and real rooms behind the glass.
 	if backdrop:
 		var room := _mat("room_lit") if lit else _mat("room_dark")
-		g.quad(room, q, -hw - 0.03, v0 - 0.03, hw + 0.03, v1 + 0.03, d_back, Color.WHITE, Vector4(0, 1, 1, 0))
+		g.quad(
+			room, q, -hw - 0.03, v0 - 0.03, hw + 0.03, v1 + 0.03, d_back,
+			Color.WHITE, Vector4(0, 1, 1, 0)
+		)
 	var cloth := _mat("curtain_lit") if lit else _mat("curtain")
 	var top := v1 + 0.02
 	var bottom := v0 - 0.02

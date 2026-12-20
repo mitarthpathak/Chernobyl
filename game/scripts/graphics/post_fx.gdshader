@@ -24,7 +24,10 @@ void fragment() {
 	vec2 from_centre = uv - 0.5;
 	vec3 c;
 	if (high) {
-		vec2 shift = from_centre * dot(from_centre, from_centre) * aberration * 8.0;
+		// Keep the trace of colour below one pixel per channel even on
+		// wide screens. Thin porch rails and lettering must stay legible.
+		float spread = min(aberration * 8.0, SCREEN_PIXEL_SIZE.x * 3.0);
+		vec2 shift = from_centre * dot(from_centre, from_centre) * spread;
 		c.r = texture(screen, uv + shift).r;
 		c.g = texture(screen, uv).g;
 		c.b = texture(screen, uv - shift).b;

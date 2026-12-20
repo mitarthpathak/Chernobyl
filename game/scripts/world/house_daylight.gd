@@ -110,7 +110,8 @@ func add_window(parent: Node, label: String, c: Vector3, inward: Vector3,
 	HouseLights.confine(spot, layer, 9.0)
 	parent.add_child(spot)
 	var at := c + inward * WINDOW_INSET
-	spot.global_transform = Transform3D(Basis.looking_at(inward - Vector3(0.0, WINDOW_DIP, 0.0), Vector3.UP), at)
+	var beam := Basis.looking_at(inward - Vector3.UP * WINDOW_DIP, Vector3.UP)
+	spot.global_transform = Transform3D(beam, at)
 	windows.append(spot)
 	_area[spot] = area
 	spot.tree_exiting.connect(_forget.bind(spot), CONNECT_ONE_SHOT)

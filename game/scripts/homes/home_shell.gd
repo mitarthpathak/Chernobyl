@@ -5,6 +5,7 @@ extends Node3D
 
 const WALLS := ["stripe", "paper", "plaster", "paint"]
 const BROWNS := ["floor", "parquet", "carpet"]
+const KITCHENS := ["lino", "rosette", "marble"]
 const CASING := Color(0.77, 0.71, 0.59)
 const SMALL := 0.001
 
@@ -13,6 +14,7 @@ var library: HomeLibrary
 var layer: int
 var structure := StaticBody3D.new()
 var objects := StaticBody3D.new()
+var clear_air: FogVolume
 var rng := RandomNumberGenerator.new()
 var finishes := {}
 var fixtures: Array[Dictionary] = []
@@ -108,9 +110,11 @@ func _wallpaper(room: String) -> String:
 func _floor_type(room: String) -> String:
 	match room:
 		"Bath":
-			return "ceramic"
+			return "ceramic" if (plan.serial >> 18) % 2 else "mint"
 		"Kitchen":
-			return "lino"
+			# Use different bits from the cabinet and fabric choices. This
+			# leaves the room random stream independent of the floor library.
+			return KITCHENS[(plan.serial >> 27) % KITCHENS.size()]
 		"Hall", "Passage":
 			return "floor" if plan.serial % 3 != 1 else "parquet"
 		_:
@@ -190,11 +194,13 @@ class Run:
 		# Leave the architrave and inside corners clear of a switch plate.
 		if b - a > 0.373:
 			var edge := start + normal * depth
-			shell.wall_runs[kind].append({
-				"start": edge + axis * (a + 0.186),
-				"end": edge + axis * (b - 0.186),
-				"normal": normal
-			})
+			shell.wall_runs[kind].append(
+				{
+					"start": edge + axis * (a + 0.186),
+					"end": edge + axis * (b - 0.186),
+					"normal": normal
+				}
+			)
 		_plane(a, b, 0.0, h)
 		_solid(a, b, 0.0, h)
 		_base(a, b)

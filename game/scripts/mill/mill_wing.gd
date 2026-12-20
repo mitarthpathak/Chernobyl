@@ -1375,9 +1375,7 @@ static func _lights(mi: MillInterior, root: Node3D) -> void:
 		var emit := 4.2 if key else (1.0 if dim else 3.2)
 		mat.emission_energy_multiplier = emit
 		var light := MillBuild.omni(root, at + Vector3(0, -0.35, 0), TUBE, base, 7.0, true)
-		light.distance_fade_enabled = true
-		light.distance_fade_begin = 30.0
-		light.distance_fade_length = 8.0
+		HouseLights.fade(light, 30.0, 8.0)
 		var kind: String = "tube" if t[3] and not key else "lamp"
 		mi.flickers.append({"light": light, "mat": mat, "base": base, "emit": emit, "seed": 40.0 + i * 3.7, "kind": kind})
 		if key:

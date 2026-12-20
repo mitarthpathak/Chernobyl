@@ -2,16 +2,16 @@ class_name WoodFloor
 extends RefCounted
 ## The floor of the dead wood round the map (WorldSurround calls build()).
 ##
-## Past the edge walls the land was bare: trees standing on clean lawn shader.
-## This lays what a wood floor has, thickest near the walls where the player
+## Beyond the fences the land was bare, with trees standing on clean lawn.
+## This lays what a wood floor has, thickest along the paths where the player
 ## sees it close, thinning out to REACH metres:
 ## - grass clumps, tufts and weeds (the town's own kit meshes), in patches;
 ## - loose branches and grass round the tree feet;
 ## - fallen trunks lying along the slope, and the stumps they broke from;
 ## - stones half sunk in the ground, and loose branches;
 ## - low dead shrubs.
-## Kit meshes go into MultiMeshes per 48 m square, so their wind shaders see
-## each instance; stones, logs and branches made here share one mesh per square.
+## Each 48 m square instances the kit and ten shared woodland shapes. Only
+## the transforms vary between copies, including the slope of each log.
 ## Small things are drawn to SMALL_RANGE, big ones to BIG_RANGE (WorldSurround
 ## follows the F1 quality setting for both).
 
@@ -27,7 +27,6 @@ var s: WorldSurround
 var rng := RandomNumberGenerator.new()
 var kit := {}           # KIT key -> Array[Mesh]
 var _multi := {}        # [Mesh, chunk] -> [Array[Transform3D], big]
-var _batch := {}        # chunk -> {Material: SurfaceTool}
 var _logs: Array[ArrayMesh] = []
 var _stones: Array[ArrayMesh] = []
 var _branch: ArrayMesh
@@ -129,6 +128,7 @@ func _log_mesh(seed_: int, bark: Material) -> ArrayMesh:
 	st.generate_normals()
 	st.generate_tangents()
 	var mesh := st.commit()
+	mesh.resource_name = "wood_log_%d" % seed_
 	mesh.surface_set_material(0, bark)
 	return mesh
 
@@ -165,6 +165,7 @@ func _stone_mesh(seed_: int, mat: Material) -> ArrayMesh:
 	st.generate_normals()
 	st.generate_tangents()
 	var mesh := st.commit()
+	mesh.resource_name = "wood_stone_%d" % seed_
 	mesh.surface_set_material(0, mat)
 	return mesh
 
@@ -190,6 +191,7 @@ func _stump_mesh(seed_: int, bark: Material) -> ArrayMesh:
 	st.generate_normals()
 	st.generate_tangents()
 	var mesh := st.commit()
+	mesh.resource_name = "wood_stump_%d" % seed_
 	mesh.surface_set_material(0, bark)
 	return mesh
 
@@ -204,17 +206,28 @@ func _branch_mesh(bark: Material) -> ArrayMesh:
 	st.generate_normals()
 	st.generate_tangents()
 	var mesh := st.commit()
+	mesh.resource_name = "wood_branch"
 	mesh.surface_set_material(0, bark)
 	return mesh
 
 
 # --- Where it goes ------------------------------------------------------------------
 
-## Grass, tufts and weeds in patches: dense by the walls, sparse deep in.
+## Bound the expensive distance checks to the strip we can see. Still
+## draw both offsets on every grid cell to preserve the seed downstream.
+func _bounds(reach: float) -> Rect2:
+	var bounds: Rect2 = WorldSurround.PLAY[0]
+	for plot: Rect2 in WorldSurround.PLAY:
+		bounds = bounds.merge(plot)
+	return bounds.grow(reach + 1.0)
+
+
+## Grass, tufts and weeds in patches along the woodland edge.
 func _ground_cover() -> void:
 	var patches := FastNoiseLite.new()
 	patches.seed = 812
 	patches.frequency = 1.0 / 9.0
+	var bounds := _bounds(65.0)
 	var step := 1.5
 	var n := 0
 	var z := WorldSurround.GRID_MIN.y
@@ -223,6 +236,8 @@ func _ground_cover() -> void:
 		while x < WorldSurround.GRID_MAX.x:
 			var p := Vector2(x + rng.randf_range(-0.7, 0.7), z + rng.randf_range(-0.7, 0.7))
 			x += step
+			if not bounds.has_point(p):
+				continue
 			var d := s.play_distance(p)
 			if d < 0.5 or d > 65.0:
 				continue
@@ -246,7 +261,7 @@ func _ground_cover() -> void:
 	stats["grass"] = n
 
 
-## Round the trees nearest the walls: branches they have dropped, and a
+## Round the trees nearest the paths are branches they have dropped and a
 ## clump or two of grass at their roots.
 func _tree_feet() -> void:
 	var dropped := 0
@@ -259,7 +274,7 @@ func _tree_feet() -> void:
 			var r := rng.randf_range(0.8, 3.5)
 			var at := s.spot(Vector2(o.x + cos(a) * r, o.z + sin(a) * r))
 			if at != Vector3.INF:
-				_batched(_branch, _lie(at, 0.02, rng.randf_range(0.6, 1.6), 0.08), at)
+				_instance_at(_branch, _lie(at, 0.02, rng.randf_range(0.6, 1.6), 0.08), at)
 				dropped += 1
 		for k in rng.randi_range(0, 2):
 			var a := rng.randf() * TAU
@@ -273,6 +288,7 @@ func _tree_feet() -> void:
 ## Logs, stumps, stones, branches and shrubs.
 func _scatter() -> void:
 	var counts := {"logs": 0, "stumps": 0, "stones": 0, "branches": 0, "shrubs": 0}
+	var bounds := _bounds(REACH)
 	var step := 3.0
 	var z := WorldSurround.GRID_MIN.y
 	while z < WorldSurround.GRID_MAX.y:
@@ -280,6 +296,8 @@ func _scatter() -> void:
 		while x < WorldSurround.GRID_MAX.x:
 			var p := Vector2(x + rng.randf_range(-1.4, 1.4), z + rng.randf_range(-1.4, 1.4))
 			x += step
+			if not bounds.has_point(p):
+				continue
 			var d := s.play_distance(p)
 			if d < 1.0 or d > REACH or s.in_buildings(p):
 				continue
@@ -294,19 +312,20 @@ func _scatter() -> void:
 					var sc := rng.randf_range(0.8, 1.3)
 					var which := rng.randi_range(0, 1)
 					var xf := _lie(at, 0.05 * sc, sc, 0.06)
-					_batched(_stumps[which], xf, at)
+					_instance_at(_stumps[which], xf, at)
 					s.stumps.append([xf, _stump_h[which]])
 					counts["stumps"] += 1
 			elif roll < 0.17:
 				var at := s.spot(p)
 				if at != Vector3.INF:
 					var sc := rng.randf_range(0.18, 0.5) if rng.randf() < 0.85 else rng.randf_range(0.6, 1.1)
-					_batched(_stones[rng.randi_range(0, 3)], _lie(at, sc * 0.3, sc, 0.25), at)
+					var stone := _stones[rng.randi_range(0, 3)]
+					_instance_at(stone, _lie(at, sc * 0.3, sc, 0.25), at)
 					counts["stones"] += 1
 			elif roll < 0.42 and d < 50.0:
 				var at := s.spot(p)
 				if at != Vector3.INF:
-					_batched(_branch, _lie(at, 0.02, rng.randf_range(0.7, 1.8), 0.08), at)
+					_instance_at(_branch, _lie(at, 0.02, rng.randf_range(0.7, 1.8), 0.08), at)
 					counts["branches"] += 1
 			elif roll < 0.5 and d > 3.0:
 				var at := s.spot(p)
@@ -340,7 +359,7 @@ func _place_log(p: Vector2, d: float) -> bool:
 	basis = basis * Basis(Vector3.RIGHT, rng.randf() * TAU)
 	var centre := (at + bt) * 0.5
 	centre.y = minf(centre.y, mid.y) + thick * 0.032      # sunk a little into the ground
-	_batched(_logs[rng.randi_range(0, 2)], Transform3D(basis, centre), centre)
+	_instance_at(_logs[rng.randi_range(0, 2)], Transform3D(basis, centre), centre)
 	s.fallen_logs.append([centre, along, up, length, thick])
 	return true
 
@@ -361,22 +380,14 @@ func _kit(key: String, at: Vector3, scale: float, sink: float, big: bool) -> voi
 	var b := Basis(Vector3.UP, rng.randf() * TAU)
 	b = Basis(Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)).normalized(), rng.randf_range(0.0, 0.12)) * b
 	var xf := Transform3D(b.scaled(Vector3.ONE * scale), at - Vector3(0, sink, 0))
+	_instance_at(mesh, xf, at, big)
+
+
+func _instance_at(mesh: Mesh, xf: Transform3D, at: Vector3, big := true) -> void:
 	var k := [mesh, _chunk_of(at)]
 	if not _multi.has(k):
 		_multi[k] = [[], big]
 	_multi[k][0].append(xf)
-
-
-func _batched(mesh: ArrayMesh, xf: Transform3D, at: Vector3) -> void:
-	var c := _chunk_of(at)
-	if not _batch.has(c):
-		_batch[c] = {}
-	var mat := mesh.surface_get_material(0)
-	if not _batch[c].has(mat):
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		_batch[c][mat] = st
-	(_batch[c][mat] as SurfaceTool).append_from(mesh, 0, xf)
 
 
 func _chunk_of(at: Vector3) -> Vector2i:
@@ -387,7 +398,8 @@ func _chunk_of(at: Vector3) -> Vector2i:
 
 func _commit() -> void:
 	var nodes := 0
-	var instances := 0
+	var kit_count := 0
+	var wood_count := 0
 	for k: Array in _multi:
 		var mesh: Mesh = k[0]
 		var list: Array = _multi[k][0]
@@ -402,24 +414,19 @@ func _commit() -> void:
 		for i in list.size():
 			mm.set_instance_transform(i, (list[i] as Transform3D).translated(-centre))
 		var node := MultiMeshInstance3D.new()
-		node.name = "floor_" + String(mesh.resource_name)
+		var cell: Vector2i = k[1]
+		node.name = "floor_%s_%d_%d" % [mesh.resource_name, cell.x, cell.y]
 		node.multimesh = mm
 		node.position = centre
 		_add(node, _multi[k][1])
 		nodes += 1
-		instances += list.size()
-	for c: Vector2i in _batch:
-		var mesh := ArrayMesh.new()
-		for mat: Material in _batch[c]:
-			(_batch[c][mat] as SurfaceTool).commit(mesh)
-			mesh.surface_set_material(mesh.get_surface_count() - 1, mat)
-		var node := MeshInstance3D.new()
-		node.name = "floor_wood_%d_%d" % [c.x, c.y]
-		node.mesh = mesh
-		_add(node, true)
-		nodes += 1
+		if mesh.resource_name.begins_with("wood_"):
+			wood_count += list.size()
+		else:
+			kit_count += list.size()
 	stats["nodes"] = nodes
-	stats["kit_instances"] = instances
+	stats["kit_instances"] = kit_count
+	stats["wood_instances"] = wood_count
 
 
 func _add(node: GeometryInstance3D, big: bool) -> void:

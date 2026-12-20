@@ -6,6 +6,18 @@ extends RefCounted
 
 static func fit(shell: HomeShell, daylight: HouseDaylight) -> void:
 	var plan := shell.plan
+	if GraphicsQuality.forward_plus():
+		# Subtract outdoor ground fog only inside this floor. This volume
+		# follows the orientation and streaming lifetime of the house.
+		var clear := FogMaterial.new()
+		clear.density = -2.0
+		var air := FogVolume.new()
+		air.shape = RenderingServer.FOG_VOLUME_SHAPE_BOX
+		air.size = Vector3(plan.width, plan.height, plan.depth)
+		air.position = HomePlan.xyz(plan.bounds.get_center(), plan.height * 0.5)
+		air.material = clear
+		shell.clear_air = air
+		shell.add_child(air)
 	var sunlit := {}
 	for cut: Dictionary in plan.openings:
 		if cut.state in ["door", "boarded"]:
@@ -78,6 +90,8 @@ static func _fixture(shell: HomeShell, key: String, window: bool, rear := false)
 
 
 static func update(shell: HomeShell, day: float, brightness: float, overrides: Dictionary) -> void:
+	if shell.clear_air:
+		shell.clear_air.visible = shell.get_world_3d().environment.volumetric_fog_enabled
 	for fixture in shell.fixtures:
 		var bulb: OmniLight3D = fixture.lamp
 		var key: String = fixture.key

@@ -74,6 +74,8 @@ func _district() -> void:
 	player = town.get_parent().get("player") as CharacterBody3D
 	player.set_first_person(false)
 	var falls := int(player.get("falls"))
+	_check_street()
+	_check_crowns()
 	await _route(
 		"streets, market, school, glasshouse and open garage", Vector3(-23, -0.51, 14.15), WEST
 	)
@@ -92,6 +94,81 @@ func _district() -> void:
 func _result(label: String, passed: bool) -> void:
 	ok = ok and passed
 	print("TEST ", label, ": ", "PASS" if passed else "FAIL")
+
+
+func _check_street() -> void:
+	var patches := town.get_node("Town/road_patches") as MeshInstance3D
+	var arrays := patches.mesh.surface_get_arrays(0)
+	var positions: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var tangents: PackedFloat32Array = arrays[Mesh.ARRAY_TANGENT]
+	var centres := 0
+	for r: Rect2 in RoadEdges.PATCHES:
+		var c := r.get_center()
+		for p in positions:
+			if patches.to_global(p).distance_to(Vector3(c.x, -0.526, c.y)) < 0.001:
+				centres += 1
+				break
+	var valid := tangents.size() == 4 * positions.size()
+	for i in range(0, tangents.size(), 4):
+		var t := Vector3(tangents[i], tangents[i + 1], tangents[i + 2])
+		valid = valid and t.is_finite() and t.is_normalized()
+	_result("sealed repairs on all five road cuts", centres == 5 and valid)
+	if UserPhotos.enabled():
+		var water := UserPhotos.small(UserPhotos.PUDDLE)
+		var shared := false
+		for item: MeshInstance3D in town.get_node("Town").find_children(
+			"decals_*", "MeshInstance3D", true, false
+		):
+			for s in item.mesh.get_surface_count():
+				var m := item.get_active_material(s) as BaseMaterial3D
+				if m and m.resource_name == "puddle":
+					shared = m.albedo_texture == water
+					break
+			if shared:
+				break
+		_result("road film uses the shared 512px decal", shared and water.get_width() == 512)
+	var lamps := 0
+	var guarded := true
+	for lamp: Light3D in town.find_children("*", "Light3D", true, false):
+		if lamp.shadow_enabled and lamp.distance_fade_enabled:
+			lamps += 1
+			guarded = guarded and lamp.distance_fade_shadow >= lamp.distance_fade_begin
+	_result("shadow reach covers all %d fading lamps" % lamps, lamps > 8 and guarded)
+	if GraphicsQuality.forward_plus():
+		var mist := town.get_parent().get_node("GraphicsExtras").get("mist") as Array
+		var reached := 0
+		for point in [
+			Vector3(-58, 0, 0), Vector3(-22, 0, -25.6), Vector3(-75, 0, 43),
+			Vector3(-46, 3.4, 84), Vector3(-29, -2.9, 130)
+		]:
+			for volume: FogVolume in mist:
+				if AABB(-volume.size * 0.5, volume.size).has_point(volume.to_local(point)):
+					reached += 1
+					break
+		_result("ground mist extends over five new outdoor areas", reached == 5)
+
+
+func _check_crowns() -> void:
+	var detail := town.get_node("WorldPass/CarTreeDetail") as CarTreeDetail
+	var anchored := not detail._tree_info.is_empty()
+	for mesh: Mesh in detail._tree_info:
+		var wood := {}
+		for i in mesh.get_surface_count():
+			var mat := mesh.surface_get_material(i) as ShaderMaterial
+			if mat and mat.shader.resource_path.ends_with("bark.gdshader"):
+				for v: Vector3 in mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]:
+					wood[v] = true
+		var tips: PackedVector3Array = detail._tree_info[mesh].tips
+		anchored = anchored and not tips.is_empty()
+		for p in tips:
+			anchored = anchored and wood.has(p)
+	var stands := detail.find_children("dead_leaves_*", "MultiMeshInstance3D", false, false)
+	var total := 0
+	for item: MultiMeshInstance3D in stands:
+		total += item.multimesh.instance_count
+		anchored = anchored and item.multimesh.use_custom_data and item.visibility_range_end > 0
+	var complete: bool = stands.size() > 1 and total > 0 and total == detail.stats.dead_leaves
+	_result("%d leaves batched on solid branches" % total, anchored and complete)
 
 
 func _route(label: String, at: Vector3, path: Array) -> void:

@@ -48,6 +48,9 @@ const READY_BACK := 0.20
 const READY_UP := 0.075
 const READY_LEFT := 0.075
 
+## Exclude the character, rifle and stand-in capsule from the flashlight beam.
+const PLAYER_LAYER := HouseLights.ACTOR_LAYER
+
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var in_small_room := false
 
@@ -161,12 +164,6 @@ func _ready() -> void:
 		_crosshair.add_child(dot)
 	_crosshair.visible = false
 
-
-## The render layer the player's own body, rifle and stand-in capsule are on,
-## and only that one: the flashlight leaves it out (light_cull_mask), so the
-## body neither catches the beam nor throws its shadow down it. Every other
-## light, camera and probe still sees all layers.
-const PLAYER_LAYER := HouseLights.ACTOR_LAYER
 
 func _own_layer(node: Node) -> void:
 	for n in node.find_children("*", "GeometryInstance3D", true, false):

@@ -1,9 +1,11 @@
 # 03 Town: Chernobyl
 
-The streets around the player's house: Ashgrove Street, the T-junction with
-Mill Road, nine closed neighbouring houses and a vacant lot, built from a
-modular kit to the art bible (`docs/ART_BIBLE.md`). The layout and the
-reasoning are in `docs/TOWN.md`; the Godot side is in `game/README.md`.
+The Blender town includes Ashgrove Street, the Mill Road junction, the
+West End and the freight siding. Nine porches have moving doors and
+opening data for the Godot room builder. See the
+[walking map](../../docs/bigger-world/walk.svg) and
+[world audit](../../docs/WORLD_AUDIT.md). The renders below show the
+original central blocks.
 
 ![Junction](renders/03_junction.png)
 
@@ -21,6 +23,10 @@ reasoning are in `docs/TOWN.md`; the Godot side is in `game/README.md`.
 | `assets.py` | The Poly Haven (CC0) texture manifest; running it downloads what is missing. |
 | `derive.py` | Makes the neutral paint maps and draws the decal textures (PIL, numpy). |
 | `tk/core.py` | Mesh builder and the shared PBR materials. |
+| `tk/west/` | Streets, new lots, market, school, planting, works, wooded ridge and railway. |
+| `tk/entry.py` | Hinged doors, apertures and dimensions for Godot. |
+| `district_signs.py` | Paint the district enamel atlas. |
+| `domestic/` | Seedable furniture, sanitary ware, switch plates, shelf objects and original textile patterns. |
 | `tk/house_kit.py` | The house kit: clapboard, windows, doors, porches, roofs, gutters, chimneys. |
 | `tk/street_kit.py` | The street kit: ground, roads with real pothole dips, weeds and moss, poles and wires, lights, fences, props, trees, blockers, collision helpers. |
 | `tk/cars.py` | The cars: a lofted sedan, station wagon and pickup. |
@@ -39,15 +45,19 @@ reasoning are in `docs/TOWN.md`; the Godot side is in `game/README.md`.
 ```bash
 python projects/03-town/assets.py                              # fetch textures (once)
 python projects/03-town/derive.py                              # derived maps and decals
+python projects/03-town/district_signs.py                      # enamel signs
+python projects/03-town/domestic/patterns.py                   # domestic art
+blender -b --factory-startup --python-exit-code 1 -P projects/03-town/domestic/build.py
 python projects/03-town/layout.py                              # the plan drawing
 blender -b --factory-startup -P projects/03-town/build.py -- kit      # kit.blend + renders/02_kit_*.png
 blender -b --factory-startup -P projects/03-town/build.py -- town     # town.blend + game/assets/town/town.gltf
 blender -b --factory-startup -P projects/03-town/build.py -- stills   # renders/03_*.png (64 samples, about 5 min each)
 ```
 
-This part was built with Blender 4.5 on Windows in background mode, because
-the MCP for Blender bridge in `scripts/` is Linux-only and did not connect
-here. The scripts use nothing newer than 4.5 and `town.blend` opens in 5.2.
+The current town and furniture were built with Blender 5.2.3 on Linux.
+With a full LFS checkout the texture files are already available. You can
+run just the town and furniture builds, followed by
+`godot --headless --path game --import` from the repository root.
 
 ## How it is made
 
@@ -303,8 +313,8 @@ porch with its steps and wrap-porch arm (`building_rects()`), keeping 0.3 m.
 
 No tall board fence stands in a front yard (`front_yards()`: from the street
 to 1.5 m behind the house front): the lot-line fences stop there, as they do
-on a real street, except the four perimeter fences that close off the town
-(59 m and longer in `plan.BLOCKERS`). The one between L4's back yard and L6
+on a real street, except the perimeter runs in `plan.BLOCKERS`.
+`FENCE_GAPS` leaves routes through the original blocks. The one between L4's back yard and L6
 used to run along y -40 right to the Mill Road sidewalk, beside L6's
 picket fence.
 
@@ -312,7 +322,7 @@ picket fence.
 the fence's own thickness), every front yard (tall fences) and every tree
 trunk, prints `FENCE_HIT` lines and
 stops the build without saving if there is one. It reports
-`FENCE_CHECK 39 fence pieces, 0 hits`; run against the old hand-placed L4
+`FENCE_CHECK 48 fence pieces, 0 hits`; run against the old hand-placed L4
 runs it reports both of them.
 
 `game/tools/town_views.gd -- --lots` takes two pictures of every lot with a

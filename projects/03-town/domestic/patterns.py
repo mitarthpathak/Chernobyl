@@ -172,6 +172,11 @@ def landscapes():
 
 
 if __name__ == "__main__":
+    from flooring import rug, sheet
+
     OUT.mkdir(exist_ok=True)
-    for name, image in (("medallion", medallion()), ("jacquard", jacquard()), ("landscapes", landscapes())):
+    for name, image in (
+        ("medallion", medallion()), ("jacquard", jacquard()), ("landscapes", landscapes()),
+        ("vine", rug(True, finish, star)), ("diamond", rug(False, finish, star)), *sheet()
+    ):
         image.save(OUT / (name + ".png"), compress_level=8)

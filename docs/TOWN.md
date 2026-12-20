@@ -1,16 +1,17 @@
 # Chernobyl: the town
 
-The playable town around the player's house: one stretch of **Ashgrove
-Street**, the street the house already faces, and **Mill Road**, a side street
-that meets it in a T-junction right opposite the front door. Small on purpose:
-eleven lots, each worth looking at, in fog that hides everything past 20 to 30
-metres (docs/ART_BIBLE.md).
+The front door of 14 Ashgrove faces the junction with Mill Road. The
+West End connects the old road to the market, school, allotments and
+garages. A footpath over the ridge and a freight siding provide a second
+route to the mill. The [world audit](WORLD_AUDIT.md) lists the accessible
+interiors and the checks made at each address.
 
-![Town plan](../projects/03-town/renders/01_town_plan.png)
+![Walking routes and street names](bigger-world/walk.svg)
 
-Every number lives in `projects/03-town/plan.py` (pure data, like the
-house's plan). `projects/03-town/layout.py` draws the plan above from it;
-the Blender build and the Godot town script read it too.
+The [original plan](../projects/03-town/renders/01_town_plan.png) covers
+the central blocks. The house and lot dimensions live in
+[`plan.py`](../projects/03-town/plan.py). The
+[West End builders](../projects/03-town/tk/west/) lay out the expansion.
 
 ## Coordinates
 
@@ -36,7 +37,7 @@ Its porch, steps, gutters, trim and porch light stay.
 | Street | Runs | Width | Notes |
 | --- | --- | --- | --- |
 | Ashgrove Street | east-west, y = -14.15 | 7.9 m kerb to kerb | faded double yellow centre line, patched and potholed |
-| Mill Road | south from Ashgrove, x = 3.5 | 7.0 m | leads towards the closed mill; stop line at the junction; closed off at the south end |
+| Mill Road | south from Ashgrove, x = 3.5 | 7.0 m | stop line at the junction, descent past the pickup to the open mill gate |
 
 The junction is the centre of the town: the first thing the player sees when
 the front door opens, lit by the streetlight on pole P5.
@@ -45,16 +46,19 @@ the front door opens, lit by the streetlight on pole P5.
 
 | Lot | Address | What it is |
 | --- | --- | --- |
-| L1 | 14 Ashgrove Street | **The player's house.** The only building with an inside. Picket fence, path to the porch, mailbox, two trash cans at the curb. |
+| L1 | 14 Ashgrove Street | **The player's house.** Original furnished house with an open entrance. Picket fence, path to the porch, mailbox, two trash cans at the curb. |
 | L2 | 12 Ashgrove Street | Abandoned since the mill closed. Front-gable, faded blue. Ground floor boarded, one upstairs window smashed. Dead lawn. |
 | L3 | 16 Ashgrove Street | Side-gable with a full-width porch, sage green. **One upstairs window glows dimly** behind a blind. |
-| L4 | 15 Ashgrove Street | A one-storey cottage on the corner of Mill Road, putty, a hooded stoop. Closed up, one window broken, yet a lamp burns in the front room (`tk/villa.py`, `build_cottage`). |
-| L5 | 17 Ashgrove Street | **Chernobyl Community Hospital**, closed: two storeys of buff brick and ribbon windows, chained glass doors under a canopy, the emergency bay with its red EMERGENCY panel at the east end. One ward lamp still burns upstairs (`tk/hospital.py`). It takes the old L5 and L11 together. An abandoned sedan with flat tyres sits at the curb in front. |
+| L4 | 15 Ashgrove Street | A one-storey cottage on the corner of Mill Road, putty, a hooded stoop. One window broken, a lamp burns in the front room (`tk/villa.py`, `build_cottage`). |
+| L5 | 17 Ashgrove Street | **Chernobyl Community Hospital**, closed: two storeys of buff brick and ribbon windows, chained glass doors under a canopy, the emergency bay with its red EMERGENCY panel at the east end. One ward lamp still burns upstairs (`tk/hospital.py`). Its site extends east to the perimeter fence. An abandoned sedan with flat tyres sits at the curb in front. |
 | L6 | 3 Mill Road | Faces Mill Road. Oxblood paint, side-gable, boarded throughout. |
 | L7 | 4 Mill Road | Vacant lot behind chain-link: a dead station wagon on blocks, weeds, leaves, a bare tree. Its south half is the closed **Ridge Gas & Grocery**. |
 | L8 | 10 Ashgrove Street | West end, north side. Narrow front-gable house, putty, every window boarded. |
 | L9 | 18 Ashgrove Street | East end, north side, past the fallen tree. **Ridge Stationery & Books**: a false-fronted shop with a torn striped awning, books dim in the windows, a flat above with a stair at the back (`tk/shop.py`). |
-| L10 | 13 Ashgrove Street | West end, south side. **The villa**: hip roof with a bracketed cornice, a portico of four columns carrying a balcony, a bay window, shutters hanging off. Closed up (`tk/villa.py`, `build_villa`). |
+| L10 | 13 Ashgrove Street | West end, south side. **The villa**: hip roof with a bracketed cornice, a portico of four columns carrying a balcony, a bay window, shutters hanging off. Double doors (`tk/villa.py`, `build_villa`). |
+| L11 | 2 Garden Lane | First porch east of School Street. |
+| L12 | 6 Garden Lane | Side-entry house opposite the back lanes. |
+| L13 | 10 Garden Lane | Easternmost of the three Garden Lane houses. |
 
 L8 to L10 and the hospital's east end fill the four corners at the ends of
 Ashgrove, inside the edge fences, which were bare verge until the town was
@@ -63,9 +67,11 @@ their own (`plan.KitHouse.kind`, `house_kit.BUILDERS`); the other houses come
 from the kit. Each new builder has a preview in `projects/03-town/previews/`
 that renders it alone.
 
-Only the player's house opens. Every other house has a walkable porch, a
-locked front door (and a screen door), sash windows with casings, gutters and
-downpipes; some windows are boarded or broken, as listed in `plan.py`.
+All ten detached houses can be entered. For each of the nine neighbours,
+[`Dwelling`](../projects/03-town/tk/entry.py) cuts the opening, builds
+the leaf and records the dimensions in the glTF. The runtime uses those
+measurements for five furnished ground-floor rooms per house. The shop,
+hospital and upper windows remain exterior scenery.
 
 ## Two places beyond the houses
 
@@ -152,34 +158,30 @@ roof rack on the wagon and a ticket and tow notice on the sedan.
 
 ## Where the player walks
 
-The player starts in the hall of their house, walks out of the front door,
-across the porch and down the path to Ashgrove Street. From there:
+Walk from the hall at 14, through the open entrance and down the
+steps. Turn right for School Street. The market and garage court are
+on opposite sides of Ashgrove. The lane through the gardens returns
+you to the original residential street. **E** opens doors and operates
+switches. In the nine new halls, **E** also picks up and replaces a
+marked object on the shelf.
 
-- along Ashgrove in both directions to the town's edges,
-- across to the junction and down Mill Road to its closed south end,
-- up onto any porch (the doors are locked), into front yards and the vacant
-  lot.
-
-Back yards and the gaps between houses are closed by tall board fences.
+At the garage court take the stairs to the high path. A second flight
+descends to the railway and a covered work area. Cross the freight
+yard to reach the dock and go back up Mill Road for the shorter return.
 
 ## Edges
 
-The town ends where it would naturally be blocked, and an invisible
-collision wall stands on each edge (`plan.WALK`). Beyond each closed street
-end stand dead trees and a dark line of trees and roofs, so the street fades
-into the fog rather than stopping:
-
-| Edge | What blocks it |
-| --- | --- |
-| Ashgrove, west (x ≈ -29) | a car crashed into the corner, sawhorse road barriers, a tall fence behind |
-| Ashgrove, east (x ≈ 35) | a fallen tree lying across the road, its crown on L9's flattened picket fence, a tall fence behind |
-| Mill Road, south (y ≈ -56) | concrete jersey barriers, a ROAD CLOSED sign, a pickup crashed into them, a fence; the mill beyond |
-| Behind the north lots (y ≈ 18.4) | a tall board fence |
-| West and east of the south lots | tall board fences |
+The former west fence and the collision-only perimeter boxes are gone.
+Six gaps in the rear fences connect to Garden Lane. Walk round the red
+sedan at the pole and keep heading west. The pickup that used to block
+Mill Road now stands beside the repair bays. To the east, the fallen
+tree still blocks the road at the crushed pickets. Wooded banks, fences,
+retaining walls and mill buildings close the outer roads. The two hill
+stairs have sloped walkable collision and solid rails.
 
 ## Beyond the edges
 
-Past the edge walls the land carries on (`game/scripts/world/world_surround.gd`).
+Past these boundaries the land carries on (`game/scripts/world/world_surround.gd`).
 Before this the town and the mill were two islands in an empty grey void, and
 flat tree cards stood in for the woods. From the mill road those cards read as
 black walls.

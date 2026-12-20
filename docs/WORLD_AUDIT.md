@@ -24,8 +24,9 @@ The house was photographed in Vulkan and the town in GL Compatibility.
 | Pose checks | 54 in-hand and 18 slung views of the playable rig |
 
 The older reference sets comprised 308 game screenshots and 130 renders
-from the four relevant Blender projects. The new comparisons use the 142
-fresh captures above.
+from the four relevant Blender projects. I repeated the 142 views above
+and added 20 close views of road repairs and water and 12 portraits on
+each build. The camera positions and weather are matched in each pair.
 
 ## What the player sees
 
@@ -161,11 +162,12 @@ floor separately from bounding rectangles, scenery and indoor floors.
 
 ### W1–W3 · A street grid and two walks home
 
-[Walking map with the two checked routes](bigger-world/walk.svg)
+[Walking map with the two checked routes](bigger-world/walk.svg) ·
+[The same three views looking west](bigger-world/expansion.jpg)
 
-
-From the steps at 14, turn right on Ashgrove. The wreck is now by the
-garage road, clear of the walking line. At School Street, the clock tower
+From the steps at 14, turn right on Ashgrove. Pass the red sedan at the
+pole and continue along the new section of road. The old Mill Road pickup
+is now beside the repair bays. At School Street, the clock tower
 is on the left and the market is on the right. The square has fruit
 stalls, shop windows and a grocer advertising in English and Cyrillic.
 Orchard Road continues past the workshops to the greenhouse and allotments.
@@ -190,12 +192,21 @@ The loose-object test covers 20 more pieces in the new streets.
 
 ### P1 · Outdoor floor and rendering cost
 
+[Matched half-metre surveys](bigger-world/survey.svg)
+
 The same survey after construction reached 57,566 samples, approximately
 14,392 m² or 4.30 times the original connected outdoor floor. The growth
 includes lawns, play spaces, yards, the wooded slope and terraces.
 It does not measure street length. For reproducibility, see
 [the survey](../game/tools/town_survey.gd) and the
 [route tests](../game/scripts/world/district_test.gd).
+
+I compared the two grids cell by cell. Of the old samples, 13,390 still
+connect to the junction. The new routes add 44,176. I checked the 11
+points the capsule can no longer occupy. Three touch the tall fence,
+three the porch at 16, four the trunk beside it and one the mill gate.
+The entry at 16 and the walk through the gate both passed. Repeating
+the surveys on both versions produced identical maps for each version.
 
 The town import keeps 6,149 repeated objects in 1,454 MultiMeshes. 1,442
 of those use distance-limited chunks. Opaque parts of the buildings provide
@@ -209,6 +220,9 @@ scatter. Changed inputs or a failed checksum cause regeneration. Start
 with `--no-gen-cache` to profile without this cache.
 
 ### H1–H2 · A route through the front door
+
+[Nine ground floors at one scale](bigger-world/floors.svg) ·
+[The original house at both times](bigger-world/house.jpg)
 
 All ten detached domestic buildings now have accessible interiors, counting
 the original at 14. The six other houses off Ashgrove and Mill Road and the
@@ -234,6 +248,23 @@ panels carry the detail at eye level. The builder and material keys are in
 window spots share HouseLights and HouseDaylight with 14. Their render
 layers isolate neighbouring houses. Their shadow maps separate rooms
 within one house.
+
+On the sheet every front door faces the reader. I drew the walls from
+the collision boxes below the sill, the windows from the Blender opening
+list, and the furniture footprints from the meshes placed by the room
+builder. The cottage at 15 measures 7 × 6.6 m and the villa at 13 has an
+11 × 11 m main block. The three offset entrances make room for a cross
+passage. The other six have a central hall. The bay at 13 projects an
+extra 70 cm beyond the main wall.
+
+The first furnished sweep showed a repeated red rug at 10 and 12 and
+identical chequered floors in all nine kitchens. I drew a blue stepped
+diamond rug, a pale vine rug and two more kitchen finishes. A worn
+rosette print and a quieter marbled pattern share an embossed seam,
+scuffs and roughness. Different parts of the address seed select living
+room rugs and kitchen floors. The bedroom never repeats the living room
+rug. The house test checks the materials assigned to the meshes and
+compares every room after the floor has been released and built again.
 
 [TownHomes](../game/scripts/homes/town_homes.gd) starts preparing shared
 resources within 8.6 m. It builds one room per frame within 6 m and
@@ -278,6 +309,7 @@ support hand 164 mm off the grip. Both arms now share the change in reach.
 
 ### C1 · The millworker
 
+[The worker in play](bigger-world/player.jpg) ·
 [Portrait and materials](bigger-world/worker.jpg) ·
 [Movement and grip](bigger-world/pose.jpg)
 
@@ -310,3 +342,77 @@ skinned. Neither is a cloth simulation, so a tight bend can compress
 the cuffs or a pocket flap. The hand measurements refer to the joints
 and grip target. They cannot exclude every contact between glove and
 stock during a transition.
+
+### G1 · Street surfaces, light and silhouettes
+
+[Street comparisons](bigger-world/street.jpg) ·
+[Market and school](bigger-world/west-end.jpg) ·
+[Freight and workshop](bigger-world/freight.jpg)
+
+The five straight road patches now have chipped edges, rubbed aggregate
+and a narrow tar seal. [RoadRepair](../game/scripts/world/road_repair.gd)
+reuses their footprints and surface height. Ground decals and the shallow
+water meshes share one 512-pixel copy of the supplied puddle photograph.
+Its pale concrete fringe fades into a darker wet edge. In the open garage
+the tube points across the bench, with a broader pool of light on the
+tools. The oil stain leaves the concrete grain visible.
+
+An isolated camera cut could hide a problem at 14. I repeated a five-view
+walk ending across the road at 03:00 and counted near-white samples over
+the facade. The original lamp ranges produced 6,421 and resetting camera
+interpolation alone produced 6,415. Keeping the porch shadow until the
+lamp faded out produced zero. [HouseLights](../game/scripts/house_lights.gd)
+now keeps each local shadow through its fade. The porch reaches the far
+kerb and the indoor lamps retire sooner. A test checks the fading lamps
+as well as the street materials.
+
+On Compatibility, overhead lines thinner than one pixel now widen just
+enough to sample, with lower opacity to retain the impression of a fine
+wire. Forward+ keeps temporal filtering. Ground mist follows both sets of
+stairs and the freight path when volumetric fog is enabled. The nine
+occupied houses remove ground mist locally. The open work bay keeps some
+of the outdoor haze.
+
+The last leaves on the street trees were hanging from the transparent
+corners of twig cards. I measured the distance between each attachment and
+its nearest solid branch vertex before wind deformation. Of 4,192 anchors
+on 62 trees, none were within a millimetre. After moving the anchors onto
+the wood, all 4,192 were. The atlas now pivots each leaf about the stem.
+A gradual change in the twig cutout threshold keeps finer sprays visible
+on the smaller mip levels. Leaves, fungus and dropped branches switch
+by stand so walking the length of the street keeps nearby detail visible.
+
+### G2 · The receiving bay
+
+[Matched mill views](bigger-world/mill.jpg)
+
+The flashlight made no measurable difference in a frozen view of the bay.
+With all the lights in the halls beyond the fire door, mean display luma
+was 0.0064 with the beam both on and off. Temporarily hiding only the
+deep hall lights brought it to 0.0727 on and 0.0629 off. That located the
+problem in the competing lights behind the door.
+
+[MillInterior](../game/scripts/mill/mill_interior.gd) now hides the deeper
+rooms when the camera is in receiving and the fire door is physically
+closed. A partly open or reversing leaf still reveals the rooms. The
+east lobby and training floor use the wing's lighting. A camera held at
+the threshold recorded 10,750 draw calls looking through the open door
+and 1,394 after closure. I also reversed a closing door and checked both
+states, the lobby and the upstairs approaches.
+
+### P1 · Geometry and quality settings
+
+[WoodFloor](../game/scripts/world/wood_floor.gd) used to build a new copy
+of each fallen log, broken branch, stump and stone for every forest patch.
+Ten shared shapes now supply 2,959 instances. This preserves 191,276
+instanced triangles using 1,160 unique triangles. A bounding rectangle
+skips expensive distance tests outside the planted strip. The same random
+offsets are consumed so that the scatter keeps its positions.
+
+A sweep through all four settings exposed a resolution reversal on
+Compatibility. High and Ultra inherited the town's 58% Low scale, below
+Medium's 72%. [GraphicsQuality](../game/scripts/graphics/graphics_quality.gd)
+now separates full resolution and foliage detail from the lighting features
+that need Forward+. Colour separation at the corners stays under a pixel
+per channel to protect thin rails and shop lettering. See the
+[change log](CHANGELOG_BIGGER_WORLD.md) for the measurements and limits.
