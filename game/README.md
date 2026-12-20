@@ -431,8 +431,8 @@ See the [walking map](../docs/bigger-world/walk.svg) and
 [world audit](../docs/WORLD_AUDIT.md) for the new streets and doors.
 The additional checks can also run individually with
 `scripts/game-selftests.sh worker district homes`. They exercise the
-playable skeleton, both routes to the mill, six rear gates and all nine
-new house interiors.
+playable skeleton, both routes to the mill, six rear gates, two ways up
+the freight pallets and all nine new house interiors.
 
 ```bash
 godot --headless --path game -- --world=town --town-selftest     # front door to the road, curbs, a porch, both ends

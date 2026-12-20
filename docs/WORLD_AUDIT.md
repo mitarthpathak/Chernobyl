@@ -190,6 +190,13 @@ jumps without a fall reset. A loose plank could previously give a runner
 its own speed. Only solid architecture acts as a moving platform now.
 The loose-object test covers 20 more pieces in the new streets.
 
+The stack of eight pallets by the freight sign gives the worker a
+1.20 m ledge. A running jump sweep can pass if the player lands safely
+beside the stack. I added two checks that require him to finish on top,
+once from a standstill and once catching the edge after takeoff. Both
+exercise the normal jump input and check the shoulder camera throughout
+the climb.
+
 ### P1 · Outdoor floor and rendering cost
 
 [Matched half-metre surveys](bigger-world/survey.svg)
