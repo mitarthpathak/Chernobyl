@@ -468,3 +468,10 @@ seven-probe scene at 192 × 108 this freed 224 MiB in Compatibility and
 420 MiB in Forward+ according to Godot. The full town has other costs.
 The [Vulkan exit warning](GRAPHICS.md#room-reflections) still occurs
 with either atlas size and with the unmodified house.
+
+A short capture could exit while existing sound buffers were still in
+use. A 12-frame hallway run left four audio objects in the engine log.
+The four built-in capture modes now use the self-tests' shutdown helper
+after saving the last frame. I repeated the 20 images from `--shots`,
+`--preset-shots`, `--gfx-shots` and `--feel-shots`. The audio objects
+were released in every case. This only affects command-line captures.

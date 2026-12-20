@@ -683,7 +683,7 @@ func _take_screenshots(args: PackedStringArray) -> void:
 			var path := "%s/%s_%s.png" % [out, String(cam.name).trim_prefix("cam_hero_"), quality]
 			image.save_png(path)
 			print("SHOT ", path, " ", image.get_size())
-	get_tree().quit()
+	await ErrorCatcher.quit_quietly(get_tree())
 
 
 ## `-- --selftest`: walk the player up the stairs and open the front door,

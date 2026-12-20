@@ -588,7 +588,7 @@ func _shots() -> void:
 	hud.toggle_controls()
 	await _wait(10)
 	await _snap(out, "controls")
-	get_tree().quit()
+	await ErrorCatcher.quit_quietly(get_tree())
 
 ## `-- --feel-selftest [--world=town]`: footsteps, stamina, the pause menu, a
 ## shot's effects. Prints TEST lines and quits; needs no rendering.

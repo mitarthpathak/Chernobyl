@@ -739,4 +739,4 @@ func _shots() -> void:
 		print("SHOT ", path)
 		if lamp:
 			lamp.queue_free()
-	get_tree().quit()
+	await ErrorCatcher.quit_quietly(get_tree())
