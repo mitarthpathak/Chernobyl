@@ -110,7 +110,9 @@ func _run() -> void:
 		and not bool(player.get("input_locked")))
 	_check("the player moves again", player.is_physics_processing() and player.is_processing_unhandled_input())
 	var env := (main.get("world_env") as WorldEnvironment).environment
-	_check("High's settings in place", env.volumetric_fog_enabled and env.ssr_enabled
+	var forward := GraphicsQuality.forward_plus()
+	var lighting := env.volumetric_fog_enabled == forward and env.ssr_enabled == forward
+	_check("High's settings in place", lighting and env.fog_enabled != forward
 		and is_equal_approx(get_viewport().scaling_3d_scale, 1.0))
 	# the town and the wood follow the quality a frame later, by themselves
 	var behind: Array[String] = []

@@ -39,6 +39,7 @@ var noise: Texture2D
 var drops: Texture2D
 var stats := {}
 var _tree_info := {}                 # Mesh -> {tips, axis, radius}
+var _detail_ranges: Dictionary[MultiMeshInstance3D, float] = {}
 
 
 static func attach(world_pass: WorldPass) -> CarTreeDetail:
@@ -463,4 +464,11 @@ func _scatter(
 		node.visibility_range_end = reach
 		node.visibility_range_end_margin = 3.0
 		add_child(node)
+		_detail_ranges[node] = reach
 	stats["fungus" if label == "bracket_fungus" else label] = xforms.size()
+
+
+func set_quality(high: bool) -> void:
+	for node in _detail_ranges:
+		var reach := _detail_ranges[node]
+		node.visibility_range_end = reach * 1.4 if high else reach

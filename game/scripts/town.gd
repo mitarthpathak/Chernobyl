@@ -194,6 +194,9 @@ func _ready() -> void:
 	print("mill road trees and clumps seated: ", seated)
 	print("town ready: %d collision bodies, %d meshes kept, %d instanced into %d multimeshes (%d of them culled chunks), %d street lights" % [
 		stats["bodies"], stats["meshes"], stats["instanced"], stats["multimeshes"], stats.get("chunks", 0), _street_lights.size()])
+	# Loading spans several frames. Apply the preset to late batches as
+	# well, even if the saved setting matches the initial one.
+	_quality = ""
 	is_built = true
 	built.emit()
 	var args := OS.get_cmdline_user_args()
@@ -392,7 +395,7 @@ func _process(delta: float) -> void:
 		if main.quality != _quality:
 			_quality = main.quality
 			_advanced_quality = GraphicsQuality.advanced(_quality)
-			_apply_quality(_advanced_quality)
+			_apply_quality(GraphicsQuality.detailed(_quality))
 			_shadow_timer = 0.0
 		if _shadow_timer <= 0.0:
 			_shadow_timer = 0.5
@@ -406,20 +409,6 @@ func _process(delta: float) -> void:
 		if presets:
 			daylight = (presets as LightingPresets).preset().sky_sun_disc
 		_life.update(delta, daylight)
-
-
-## Low is aimed at Intel UHD 620 class graphics, where the street costs per
-## pixel, not per triangle (an empty scene runs at about 70 FPS there, the
-## house alone at 23 from its own front door). So in the town, Low also:
-## - gives the street lights no shadows (the moon keeps its shadow),
-## - uses the cheapest soft-shadow filter,
-## - renders at LOW_SCALE instead of main.gd's 0.77.
-## The scale is set once per quality change. Changing it every few frames
-## (dynamic resolution) was tried and hung the Intel driver after a few dozen
-## changes, so it is fixed.
-const LOW_SCALE := 0.58
-
-var fixed_scale := false           # set by --scale=
 
 
 ## Late autumn, after rain (docs/ART_BIBLE.md: "wet surfaces"): the roads,
@@ -455,11 +444,16 @@ func _wet_ground(town: Node3D) -> void:
 func _apply_quality(high: bool) -> void:
 	if _leaves:
 		_leaves.set_quality(high)
-	var filter := RenderingServer.SHADOW_QUALITY_SOFT_HIGH if high else RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW
+	var trees := get_node_or_null("WorldPass/CarTreeDetail") as CarTreeDetail
+	if trees:
+		trees.set_quality(high)
+	# Keep a common kernel on GL. Switching to the large filter recompiles
+	# the light variants for every visible surface during the F1 switch.
+	var filter := RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW
+	if _advanced_quality:
+		filter = RenderingServer.SHADOW_QUALITY_SOFT_HIGH
 	RenderingServer.directional_soft_shadow_filter_set_quality(filter)
 	RenderingServer.positional_soft_shadow_filter_set_quality(filter)
-	if not high and not fixed_scale:
-		get_viewport().scaling_3d_scale = 0.72 if _quality == "medium" else LOW_SCALE
 	for batch in _horizon:
 		batch.visibility_range_begin = 78.0 if high else 78.0 * LOW_CHUNK_FADE
 		batch.visibility_range_end = 238.0 if high else 141.0
@@ -578,7 +572,8 @@ func _update_indoor_fog(main: Node, delta: float) -> void:
 
 
 func _update_shadows(main: Node) -> void:
-	var budget := 3 if _advanced_quality else (1 if _quality == "medium" else 0)
+	var budget := 3 if _advanced_quality else GraphicsQuality.LEVELS.find(_quality)
+	budget = clampi(budget, 0, 3)
 	if budget == 0:
 		for lamp in _street_lights:
 			if lamp.shadow_enabled:
@@ -1205,6 +1200,8 @@ func _first_person_checks(player: CharacterBody3D) -> void:
 ## triangles at the three fixed views, with vsync off.
 func _perf() -> void:
 	var main := get_parent()
+	while not main.get_node_or_null("GameFeel"):
+		await get_tree().process_frame
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	for arg in OS.get_cmdline_user_args():
 		# --hide=Town or --hide=House/porch_deck,Town/wires: see what a part of the scene costs
@@ -1217,7 +1214,6 @@ func _perf() -> void:
 			for lamp in _street_lights:
 				lamp.omni_range = float(arg.get_slice("=", 1))
 		elif arg.begins_with("--scale="):
-			fixed_scale = true
 			get_viewport().scaling_3d_scale = float(arg.get_slice("=", 1))
 		elif arg == "--no-shadows":
 			for light in find_children("*", "Light3D", true, false):

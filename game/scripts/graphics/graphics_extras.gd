@@ -557,11 +557,12 @@ func _process(delta: float) -> void:
 func _apply_quality(q: String) -> void:
 	_quality = q
 	var high := GraphicsQuality.advanced(q)
-	_post_mat.set_shader_parameter("high", high)
+	var detailed := GraphicsQuality.detailed(q)
+	_post_mat.set_shader_parameter("high", detailed)
 	for v in mist:
 		v.visible = high
 	var filtering := Viewport.ANISOTROPY_8X if q == "medium" else Viewport.ANISOTROPY_4X
-	get_viewport().anisotropic_filtering_level = Viewport.ANISOTROPY_16X if high else filtering
+	get_viewport().anisotropic_filtering_level = Viewport.ANISOTROPY_16X if detailed else filtering
 	if not GraphicsQuality.forward_plus():
 		return
 	if high:
@@ -627,6 +628,7 @@ func _self_test() -> void:
 	print("TEST gfx: %d mist volumes, %d dust emitters, %d cobwebs, television screen %s, post %s" % [
 		mist.size(), dust.size(), webs.size(), tv_screen != null, post != null])
 	var forward := GraphicsQuality.forward_plus()
+	var town := get_tree().has_group("outdoor_world")
 	ok = ok and post != null and mist.size() == (4 if forward else 0)
 	ok = ok and (_house() == null or (dust.size() == 6 and webs.size() == WEBS.size() and tv_screen != null))
 	var cam: Camera3D = player.get("camera")
@@ -636,23 +638,32 @@ func _self_test() -> void:
 	await _wait(3)
 	good = (cam.attributes == _attributes) == forward and env.volumetric_fog_enabled == forward
 	good = good and env.fog_enabled != forward and viewport.use_taa == forward
+	good = good and is_equal_approx(viewport.scaling_3d_scale, 1.0)
+	good = good and viewport.anisotropic_filtering_level == Viewport.ANISOTROPY_16X
 	if forward:
-		good = good and mist.size() == 4 and mist[0].visible and viewport.anisotropic_filtering_level == Viewport.ANISOTROPY_16X
+		good = good and mist.size() == 4 and mist[0].visible
+	else:
+		good = good and viewport.screen_space_aa == Viewport.SCREEN_SPACE_AA_DISABLED
 	ok = ok and good
 	print("TEST gfx: High uses effects available on the selected renderer: %s" % ("PASS" if good else "FAIL"))
 	main.call("set_quality", "ultra")
 	await _wait(3)
-	good = (viewport.msaa_3d == Viewport.MSAA_4X) == forward
+	good = viewport.msaa_3d == (Viewport.MSAA_4X if forward else Viewport.MSAA_2X)
+	good = good and is_equal_approx(viewport.scaling_3d_scale, 1.0)
 	ok = ok and good
-	print("TEST gfx: Ultra uses 4x MSAA on Forward+: %s" % ("PASS" if good else "FAIL"))
+	print("TEST gfx: Ultra MSAA and native scale: %s" % ("PASS" if good else "FAIL"))
 	main.call("set_quality", "medium")
 	await _wait(3)
 	good = not env.volumetric_fog_enabled and viewport.anisotropic_filtering_level == Viewport.ANISOTROPY_8X
+	good = good and is_equal_approx(viewport.scaling_3d_scale, 0.72 if town else 0.86)
+	good = good and viewport.msaa_3d == Viewport.MSAA_DISABLED
 	ok = ok and good
 	print("TEST gfx: Medium keeps distance fog with 8x filtering: %s" % ("PASS" if good else "FAIL"))
 	main.call("set_quality", "low")
 	await _wait(3)
 	good = cam.attributes == null and viewport.anisotropic_filtering_level == Viewport.ANISOTROPY_4X
+	good = good and is_equal_approx(viewport.scaling_3d_scale, 0.58 if town else 0.77)
+	good = good and viewport.msaa_3d == Viewport.MSAA_DISABLED
 	if not mist.is_empty():
 		good = good and not mist[0].visible
 	ok = ok and good
