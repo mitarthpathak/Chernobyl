@@ -17,6 +17,7 @@ var decor := {}
 var prints := {}
 var kitchen_floors := {}
 var sideboards := {}
+var reached_counters := 0
 var repeat_finishes := 0
 var errors: Array[String] = []
 
@@ -61,6 +62,7 @@ func _exercise() -> void:
 	)
 	_result("48 working light circuits including the three passages", circuits == 48)
 	_result("tea and bread cabinets fit under their crockery shelves", sideboards.size() == 2)
+	_result("walk to both kitchen counters and back to the door", reached_counters == 2)
 	_result("all tested floors released on leaving", homes.active.is_empty())
 	for lot in homes.plans:
 		plan = homes.plans[lot]
@@ -227,7 +229,34 @@ func _room(key: String, outside: Vector2) -> bool:
 	if not await _go(outside) or not await _go(goal):
 		return false
 	await _scan(key)
+	if key == "Kitchen" and not await _counter_walk(goal):
+		return false
 	return await _go(outside)
+
+
+func _counter_walk(door: Vector2) -> bool:
+	var shell := homes.active[plan.lot]
+	for kind: String in ["TeaStand", "BreadBin"]:
+		var cabinet := shell.get_node_or_null(kind) as MeshInstance3D
+		if not cabinet:
+			continue
+		# Turn into the aisle and stop an arm's length from the counter.
+		var front := Vector2(cabinet.basis.z.x, -cabinet.basis.z.z)
+		var base := Vector2(cabinet.position.x, -cabinet.position.z)
+		var target := base + front * 0.875
+		var middle := plan.clear_room("Kitchen").get_center()
+		var bend := middle + front * (target - middle).dot(front)
+		if not await _go(middle) or not await _go(bend) or not await _go(target):
+			return false
+		_face(base)
+		await _settle(8)
+		var issue := _camera_problem()
+		if not issue.is_empty() or _inside(player.global_position):
+			return _issue(kind + " approach " + issue)
+		if not await _go(bend) or not await _go(middle) or not await _go(door):
+			return false
+		reached_counters += 1
+	return true
 
 
 func _face(target: Vector2) -> void:

@@ -207,17 +207,21 @@ func _kitchen() -> void:
 	_put("Hob", BACK, base + 2.179 * scale, 0.029, 0., scale)
 	_put("Clock", BACK, base + 2.179 * scale, 0.018, 1.786)
 	var x := clampf(width * 0.381, 0.72, 1.84)
+	var rack := _shelf("Crockery", 1.328)
+	if rack < 0.0:
+		_picture(FAR, 0.972)
+	if width > 3.02 and depth > 3.43:
+		_put("Radiator", FAR, depth * 0.51, 0.031)
+	elif depth > 3.75 and rack > 1.15:
+		# Allow for the fridge at one end and an aisle beside the table
+		# if the only free patch of wall is at the other end.
+		_put("TeaStand" if plan.serial % 2 == 0 else "BreadBin", FAR, rack, 0.019)
+		if depth - rack < 1.96:
+			x = minf(1.81, width - 0.64)
 	_put("Table", FRONT, x, 0.111)
 	_put("Chair", BACK, x - 0.138, depth - 1.219)
 	if width > 3.46:
 		_put("Chair", NEAR, depth - 0.494, width - x - 0.994)
-	var station := ""
-	if width > 3.02 and depth > 3.43:
-		_put("Radiator", FAR, depth * 0.51, 0.031)
-	elif depth > 3.75:
-		station = "TeaStand" if plan.serial % 2 == 0 else "BreadBin"
-	if not _shelf("Crockery", 1.328, station):
-		_picture(FAR, 0.972)
 	if width > 3.72 and depth > 4.4:
 		# The large kitchen takes a serving chest and a separate work mat.
 		_put("Dresser", FAR, depth - 1.092)
@@ -232,16 +236,13 @@ func _kitchen() -> void:
 		_rug(_at(sink, 1.057), mat, "runner")
 
 
-func _shelf(model: String, y: float, station := "") -> bool:
+func _shelf(model: String, y: float) -> float:
 	var positions := [depth * 0.494, 0.987, depth - 0.913, depth * 0.72]
 	for pos: float in positions:
 		if _free(FAR, pos, 1.018):
 			_put(model, FAR, pos, 0.011, y)
-			# Leave the full depth of the fridge clear at the end of the run.
-			if not station.is_empty() and pos > 1.15:
-				_put(station, FAR, pos, 0.019)
-			return true
-	return false
+			return pos
+	return -1.0
 
 
 func _bedroom() -> void:

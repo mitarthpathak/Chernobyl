@@ -288,6 +288,13 @@ preserving jars. The address chooses the contents. The rack needs an
 uninterrupted patch of wall clear of the fridge, table and radiator.
 Both cabinets have solid bases. The pieces on top are fixed.
 
+The first photograph at 10 Garden Lane showed the chair in front of the
+bread box. The table and cabinet were 73 mm apart. The meshes cleared
+each other, but the player failed a walk to the worktop. The shelf
+position now determines how far along the window to put the table. The
+gap measures 849 mm beside the table and 1,025 mm beside the chair.
+Both counter walks pass, including the turn and return to the doorway.
+
 [TownHomes](../game/scripts/homes/town_homes.gd) starts preparing shared
 resources within 8.6 m. It builds one room per frame within 6 m and
 finishes immediately at close range. The player and the active camera
