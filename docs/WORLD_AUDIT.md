@@ -366,7 +366,8 @@ support hand 164 mm off the grip. Both arms now share the change in reach.
 The house-only `--feel-shots` sequence moved the camera to the street
 outside its playable floor. This left the location card over empty space.
 The house build now photographs the hallway at 14. The town still uses
-the road. I checked both seven-shot sequences, including the existing
+the road. I checked [both interfaces](bigger-world/interface.jpg) in
+two seven-shot sequences, including the existing
 `created by mitarthpathak` credit in Settings. The change is confined
 to the command-line photographer.
 
