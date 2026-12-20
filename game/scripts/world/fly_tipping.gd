@@ -66,7 +66,6 @@ func _out(p: Vector2) -> Vector2:
 
 func _heap(c: Vector2) -> void:
 	var picks := ["mattress", "fridge", "sofa", "tv", "tyres", "bags"]
-	picks.shuffle()
 	var n := rng.randi_range(2, 4)
 	for i in n:
 		var a := rng.randf() * TAU
@@ -77,7 +76,9 @@ func _heap(c: Vector2) -> void:
 		if at == Vector3.INF:
 			continue
 		var yaw := rng.randf() * TAU
-		match picks[i]:
+		# Pick without replacement from the wood's seeded stream. Array.shuffle()
+		# used the global stream and changed whole heaps between visits.
+		match picks.pop_at(rng.randi_range(0, picks.size() - 1)):
 			"mattress": _mattress(at, yaw)
 			"fridge": _fridge(at, yaw)
 			"sofa": _sofa(at, yaw)

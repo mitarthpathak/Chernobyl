@@ -434,6 +434,13 @@ instanced triangles using 1,160 unique triangles. A bounding rectangle
 skips expensive distance tests outside the planted strip. The same random
 offsets are consumed so that the scatter keeps its positions.
 
+Two launches with identical inputs produced nine different meshes in the
+heaps of dumped furniture at the woodland edge. [FlyTipping](../game/scripts/world/fly_tipping.gd)
+used the global shuffle to choose the pieces. Picking without replacement
+from its own seeded generator keeps the scene repeatable. I loaded the
+town and all nine floors twice and compared 1,797 mesh instances and
+2,402 collision shapes. All paths and contents matched.
+
 A sweep through all four settings exposed a resolution reversal on
 Compatibility. High and Ultra inherited the town's 58% Low scale, below
 Medium's 72%. [GraphicsQuality](../game/scripts/graphics/graphics_quality.gd)
