@@ -16,6 +16,7 @@ var kinds := {}
 var decor := {}
 var prints := {}
 var kitchen_floors := {}
+var sideboards := {}
 var repeat_finishes := 0
 var errors: Array[String] = []
 
@@ -59,6 +60,7 @@ func _exercise() -> void:
 		prints.size() >= 3 and kitchen_floors.size() >= 3
 	)
 	_result("48 working light circuits including the three passages", circuits == 48)
+	_result("tea and bread cabinets fit under their crockery shelves", sideboards.size() == 2)
 	_result("all tested floors released on leaving", homes.active.is_empty())
 	for lot in homes.plans:
 		plan = homes.plans[lot]
@@ -162,6 +164,27 @@ func _check_rooms() -> bool:
 			or bulb.light_cull_mask != (shell.layer | HouseLights.ACTOR_LAYER)
 		):
 			return _issue("unconfined light")
+	return _check_sideboard(shell)
+
+
+func _check_sideboard(shell: HomeShell) -> bool:
+	for kind: String in ["TeaStand", "BreadBin"]:
+		var cabinet := shell.get_node_or_null(kind) as MeshInstance3D
+		if not cabinet:
+			continue
+		var shelf := shell.get_node_or_null("Crockery") as MeshInstance3D
+		if not shelf:
+			return _issue("no rack above " + kind)
+		var box := cabinet.transform * cabinet.get_aabb()
+		var rack := shelf.transform * shelf.get_aabb()
+		var room := plan.clear_room("Kitchen")
+		var floor_area := Rect2(box.position.x, -box.end.z, box.size.x, box.size.z)
+		if not room.encloses(floor_area) or absf(box.position.y) > 0.002:
+			return _issue(kind + " off the kitchen floor")
+		var offset := box.get_center() - rack.get_center()
+		if box.end.y > rack.position.y - 0.05 or Vector2(offset.x, offset.z).length() > 0.16:
+			return _issue(kind + " misplaced under the rack")
+		sideboards[kind] = true
 	return true
 
 

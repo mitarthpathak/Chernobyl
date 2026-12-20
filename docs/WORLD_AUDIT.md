@@ -280,6 +280,14 @@ room rugs and kitchen floors. The bedroom never repeats the living room
 rug. The house test checks the materials assigned to the meshes and
 compares every room after the floor has been released and built again.
 
+From the kitchen door at 6 Garden Lane the cooker is almost out of sight.
+The first High views left a long stretch of bare tiles under the crockery.
+I fitted a low painted cabinet with a brass samovar, tray and tea glasses.
+The other long, narrow kitchen has a roll-top bread box and a set of
+preserving jars. The address chooses the contents. The rack needs an
+uninterrupted patch of wall clear of the fridge, table and radiator.
+Both cabinets have solid bases. The pieces on top are fixed.
+
 [TownHomes](../game/scripts/homes/town_homes.gd) starts preparing shared
 resources within 8.6 m. It builds one room per frame within 6 m and
 finishes immediately at close range. The player and the active camera

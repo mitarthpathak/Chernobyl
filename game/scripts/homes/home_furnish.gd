@@ -38,6 +38,8 @@ const SOLIDS := {
 	"Washer": Vector3(0.694, 1.029, 0.632),
 	"EnamelBowl": Vector3(0.38, 0.541, 0.356),
 	"Crockery": Vector3(1.018, 0.64, 0.23),
+	"TeaStand": Vector3(0.942, 0.785, 0.412),
+	"BreadBin": Vector3(0.942, 0.785, 0.412),
 	"BathShelf": Vector3(1.018, 0.64, 0.23),
 }
 var home: HomeShell
@@ -209,9 +211,12 @@ func _kitchen() -> void:
 	_put("Chair", BACK, x - 0.138, depth - 1.219)
 	if width > 3.46:
 		_put("Chair", NEAR, depth - 0.494, width - x - 0.994)
+	var station := ""
 	if width > 3.02 and depth > 3.43:
 		_put("Radiator", FAR, depth * 0.51, 0.031)
-	if not _shelf("Crockery", 1.328):
+	elif depth > 3.75:
+		station = "TeaStand" if plan.serial % 2 == 0 else "BreadBin"
+	if not _shelf("Crockery", 1.328, station):
 		_picture(FAR, 0.972)
 	if width > 3.72 and depth > 4.4:
 		# The large kitchen takes a serving chest and a separate work mat.
@@ -227,11 +232,14 @@ func _kitchen() -> void:
 		_rug(_at(sink, 1.057), mat, "runner")
 
 
-func _shelf(model: String, y: float) -> bool:
+func _shelf(model: String, y: float, station := "") -> bool:
 	var positions := [depth * 0.494, 0.987, depth - 0.913, depth * 0.72]
 	for pos: float in positions:
 		if _free(FAR, pos, 1.018):
 			_put(model, FAR, pos, 0.011, y)
+			# Leave the full depth of the fridge clear at the end of the run.
+			if not station.is_empty() and pos > 1.15:
+				_put(station, FAR, pos, 0.019)
 			return true
 	return false
 
