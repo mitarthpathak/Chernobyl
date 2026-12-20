@@ -192,12 +192,21 @@ The loose-object test covers 20 more pieces in the new streets.
 
 ### P1 · Outdoor floor and rendering cost
 
+[Matched half-metre surveys](bigger-world/survey.svg)
+
 The same survey after construction reached 57,566 samples, approximately
 14,392 m² or 4.30 times the original connected outdoor floor. The growth
 includes lawns, play spaces, yards, the wooded slope and terraces.
 It does not measure street length. For reproducibility, see
 [the survey](../game/tools/town_survey.gd) and the
 [route tests](../game/scripts/world/district_test.gd).
+
+I compared the two grids cell by cell. Of the old samples, 13,390 still
+connect to the junction. The new routes add 44,176. I checked the 11
+points the capsule can no longer occupy. Three touch the tall fence,
+three the porch at 16, four the trunk beside it and one the mill gate.
+The entry at 16 and the walk through the gate both passed. Repeating
+the surveys on both versions produced identical maps for each version.
 
 The town import keeps 6,149 repeated objects in 1,454 MultiMeshes. 1,442
 of those use distance-limited chunks. Opaque parts of the buildings provide
@@ -247,6 +256,15 @@ builder. The cottage at 15 measures 7 × 6.6 m and the villa at 13 has an
 11 × 11 m main block. The three offset entrances make room for a cross
 passage. The other six have a central hall. The bay at 13 projects an
 extra 70 cm beyond the main wall.
+
+The first furnished sweep showed a repeated red rug at 10 and 12 and
+identical chequered floors in all nine kitchens. I drew a blue stepped
+diamond rug, a pale vine rug and two more kitchen finishes. A worn
+rosette print and a quieter marbled pattern share an embossed seam,
+scuffs and roughness. Different parts of the address seed select living
+room rugs and kitchen floors. The bedroom never repeats the living room
+rug. The house test checks the materials assigned to the meshes and
+compares every room after the floor has been released and built again.
 
 [TownHomes](../game/scripts/homes/town_homes.gd) starts preparing shared
 resources within 8.6 m. It builds one room per frame within 6 m and
