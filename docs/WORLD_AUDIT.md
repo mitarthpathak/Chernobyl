@@ -188,7 +188,12 @@ over to the yard in 13 legs, and back in 14. It went both ways through
 all six original rear gates, tested 224 camera bearings and landed 14
 jumps without a fall reset. A loose plank could previously give a runner
 its own speed. Only solid architecture acts as a moving platform now.
-The loose-object test covers 20 more pieces in the new streets.
+The loose-object test covers 20 more pieces in the new streets. Kicking
+one of the market tins sent another towards a stall before its own turn.
+The test records settled positions before the first run. All 20 must have
+a run-up and move by more than a centimetre during the sweep, including
+movement from an earlier collision. The same three original props lack a
+clear run-up or flat footing. A separate stability test checks all 116.
 
 The stack of eight pallets by the freight sign gives the worker a
 1.20 m ledge. A running jump sweep can pass if the player lands safely

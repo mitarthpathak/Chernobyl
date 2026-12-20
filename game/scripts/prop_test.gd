@@ -78,7 +78,13 @@ func _run() -> void:
 	player = get_tree().current_scene.get("player") as CharacterBody3D
 	var bodies: Array[RigidBody3D] = props_node.props.duplicate()
 	var tried := 0
-	var district_hits := 0
+	# One kick can send several tins into the same stall. Measure from
+	# their settled positions before any of the runs, including those hits.
+	var starts: Dictionary[RigidBody3D, Vector3] = {}
+	for body in bodies:
+		if body.is_in_group("district_props"):
+			starts[body] = body.global_position
+	var moved := 0
 	var bad: Array[String] = []
 	var skipped := 0
 	for body in bodies:
@@ -106,8 +112,6 @@ func _run() -> void:
 			skipped += 1
 			continue
 		tried += 1
-		if body.is_in_group("district_props"):
-			district_hits += 1
 		player.global_position = start
 		player.velocity = Vector3.ZERO
 		player.reset_physics_interpolation()
@@ -120,8 +124,11 @@ func _run() -> void:
 		var top := player.global_position.y
 		var crossed := ""
 		var last := body.global_position
+		var rest: Vector3 = starts.get(body, last)
+		var travel := rest.distance_to(last)
 		for i in 50:
 			await get_tree().physics_frame
+			travel = maxf(travel, rest.distance_to(body.global_position))
 			top = maxf(top, player.global_position.y)
 			if crossed == "":
 				crossed = _crossed(last, body)
@@ -138,6 +145,11 @@ func _run() -> void:
 			last = body.global_position
 		var to := body.global_position
 		var problems: Array[String] = []
+		if starts.has(body):
+			if maxf(travel, rest.distance_to(to)) > 0.01:
+				moved += 1
+			else:
+				problems.append("did not move during the run-ups")
 		# sunk: no floor a little below where it ended (a prop kicked off a
 		# bench or a machine top is fine; one in the ground is not)
 		var under := PhysicsRayQueryParameters3D.create(to + Vector3(0, 0.4, 0), to - Vector3(0, 1.5, 0))
@@ -158,10 +170,10 @@ func _run() -> void:
 	for line in bad.slice(0, 20):
 		print("TEST   ", line)
 	var good := bad.is_empty() and tried > bodies.size() / 2
-	var total := get_tree().get_nodes_in_group("district_props").size()
-	var enough := total == 20 and district_hits >= 14
-	print("TEST West End and siding props: %d of %d reached: %s" % [
-		district_hits, total, "PASS" if enough else "FAIL"
+	var total := starts.size()
+	var enough := total == 20 and moved == total
+	print("TEST West End and siding props: %d of %d moved: %s" % [
+		moved, total, "PASS" if enough else "FAIL"
 	])
 	ok = good and enough
 	print("TEST props: ran into %d of %d props (%d with no room around them), %d went wrong: %s" % [
