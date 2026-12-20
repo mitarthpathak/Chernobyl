@@ -302,6 +302,13 @@ both count. Beyond 8.6 m, or 11.6 m with an open door, the floor is freed
 and the window backing returns. The door, threshold and outer walls stay.
 The small shared furniture library is reused for subsequent visits.
 
+I also left the player at 14 and sent the free camera to each entrance.
+It turned back after two frames, while the floor was still under construction.
+All nine incomplete floors were freed and the windows kept their backing.
+On the second approach each room took one frame to assemble. The complete
+interior appeared in place of the backing on the last frame. Returning
+to 14 released the floors and restored the original window light count.
+
 I reviewed the porch, hall and four side rooms in clear daylight and
 night fog at every new address. This exposed four stacks of timber
 through the walls, a dark window backing protruding through the villa

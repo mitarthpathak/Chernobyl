@@ -73,6 +73,7 @@ func _exercise() -> void:
 	_result("the same room finishes after nine return visits", repeat_finishes == 9)
 	_result("solid walls block interactions in all nine homes", out_of_reach == 9)
 	_result("18 shelf objects turned, inspected and returned", objects == 18 and kinds.size() == 4)
+	await _streaming(original)
 	_result("no respawn", player.falls == falls)
 	var cleared := homes.active.is_empty() and homes._assembling.is_empty()
 	cleared = cleared and homes.daylight.windows.size() == windows
@@ -91,6 +92,62 @@ func _exercise() -> void:
 func _settle(frames: int) -> void:
 	for i in frames:
 		await get_tree().physics_frame
+
+
+## Turn back before the floor is ready, then make a second approach.
+## Use the free camera so the player can stay at home for this sweep.
+func _streaming(origin: Vector3) -> void:
+	var previous := get_viewport().get_camera_3d()
+	var eye := Camera3D.new()
+	add_child(eye)
+	eye.global_position = origin
+	eye.make_current()
+	await get_tree().process_frame
+	var cancelled := 0
+	var completed := 0
+	for lot: String in homes.plans:
+		plan = homes.plans[lot]
+		var approach := plan.world(plan.entry + Vector2.UP * 5.4, 1.5)
+		eye.global_position = approach
+		for i in 2:
+			await get_tree().process_frame
+		var pending := _pending(2)
+		var job: Dictionary = homes._assembling.get(lot, {})
+		var partial := job.get("shell") as Node
+		eye.global_position = origin
+		await get_tree().process_frame
+		if pending and not is_instance_valid(partial) and _unloaded(lot):
+			cancelled += 1
+		eye.global_position = approach
+		var phased := true
+		for i in plan.rooms.size():
+			await get_tree().process_frame
+			if i + 1 < plan.rooms.size():
+				phased = phased and _pending(i + 1)
+		var visible := homes.active.has(lot) and not homes._proxies[lot].visible
+		eye.global_position = origin
+		await get_tree().process_frame
+		if phased and visible and _unloaded(lot):
+			completed += 1
+	eye.free()
+	if previous:
+		previous.make_current()
+	_result("turning back frees all nine partial floors", cancelled == 9)
+	_result("nine floors stream one room per frame before appearing", completed == 9)
+
+
+func _pending(rooms: int) -> bool:
+	var job: Dictionary = homes._assembling.get(plan.lot, {})
+	return (
+		not job.is_empty()
+		and job.todo.size() == plan.rooms.size() - rooms
+		and not job.shell.is_inside_tree()
+		and homes._proxies[plan.lot].visible
+	)
+
+
+func _unloaded(lot: String) -> bool:
+	return not homes._assembling.has(lot) and not homes.active.has(lot) and homes._proxies[lot].visible
 
 
 func _visit() -> bool:
