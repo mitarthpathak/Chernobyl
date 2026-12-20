@@ -10,6 +10,7 @@ const WOOD := "smoked_walnut_veneer"
 const CLOTH := "rough_linen"
 const WOOL := "dirty_carpet"
 const STEEL := "rusty_metal_02"
+const SHEET := "sheet"
 const MATERIALS := {
 	# Colour, detail set, roughness, metal, UV scale.
 	"home_oak": ["cabinet_diff.jpg", WOOD, 0.46, 0, 1.0],
@@ -30,11 +31,15 @@ const MATERIALS := {
 	"home_print": ["@landscapes", CLOTH, 0.66, 0, 1.0],
 	"home_quilt": ["@jacquard", CLOTH, 0.83, 0, 1.0],
 	"rug": ["@medallion", WOOL, 0.93, 0, 1.0],
+	"vine": ["@vine", WOOL, 0.95, 0, 1.0],
+	"diamond": ["@diamond", WOOL, 0.91, 0, 1.0],
 	"runner": ["carpet_runner_diff.jpg", WOOL, 1.0, 0, 1.0],
 	"floor": ["hardwood_floor", "wood_floor_worn", 0.74, 0, 0.54],
 	"parquet": ["factory_floorboards", "wood_floor_worn", 0.7, 0, 0.42],
 	"carpet": ["carpet_worn", WOOL, 0.95, 0, 0.62],
 	"lino": ["kitchen_lino", WOOL, 0.6, 0, 0.56],
+	"rosette": ["@rosette", SHEET, 1.0, 0, 0.82],
+	"marble": ["@marble", SHEET, 1.0, 0, 0.82],
 	"ceramic": ["bathroom_tiles", "", 0.51, 0, 0.68],
 	"mint": ["tile_bathroom_diff.jpg", "", 0.43, 0, 0.65],
 	"ceiling": ["ceiling_plaster", "", 0.92, 0, 0.32],
@@ -94,7 +99,7 @@ func finish(key: String, serial: int) -> StandardMaterial3D:
 			tint = FABRICS[(serial / 7) % FABRICS.size()]
 		"home_oak", "trim":
 			tint = CARPENTRY[(serial / 3) % CARPENTRY.size()]
-		"rug", "home_quilt":
+		"rug", "vine", "diamond", "home_quilt":
 			tint = CARPENTRY[(serial / 11) % CARPENTRY.size()]
 		_:
 			return _stock[key]
@@ -127,7 +132,13 @@ func _material(key: String) -> StandardMaterial3D:
 	m.uv1_scale = Vector3(spec[4], spec[4], 1.0)
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	var family: String = spec[1]
-	if family == "":
+	if family == SHEET:
+		# The two prints use the same embossed roll, four tiles per repeat.
+		m.normal_texture = _texture("@sheet_normal")
+		m.normal_scale = 0.53
+		m.roughness_texture = _texture("@sheet_rough")
+		m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+	elif family == "":
 		m.normal_texture = PhotoTextures.bump_normal(m.albedo_texture, 3.0)
 		m.normal_scale = 0.49
 	else:

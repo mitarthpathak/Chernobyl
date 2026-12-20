@@ -13,6 +13,10 @@ var returns := 0
 var out_of_reach := 0
 var objects := 0
 var kinds := {}
+var decor := {}
+var prints := {}
+var kitchen_floors := {}
+var repeat_finishes := 0
 var errors: Array[String] = []
 
 
@@ -50,6 +54,10 @@ func _exercise() -> void:
 	_put(original)
 	await _settle(36)
 	_result("five rooms in each of nine homes", checked == 45)
+	_result(
+		"three sitting-room rugs and three kitchen floors on rendered surfaces",
+		prints.size() >= 3 and kitchen_floors.size() >= 3
+	)
 	_result("48 working light circuits including the three passages", circuits == 48)
 	_result("all tested floors released on leaving", homes.active.is_empty())
 	for lot in homes.plans:
@@ -58,6 +66,7 @@ func _exercise() -> void:
 	_put(original)
 	await _settle(36)
 	_result("light positions restored across nine visits", returns == 9)
+	_result("the same room finishes after nine return visits", repeat_finishes == 9)
 	_result("solid walls block interactions in all nine homes", out_of_reach == 9)
 	_result("18 shelf objects turned, inspected and returned", objects == 18 and kinds.size() == 4)
 	_result("no respawn", player.falls == falls)
@@ -128,6 +137,13 @@ func _check_rooms() -> bool:
 	if not homes.active.has(plan.lot) or homes._proxies[plan.lot].visible:
 		return _issue("floor missing at the porch")
 	var shell := homes.active[plan.lot]
+	var rug: String = shell.finishes.Living[2]
+	var floor_key: String = shell.finishes.Kitchen[1]
+	if not _uses_material(shell, "Wear", rug) or not _uses_material(shell, "Kitchen", floor_key):
+		return _issue("room finish missing a surface or material map")
+	prints[rug] = true
+	kitchen_floors[floor_key] = true
+	decor[plan.lot] = shell.finishes.duplicate(true)
 	if GraphicsQuality.forward_plus():
 		var air := shell.clear_air
 		if (
@@ -147,6 +163,19 @@ func _check_rooms() -> bool:
 		):
 			return _issue("unconfined light")
 	return true
+
+
+func _uses_material(shell: HomeShell, part: String, key: String) -> bool:
+	var node := shell.get_node_or_null(part) as MeshInstance3D
+	var material := shell.library.finish(key, plan.serial)
+	if not node or not material.albedo_texture or not material.normal_texture:
+		return false
+	if not material.normal_enabled or not material.roughness_texture:
+		return false
+	for surface in node.mesh.get_surface_count():
+		if node.get_active_material(surface) == material:
+			return true
+	return false
 
 
 func _route_inside(hall: Vector2) -> bool:
@@ -312,6 +341,8 @@ func _return_visit() -> void:
 		_issue("floor missing on return")
 		return
 	var shell := homes.active[plan.lot]
+	if shell.finishes == decor.get(plan.lot):
+		repeat_finishes += 1
 	var stored: Dictionary = homes.settings[plan.lot]
 	var same := stored.size() == plan.rooms.size()
 	for key in shell.switches:
@@ -398,7 +429,9 @@ func _inspect(item: MeshInstance3D) -> void:
 		get_tree().paused = false
 		_issue("could not put back " + item.name)
 		return
-	if not (item.visible and item.global_transform.is_equal_approx(original) and rotated and zoomed):
+	if not (
+		item.visible and item.global_transform.is_equal_approx(original) and rotated and zoomed
+	):
 		_issue("inspection did not turn, zoom or restore " + item.name)
 		return
 	if not is_equal_approx(player.view_yaw(), facing):
