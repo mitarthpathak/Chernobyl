@@ -212,6 +212,9 @@ with `--no-gen-cache` to profile without this cache.
 
 ### H1–H2 · A route through the front door
 
+[Nine ground floors at one scale](bigger-world/floors.svg) ·
+[The original house at both times](bigger-world/house.jpg)
+
 All ten detached domestic buildings now have accessible interiors, counting
 the original at 14. The six other houses off Ashgrove and Mill Road and the
 three on Garden Lane have newly furnished ground floors. The flat over the
@@ -236,6 +239,14 @@ panels carry the detail at eye level. The builder and material keys are in
 window spots share HouseLights and HouseDaylight with 14. Their render
 layers isolate neighbouring houses. Their shadow maps separate rooms
 within one house.
+
+On the sheet every front door faces the reader. I drew the walls from
+the collision boxes below the sill, the windows from the Blender opening
+list, and the furniture footprints from the meshes placed by the room
+builder. The cottage at 15 measures 7 × 6.6 m and the villa at 13 has an
+11 × 11 m main block. The three offset entrances make room for a cross
+passage. The other six have a central hall. The bay at 13 projects an
+extra 70 cm beyond the main wall.
 
 [TownHomes](../game/scripts/homes/town_homes.gd) starts preparing shared
 resources within 8.6 m. It builds one room per frame within 6 m and
