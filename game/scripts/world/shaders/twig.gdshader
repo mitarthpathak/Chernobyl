@@ -7,8 +7,6 @@ render_mode blend_mix, depth_draw_opaque, cull_disabled, diffuse_burley, specula
 #include "res://scripts/world/shaders/detail.gdshaderinc"
 
 uniform sampler2D twig_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D twig_nrm : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D twig_orm : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float wind : hint_range(0.0, 3.0) = 1.0;
 uniform float wetness : hint_range(0.0, 1.0) = 0.6;
 
@@ -22,10 +20,14 @@ void fragment() {
 	vec4 t = texture(twig_tex, UV);
 	ALBEDO = t.rgb * COLOR.rgb * mix(1.0, 0.75, wetness * 0.5);
 	ALPHA = t.a;
-	ALPHA_SCISSOR_THRESHOLD = 0.5;
-	ROUGHNESS = mix(texture(twig_orm, UV).g, 0.5, wetness * 0.4);
+	// Thin sprays disappear at a fixed half-opacity cutoff once a pixel
+	// spans a whole branch. Use the shorter footprint axis for oblique
+	// cards so nearly edge-on twigs do not form dark rectangular clumps.
+	vec2 pixel = fwidth(UV) * vec2(textureSize(twig_tex, 0));
+	float mip = log2(max(1.0, min(pixel.x, pixel.y)));
+	ALPHA_SCISSOR_THRESHOLD = mix(0.48, 0.135, smoothstep(2.0, 6.0, mip));
+	ROUGHNESS = mix(0.85, 0.5, wetness * 0.4);
 	METALLIC = 0.0;
 	SPECULAR = 0.35;
-	NORMAL_MAP = texture(twig_nrm, UV).rgb;
 	BACKLIGHT = vec3(0.08, 0.06, 0.04);
 }

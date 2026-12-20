@@ -75,6 +75,7 @@ func _district() -> void:
 	player.set_first_person(false)
 	var falls := int(player.get("falls"))
 	_check_street()
+	_check_crowns()
 	await _route(
 		"streets, market, school, glasshouse and open garage", Vector3(-23, -0.51, 14.15), WEST
 	)
@@ -145,6 +146,29 @@ func _check_street() -> void:
 					reached += 1
 					break
 		_result("ground mist extends over five new outdoor areas", reached == 5)
+
+
+func _check_crowns() -> void:
+	var detail := town.get_node("WorldPass/CarTreeDetail") as CarTreeDetail
+	var anchored := not detail._tree_info.is_empty()
+	for mesh: Mesh in detail._tree_info:
+		var wood := {}
+		for i in mesh.get_surface_count():
+			var mat := mesh.surface_get_material(i) as ShaderMaterial
+			if mat and mat.shader.resource_path.ends_with("bark.gdshader"):
+				for v: Vector3 in mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]:
+					wood[v] = true
+		var tips: PackedVector3Array = detail._tree_info[mesh].tips
+		anchored = anchored and not tips.is_empty()
+		for p in tips:
+			anchored = anchored and wood.has(p)
+	var stands := detail.find_children("dead_leaves_*", "MultiMeshInstance3D", false, false)
+	var total := 0
+	for item: MultiMeshInstance3D in stands:
+		total += item.multimesh.instance_count
+		anchored = anchored and item.multimesh.use_custom_data and item.visibility_range_end > 0
+	var complete: bool = stands.size() > 1 and total > 0 and total == detail.stats.dead_leaves
+	_result("%d leaves batched on solid branches" % total, anchored and complete)
 
 
 func _route(label: String, at: Vector3, path: Array) -> void:
