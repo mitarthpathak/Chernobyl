@@ -172,8 +172,9 @@ yard to reach the dock and go back up Mill Road for the shorter return.
 ## Edges
 
 The former west fence and the collision-only perimeter boxes are gone.
-Six gaps in the rear fences connect to Garden Lane. The broken car at
-the west end now stands beside the garage road. To the east, the fallen
+Six gaps in the rear fences connect to Garden Lane. Walk round the red
+sedan at the pole and keep heading west. The pickup that used to block
+Mill Road now stands beside the repair bays. To the east, the fallen
 tree still blocks the road at the crushed pickets. Wooded banks, fences,
 retaining walls and mill buildings close the outer roads. The two hill
 stairs have sloped walkable collision and solid rails.
