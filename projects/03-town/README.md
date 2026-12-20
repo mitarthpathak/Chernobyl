@@ -47,6 +47,7 @@ python projects/03-town/assets.py                              # fetch textures 
 python projects/03-town/derive.py                              # derived maps and decals
 python projects/03-town/district_signs.py                      # enamel signs
 python projects/03-town/domestic/patterns.py                   # domestic art
+godot --headless --path game --script ../projects/03-town/domestic/relief.gd
 blender -b --factory-startup --python-exit-code 1 -P projects/03-town/domestic/build.py
 python projects/03-town/layout.py                              # the plan drawing
 blender -b --factory-startup -P projects/03-town/build.py -- kit      # kit.blend + renders/02_kit_*.png

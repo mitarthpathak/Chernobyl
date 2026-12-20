@@ -11,6 +11,8 @@ const CLOTH := "rough_linen"
 const WOOL := "dirty_carpet"
 const STEEL := "rusty_metal_02"
 const SHEET := "sheet"
+const TILE := "tile_bathroom"
+const DECAL := "decal"
 const MATERIALS := {
 	# Colour, detail set, roughness, metal, UV scale.
 	"home_oak": ["cabinet_diff.jpg", WOOD, 0.46, 0, 1.0],
@@ -41,7 +43,7 @@ const MATERIALS := {
 	"rosette": ["@rosette", SHEET, 1.0, 0, 0.82],
 	"marble": ["@marble", SHEET, 1.0, 0, 0.82],
 	"ceramic": ["bathroom_tiles", "", 0.51, 0, 0.68],
-	"mint": ["tile_bathroom_diff.jpg", "", 0.43, 0, 0.65],
+	"mint": ["tile_bathroom_diff.jpg", TILE, 1.0, 0, 0.65],
 	"ceiling": ["ceiling_plaster", "", 0.92, 0, 0.32],
 	"paper": ["wallpaper_floral", "", 0.82, 0, 0.72],
 	"stripe": ["wallpaper_stripes", "", 0.88, 0, 0.65],
@@ -50,8 +52,8 @@ const MATERIALS := {
 	"panels": ["panel_wood_diff.jpg", "dark_paneled_wood", 0.64, 0, 0.54],
 	"trim": ["wood_mid_diff.jpg", WOOD, 0.67, 0, 0.76],
 	"white": ["enamel_almond_diff.jpg", WOOD, 0.66, 0, 1.0],
-	"stain": ["ceiling_water_stains", "", 0.87, 0, 1.0],
-	"peeling": ["peeling_paint", "", 0.79, 0, 1.0],
+	"stain": ["ceiling_water_stains", DECAL, 0.87, 0, 1.0],
+	"peeling": ["peeling_paint", DECAL, 0.79, 0, 1.0],
 }
 const FABRICS := [
 	Color("844d42"), Color("748187"), Color("6a7056"), Color("997348"), Color("537068")
@@ -69,8 +71,8 @@ var _finishes: Dictionary[String, StandardMaterial3D] = {}
 var _warmup: Array[String] = ["peeling", "stain", "mint"]
 
 
-## These three materials may generate a cached normal map on first use.
-## Start on approach and keep mesh import on a separate frame.
+## Prepare one resource per frame as the player approaches. The three
+## finishes that are unique to these rooms have precomputed normals.
 func warm_up() -> void:
 	if meshes.is_empty():
 		load_parts()
@@ -132,7 +134,10 @@ func _material(key: String) -> StandardMaterial3D:
 	m.uv1_scale = Vector3(spec[4], spec[4], 1.0)
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	var family: String = spec[1]
-	if family == SHEET:
+	if family == DECAL:
+		m.normal_texture = _texture("@" + key + "_normal")
+		m.normal_scale = 0.55
+	elif family == SHEET:
 		# The two prints use the same embossed roll, four tiles per repeat.
 		m.normal_texture = _texture("@sheet_normal")
 		m.normal_scale = 0.53
@@ -143,10 +148,12 @@ func _material(key: String) -> StandardMaterial3D:
 		m.normal_scale = 0.49
 	else:
 		var size := "1k" if family == STEEL else "2k"
-		m.normal_texture = load(HOUSE + family + "_nor_gl_" + size + ".jpg")
+		var normal := "_nor" if family == TILE else "_nor_gl_" + size
+		var packed := "_arm" if family == TILE else "_arm_" + size
+		m.normal_texture = load(HOUSE + family + normal + ".jpg")
 		m.normal_scale = 0.108 if family == STEEL else 0.39
 		if family != STEEL:
-			m.roughness_texture = load(HOUSE + family + "_arm_" + size + ".jpg")
+			m.roughness_texture = load(HOUSE + family + packed + ".jpg")
 			m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
 	m.normal_enabled = true
 	if family == CLOTH or key in ["home_quilt", "home_wash"]:

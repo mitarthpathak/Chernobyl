@@ -313,6 +313,18 @@ position now determines how far along the window to put the table. The
 gap measures 849 mm beside the table and 1,025 mm beside the chair.
 Both counter walks pass, including the turn and return to the doorway.
 
+The first approach used to convert three colour images to normals while
+the player was walking. Mint tile now uses the original house normal and
+roughness maps. The two [decal normals](../projects/03-town/domestic/relief.gd)
+use opacity as well as colour to keep the surrounding paint smooth.
+I ran the [approach profiler](../game/tools/home_load.gd) six times per
+version at 60 fixed steps per second, headless with empty user directories.
+I varied the first address and alternated run order. Preparing the three
+finishes took a median 118.84 ms in total before baking and 3.02 ms after.
+The median cost of the slowest finish fell from 53.82 to 2.22 ms.
+One finish still took 18.90 ms in the slowest run. These are synchronous
+calls across several frames, excluding rendering and the furniture model.
+
 [TownHomes](../game/scripts/homes/town_homes.gd) starts preparing shared
 resources within 8.6 m. It builds one room per frame within 6 m and
 finishes immediately at close range. The player and the active camera

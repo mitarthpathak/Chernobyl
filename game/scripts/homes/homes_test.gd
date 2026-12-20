@@ -16,6 +16,7 @@ var kinds := {}
 var decor := {}
 var prints := {}
 var kitchen_floors := {}
+var relief := {}
 var sideboards := {}
 var reached_counters := 0
 var repeat_finishes := 0
@@ -60,6 +61,7 @@ func _exercise() -> void:
 		"three sitting-room rugs and three kitchen floors on rendered surfaces",
 		prints.size() >= 3 and kitchen_floors.size() >= 3
 	)
+	_result("precomputed normals for tile, flaking paint and water marks", relief.size() == 3)
 	_result("48 working light circuits including the three passages", circuits == 48)
 	_result("tea and bread cabinets fit under their crockery shelves", sideboards.size() == 2)
 	_result("walk to both kitchen counters and back to the door", reached_counters == 2)
@@ -147,7 +149,9 @@ func _pending(rooms: int) -> bool:
 
 
 func _unloaded(lot: String) -> bool:
-	return not homes._assembling.has(lot) and not homes.active.has(lot) and homes._proxies[lot].visible
+	return (
+		not homes._assembling.has(lot) and not homes.active.has(lot) and homes._proxies[lot].visible
+	)
 
 
 func _visit() -> bool:
@@ -200,7 +204,12 @@ func _check_rooms() -> bool:
 	var shell := homes.active[plan.lot]
 	var rug: String = shell.finishes.Living[2]
 	var floor_key: String = shell.finishes.Kitchen[1]
-	if not _uses_material(shell, "Wear", rug) or not _uses_material(shell, "Kitchen", floor_key):
+	if not (
+		_uses_material(shell, "Wear", rug)
+		and _uses_material(shell, "Kitchen", floor_key)
+		and _uses_material(shell, "Kitchen", "mint")
+		and _wall_maps(shell)
+	):
 		return _issue("room finish missing a surface or material map")
 	prints[rug] = true
 	kitchen_floors[floor_key] = true
@@ -244,6 +253,20 @@ func _check_sideboard(shell: HomeShell) -> bool:
 		if box.end.y > rack.position.y - 0.05 or Vector2(offset.x, offset.z).length() > 0.16:
 			return _issue(kind + " misplaced under the rack")
 		sideboards[kind] = true
+	return true
+
+
+func _wall_maps(shell: HomeShell) -> bool:
+	for part in ["Kitchen", "Wear"]:
+		var node := shell.get_node(part) as MeshInstance3D
+		for index in node.mesh.get_surface_count():
+			var mat := node.get_active_material(index) as StandardMaterial3D
+			var key := mat.resource_name.trim_prefix("dwelling_")
+			if key not in ["mint", "peeling", "stain"]:
+				continue
+			if not mat.normal_enabled or not mat.normal_texture is CompressedTexture2D:
+				return false
+			relief[key] = true
 	return true
 
 
