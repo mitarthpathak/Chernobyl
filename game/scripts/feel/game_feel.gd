@@ -22,9 +22,14 @@ extends Node
 const SECTION := "feel"
 const AUDIO := "res://assets/feel/audio/"
 ## Things that run without a person at the keyboard: no title screen for them.
-const TEST_ARGS := ["--selftest", "--town-selftest", "--district-selftest", "--homes-selftest", "--shots", "--preset-shots", "--look-selftest", "--town-perf",
-	"--preset-check", "--mill-selftest", "--wing-selftest", "--mill-shots", "--feel-selftest", "--feel-shots", "--no-title",
-	"--gfx-selftest", "--gfx-shots", "--physics-selftest", "--stability-selftest", "--switch-selftest", "--door-selftest", "--prop-selftest", "--camera-selftest", "--jump-selftest"]
+const TEST_ARGS := [
+	"--selftest", "--town-selftest", "--district-selftest", "--homes-selftest", "--shots",
+	"--preset-shots", "--look-selftest", "--town-perf", "--preset-check", "--mill-selftest",
+	"--wing-selftest", "--mill-shots", "--feel-selftest", "--feel-shots", "--no-title",
+	"--gfx-selftest", "--gfx-shots", "--physics-selftest", "--stability-selftest",
+	"--switch-selftest", "--door-selftest", "--prop-selftest", "--camera-selftest",
+	"--jump-selftest",
+]
 const FEEL_RANGES := {
 	"sensitivity": Vector2(0.3, 2.5),
 	"fov": Vector2(60.0, 90.0),

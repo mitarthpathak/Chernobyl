@@ -31,9 +31,17 @@ const TOWN_DROP := ["door_sill_ramp_in", "door_sill_ramp_out"]
 ## Town meshes that get trimesh collision.
 const TRIMESH_PREFIXES := ["ground_", "house_", "fence_", "car_", "barrier_", "jersey_", "fallen_tree_stump", "sign_road_closed", "bench_"]
 ## Flat or thin things that should not cast shadows.
-const NO_SHADOW_PREFIXES := ["repeat_standard_", "tuft_", "puddles", "decals_", "detail_", "road_markings", "road_patches", "grass", "weed", "wires", "manhole", "leaf_pile", "leaves_", "ground_", "backdrop"]
+const NO_SHADOW_PREFIXES := [
+	"repeat_standard_", "tuft_", "puddles", "decals_", "detail_", "road_markings",
+	"road_patches", "grass", "weed", "wires", "manhole", "leaf_pile", "leaves_", "ground_",
+	"backdrop",
+]
 ## Repeated props drawn as MultiMesh instances.
-const INSTANCED_PREFIXES := ["repeat_", "copse_", "tuft_", "milltree_", "millpole_", "grass_", "weed_", "leaf_pile_", "manhole_", "mailbox_", "trash_can_", "tree_", "edgetree_", "pole_P", "streetlamp_P", "shrub_", "yard_drum_"]
+const INSTANCED_PREFIXES := [
+	"repeat_", "copse_", "tuft_", "milltree_", "millpole_", "grass_", "weed_", "leaf_pile_",
+	"manhole_", "mailbox_", "trash_can_", "tree_", "edgetree_", "pole_P", "streetlamp_P",
+	"shrub_", "yard_drum_",
+]
 ## Simple cylinder colliders: name prefix -> [radius, height].
 const CYLINDERS := {"tree_": [0.26, 4.0], "pole_P": [0.17, 8.0], "trash_can_": [0.31, 0.9], "hydrant_": [0.14, 0.75]}
 ## Street furniture on the walkable ground that had no collision, so the player
@@ -61,13 +69,18 @@ const FADE_PREFIXES := {"backdrop_valley": 77.0,
 ## distance: the shrub_ entry in FADE_PREFIXES never reached them.
 const CHUNKED_FADE := {
 	"repeat_": 63.0, "copse_": 146.0, "tuft_": 37.0,
-	"milltree_": 69.0, "millpole_": 83.0, "grass_": 25.0, "weed_": 30.0, "shrub_": 55.0, "leaf_pile_": 45.0, "yard_drum_": 50.0}
+	"milltree_": 69.0, "millpole_": 83.0, "grass_": 25.0, "weed_": 30.0,
+	"shrub_": 55.0, "leaf_pile_": 45.0, "yard_drum_": 50.0}
 const CHUNK := 16.0
 ## Smaller squares for the grass: a range is measured from a chunk's middle, so
 ## in a 16 m square a tuft near the camera could be culled with its far corner.
 const CHUNK_SIZE := {"tuft_": 10.0, "grass_": 8.0, "weed_": 8.0}
 const LOW_GRASS_FADE := 0.8
 const LOW_CHUNK_FADE := 0.6
+
+## The player's house in Godot x, z (world.gd's INDOORS), with a small margin.
+const HOUSE_INDOORS := Rect2(-0.5, -8.5, 8.8, 9.0)
+const WORK_BAY := Rect2(-63.46, 49.09, 3.56, 5.46)
 
 const SODIUM := Color(1.0, 0.55, 0.20)
 const WINDOW_WARM := Color(1.0, 0.62, 0.34)
@@ -536,9 +549,6 @@ func _update_mill(main: Node) -> void:
 		mill.material_override = null
 
 
-## The player's house in Godot x, z (world.gd's INDOORS), with a small margin.
-const HOUSE_INDOORS := Rect2(-0.5, -8.5, 8.8, 9.0)
-const WORK_BAY := Rect2(-63.46, 49.09, 3.56, 5.46)
 var _indoors := 0.0                 # 0 out on the street .. 1 inside the house
 
 
@@ -987,7 +997,7 @@ func _self_test() -> void:
 	player.reset_physics_interpolation()
 	await _walk(player, PI / 2.0, 2.5)
 	var pole_x := player.global_position.x
-	print("TEST Mill Road telegraph pole stops the player: stopped at x=%.2f (pole at -0.67, want > -0.5): %s" % [
+	print("TEST Mill Road pole x=-0.67, stopped at x=%.2f (want > -0.5): %s" % [
 		pole_x, "PASS" if pole_x > -0.5 else "FAIL"])
 	# and the mailbox by the gate (mailbox_0, x 2.92..3.14), walking west along the sidewalk
 	player.global_position = Vector3(5.0, -0.35, 8.9)
@@ -1011,7 +1021,7 @@ func _self_test() -> void:
 	# Along Ashgrove to the east end.
 	player.global_position = Vector3(30.0, -0.5, 14.2)
 	await _walk(player, -PI / 2.0, 6.0)
-	print("TEST east end: stopped at x=%.1f (the fallen tree's crown is in the way from 32.5, its trunk crosses at 34.8)" % player.global_position.x)
+	print("TEST east end, crown from 32.5 and trunk at 34.8, stop %.1f" % player.global_position.x)
 	player.global_position = Vector3(-24.0, -0.5, 14.2)
 	await _walk(player, PI / 2.0, 6.0)
 	print("TEST Ashgrove west past the old barricade at x=-29, reached %.2f: %s" % [

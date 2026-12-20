@@ -199,17 +199,22 @@ func _look_selftest() -> void:
 	# the sun: due south at 12:15, up at about 07:00 and down at about 17:35
 	var noon := sun_angles(SOLAR_NOON)
 	var rise := 0.0
-	var set := 0.0
+	var sunset := 0.0
 	for m in range(0, 24 * 60, 5):
 		var up := sun_angles(m / 60.0).x > 0.0
 		var was_up := sun_angles((m - 5) / 60.0).x > 0.0
 		if up and not was_up:
 			rise = m / 60.0
 		elif was_up and not up:
-			set = m / 60.0
-	var sun_ok := absf(noon.y - 180.0) < 0.5 and rise > 6.8 and rise < 7.2 and set > 17.4 and set < 17.8
+			sunset = m / 60.0
+	var sun_ok := (
+		absf(noon.y - 180.0) < 0.5 and rise > 6.8 and rise < 7.2
+		and sunset > 17.4 and sunset < 17.8
+	)
 	ok = ok and sun_ok
-	print("TEST sun: noon %.1f deg up at azimuth %.1f, rises %.2f, sets %.2f: %s" % [noon.x, noon.y, rise, set, "PASS" if sun_ok else "FAIL"])
+	print("TEST sun: noon %.1f deg up at azimuth %.1f, rises %.2f, sets %.2f: %s" % [
+		noon.x, noon.y, rise, sunset, "PASS" if sun_ok else "FAIL"
+	])
 	var start := time_hours
 	set_frozen(false, false)
 	await get_tree().create_timer(2.0).timeout

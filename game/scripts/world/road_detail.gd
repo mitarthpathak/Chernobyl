@@ -15,6 +15,10 @@ extends RefCounted
 ## clear of what is there already: the rail, the posts, the signs, the cars.
 
 const SP = preload("res://scripts/world/small_props.gd")
+# All placements are on the sloped road. Building the triangle accelerator
+# from every vehicle and yard in town costs more than the scatter itself.
+const VERGES := AABB(Vector3(-6, -10, 57), Vector3(22, 22, 65))
+
 const ROAD_X := Vector2(-0.3, 7.4)       # the paved width (as CountyRoad)
 const Z_RANGE := Vector2(60.0, 119.0)
 ## What is solid near the road, beside the ground.
@@ -84,11 +88,6 @@ static func _finish(road: Node3D, k: MillKit, props: MillKit) -> void:
 
 
 # --- Looking things up -----------------------------------------------------------------
-
-# All placements are on the sloped road. Building the triangle accelerator
-# from every vehicle and yard in town costs more than the scatter itself.
-const VERGES := AABB(Vector3(-6, -10, 57), Vector3(22, 22, 65))
-
 
 static func _faces(nodes: Array) -> PackedVector3Array:
 	var out := PackedVector3Array()

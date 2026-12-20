@@ -610,9 +610,9 @@ func _in_buildings(p: Vector2) -> bool:
 ## A dead tree in about 55 triangles, seen from NEAR_RANGE on: a leaning
 ## trunk and five branches, the alder's height (about 7 m). At that distance
 ## it is a silhouette.
-static func _far_tree(seed_: int, bark: Material) -> ArrayMesh:
+static func _far_tree(variant_seed: int, bark: Material) -> ArrayMesh:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 77 + seed_
+	rng.seed = 77 + variant_seed
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var lean := Vector3(rng.randf_range(-0.5, 0.5), 0.0, rng.randf_range(-0.5, 0.5))
@@ -629,7 +629,7 @@ static func _far_tree(seed_: int, bark: Material) -> ArrayMesh:
 	st.generate_normals()
 	st.generate_tangents()
 	var mesh := st.commit()
-	mesh.resource_name = "far_tree_%d" % seed_
+	mesh.resource_name = "far_tree_%d" % variant_seed
 	mesh.surface_set_material(0, bark)
 	return mesh
 
