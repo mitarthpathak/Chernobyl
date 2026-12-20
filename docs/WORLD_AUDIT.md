@@ -234,7 +234,9 @@ with `--no-gen-cache` to profile without this cache.
 ### H1–H2 · A route through the front door
 
 [Nine ground floors at one scale](bigger-world/floors.svg) ·
-[The original house at both times](bigger-world/house.jpg)
+[The original house at both times](bigger-world/house.jpg) ·
+[Day and night inside](bigger-world/interiors.jpg) ·
+[Floor finishes](bigger-world/prints.jpg)
 
 All ten detached domestic buildings now have accessible interiors, counting
 the original at 14. The six other houses off Ashgrove and Mill Road and the
@@ -297,6 +299,8 @@ visits the five rooms and returns to the road. It covers 45 room visits,
 720 camera bearings, paired door movement and cleanup after travelling away.
 
 ### H3 · Switches and shelf objects
+
+[Light switch and inspection views](bigger-world/interactions.jpg)
 
 Each of the nine new halls has an enamel mug alongside a radio, camera
 or alarm clock. Face an object within 1.42 m. A small diamond marks which
