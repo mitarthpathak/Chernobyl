@@ -1,69 +1,76 @@
-# Graphics and details (branch `claude/graphics-details`)
+# Graphics and details
 
-An image-quality and detail pass over both worlds. Everything is in
-`game/scripts/graphics/` and switched on by one line at the end of
-`main.gd`'s `_setup_environment()` (`GraphicsExtras.attach(self)`).
-No textures are added to the repository: the few it needs are drawn in code
-at load (about 0.3 s).
+[GraphicsExtras](../game/scripts/graphics/graphics_extras.gd) attaches the
+post-processing and small effects to each world. The
+[quality settings](../game/scripts/graphics/graphics_quality.gd) select a
+render scale and edge filter. The [game guide](../game/README.md) lists
+the menu, command-line overrides and recommended hardware.
 
 ![Mist on the street at night, High](../game/screenshots/graphics/street_mist_high.png)
 
-| | High | Low |
-| --- | --- | --- |
-| Post-processing: film grain in the shadows, vignette, split tone, gentle contrast curve | yes | yes |
-| Chromatic aberration at the edges of the frame | a trace | no |
-| Flashlight beam pattern | yes | yes |
-| Ground mist drifting in patches | yes (volumetric) | no |
-| Dust in the house's rooms, cobwebs, the television's static, breath in the cold | yes | yes |
-| Depth of field: the far street softens; aiming down the sight blurs the rifle | yes | no |
-| Anisotropic filtering | 16x | 4x |
-| Ambient occlusion, indirect light, reflections | high quality | medium / low |
-| Volumetric fog resolution | 96 x 96 | (off) |
+## Presets
 
-## What each part does
+| Setting | Low | Medium | High | Ultra |
+| --- | --- | --- | --- | --- |
+| House resolution | 77% | 86% | Native | Native |
+| Town resolution | 58% | 72% | Native | Native |
+| Anisotropic filtering | 4× | 8× | 16× | 16× |
+| Forward+ street shadow limit | 0 | 1 | 3 | 3 |
+| Compatibility street shadow limit | 0 | 1 | 2 | 3 |
+| Forward+ MSAA | Off | Off | 2× | 4× |
+| Compatibility MSAA | Off | Off | Off | 2× |
+| Forward+ fog | Distance | Distance | Volumetric, 96 | Volumetric, 128 |
+| Forward+ depth of field, SSR and SSIL | Off | Off | On | On |
+| Lens colour separation | Off | Off | ≤ 0.75 px horizontally | ≤ 0.75 px horizontally |
 
-- **Post-processing** (`post_fx.gdshader`, a full-screen pass under every HUD
-  and menu): grain that is new every frame and lives mostly in the darks;
-  a soft vignette; shadows a touch cool and lights a touch warm, which is
-  how the art bible's moonlight and sodium lamps already sit; a small
-  S-curve. On High, red and blue part very slightly towards the corners, as
-  through a real lens.
-- **The flashlight** (`light_projector`): a hot centre, a slightly darker
-  band, the bright ring of the reflector, a dim spill beyond it, faint
-  ripples, and the smudges of a lens that has been in a pocket. The beam is a
-  little wider and longer, and its edge is shaped by the pattern rather than
-  a hard cone.
-- **Ground mist** (`ground_mist.gdshader`, three FogVolumes): patches of mist
-  in the first metre or two above the ground, drifting slowly, over the
-  streets and yards, Mill Road and down the county road to the mill yard
-  (the shader knows the road falls 4.5 cm a metre). Thick on a foggy night,
-  thin on a clear day. A fourth volume takes it out of the house.
-- **Dust** in the hall, living room, kitchen, landing, bedroom and bathroom:
-  specks that hang and drift, lit like everything else, so they show in a
-  lamp's light or the flashlight's beam and nowhere else.
-- **Cobwebs** in ten ceiling corners of the house: threads fanning out from
-  the corner and a sagging spiral, torn in places, drawn in code.
-- **The television** in the living room shows snow, scan lines and a slow
-  rolling bar, flickering with the set's light (`tv_static.gdshader`).
-- **Breath**: outdoors, every few seconds (more often after a run), a faint
-  puff at the player's mouth that drifts and spreads; it only shows where a
-  light catches it.
-- **Depth of field** (High): the street past about 35 m softens a little,
-  and in first person, aiming down the sight blurs the rifle in front of the
-  eye.
+Forward+ uses FSR for the two reduced scales. The default is temporal
+anti-aliasing. Low and Medium also offer SMAA. High and Ultra use SDFGI
+on supported hardware. Software Vulkan adapters skip SDFGI in town to
+reduce memory use. Compatibility uses distance fog and bilinear scaling.
+It cannot use the Forward+ volumetric and screen-space effects. A wire
+thinner than a pixel widens as its opacity drops, so cables remain
+continuous on a long sightline without temporal filtering.
+
+## What to look for
+
+* **The street** has fresh grain each frame, most visible in shadow,
+  a soft vignette and a gentle contrast curve. The split tone keeps the
+  shadows cool and the sodium lights warm. High and Ultra limit colour
+  separation towards the corners to keep shop lettering legible.
+* **Ground mist** drifts through three volumes when volumetric fog is on.
+  The [ground shader](../game/scripts/graphics/ground_mist.gdshader)
+  follows the road down 4.5 cm per metre, climbs the two stair profiles
+  and covers the high path. It thickens at night and in fog. Subtraction
+  volumes clear 14 Ashgrove and each furnished ground floor. With distance
+  fog, the camera eases into the interior setting. The open garage keeps
+  some courtyard haze.
+* **Indoor light** uses a separate render layer for each new home. At the
+  original house, a porch shadow remains active until the lamp has faded.
+  Dust catches the light in six rooms. Ten webs sit in ceiling corners.
+  The television shows snow, scan lines and a rolling bar. Its level
+  follows the flickering light. The breath emitter stays disabled.
+* **The flashlight** has a bright centre, reflector ring, smudges and
+  dim spill. In receiving the closed fire door hides the lamps beyond
+  it. Start opening it to see the light from the spinning hall again.
+* **Depth of field** softens the far street past about 35 m. Aiming in
+  first person blurs the part of the rifle nearest the eye.
+
+See the [world audit](WORLD_AUDIT.md) for the observed lighting faults,
+[matched photographs](bigger-world/street.jpg) and the
+[receiving bay](bigger-world/mill.jpg).
 
 ## Checks
 
 ```bash
-godot --headless --path game -- --gfx-selftest                  # house world
-godot --headless --path game -- --world=town --gfx-selftest     # town
-godot --path game -- --world=town --gfx-shots --preset=0300_foggy --quality=high
+godot --headless --path game -- --gfx-selftest
+godot --headless --path game -- --world=town --gfx-selftest
+godot --path game --rendering-method gl_compatibility --rendering-driver opengl3 \
+  -- --world=town --gfx-selftest
+godot --path game -- --world=town --gfx-shots --preset=0300_foggy --quality=high \
+  --out="$PWD/.scratch/gfx"
 ```
 
-The self-test checks that everything is made (flashlight pattern, mist
-volumes, dust in six rooms, ten cobwebs, the television's screen, the
-post-processing pass) and that switching to High turns on depth of field,
-mist and 16x filtering and Low turns them off. `--gfx-shots` saves views of
-the hallway by flashlight, the living room's television, a cobwebbed
-corner, the street and the county road in mist, and the player's breath, to
-`game/screenshots/graphics/`.
+The self-test checks the projector, house detail, post-processing and
+renderer-specific fog setup. It switches through all four tiers and
+verifies the viewport settings. A headless run can check configuration.
+Use a window to check the resulting image and shader compilation.

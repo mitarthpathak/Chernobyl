@@ -112,10 +112,13 @@ TAA by default and SMAA available through `-- --aa=smaa` or the saved
 `[graphics] edges` value. High uses TAA with 2x MSAA, and Ultra uses TAA with
 4x MSAA.
 
-On a Compatibility renderer, tiers use the distance-fog path and bilinear
-upscaling. High and Ultra's Forward+ effects are unavailable there. The
-software Vulkan Town path also skips SDFGI on CPU adapters to limit shared
-RAM allocations while retaining the rest of the selected tier.
+On Compatibility all four tiers use distance fog. Low and Medium use
+bilinear upscaling. High and Ultra render at native resolution with 16x
+filtering. Ultra adds 2x MSAA. The number of nearby street lamps casting
+shadows rises from zero to one, two and three as the tier increases.
+Compatibility keeps the fine overhead lines visible by widening their
+coverage at a distance. Forward+ uses temporal filtering. The software
+Vulkan Town path skips SDFGI on CPU adapters to limit shared RAM use.
 
 Choose a tier in Settings, the F4 World menu or the F10 developer menu.
 Use `-- --quality=low`, `medium`, `high` or `ultra` to override it for a
