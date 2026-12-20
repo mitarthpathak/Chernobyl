@@ -31,6 +31,24 @@ It cannot use the Forward+ volumetric and screen-space effects. A wire
 thinner than a pixel widens as its opacity drops, so cables remain
 continuous on a long sightline without temporal filtering.
 
+## Room reflections
+
+Both worlds use seven reflection probes. Godot reserves space for the
+whole reflection atlas once the first probe draws. The project allocates
+eight cubemaps at the original resolution. The graphics test counts the
+probes against that limit in the active world. Recheck both worlds if
+placing more probes.
+
+With Godot 4.7.2 on software Vulkan, closing the house prints
+`7 RIDs of type "Texture" were leaked`. This also happens on the original
+build. To reproduce, start `godot --path game -- --world=house --no-title`,
+wait for the room to draw and quit. A minimal project containing a camera
+and two reflection probes produced the same warning. No probes or GL
+Compatibility gave a clean teardown. The count matches the colour buffer
+and six views missing from the [4.7.2 atlas cleanup](https://github.com/godotengine/godot/blob/4.7.2-stable/servers/rendering/renderer_rd/storage_rd/light_storage.cpp#L1558-L1578).
+See [Godot issue 122461](https://github.com/godotengine/godot/issues/122461).
+The project still uses reflection probes. No warnings are filtered.
+
 ## What to look for
 
 * **The street** has fresh grain each frame, most visible in shadow,
