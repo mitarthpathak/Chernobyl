@@ -161,8 +161,11 @@ to the ones in `textures/` here, so LFS stores them once.
 
 - The cars are mid-poly lofts; the interiors are simple shapes, right for a
   look through the glass, not for a shot from inside.
-- Lit rooms are three walls, a floor and a few pieces of furniture: sets, not interiors.
-- The mill is distant geometry (about 600 triangles); it cannot be approached.
+- The Blender file includes the outside of each home. Godot builds the
+  furnished ground floors from [opening data](tk/entry.py) when the
+  player approaches. The upper storeys of the nine neighbours are scenery.
+- The mill shell supplies a distant silhouette. In the game the road
+  and the freight path both reach the [open loading dock](../../docs/MILL_INTERIOR.md).
 - Flyers and signs are legible up close only; their text is 384 px wide.
 - The catalogue renders (`02_kit_houses.png`) show porches and roofs without
   walls under them: it is a parts sheet, not a scene.

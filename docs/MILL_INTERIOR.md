@@ -9,10 +9,12 @@ the mill's outside walls, about 2,600 square metres of floor.
 
 ## Getting there
 
-Down Mill Road, past the gas station, through the gap in the barricade, down
-the county road into the valley and through the open leaf of the north gate
-into the receiving yard. The middle of the three loading docks is open: up
-the three concrete steps, under the shutter.
+Follow Mill Road past the gas station and down the county road into the
+valley. Go through the open leaf of the north gate into the receiving
+yard. The [other route](bigger-world/walk.svg) starts at the West End
+garage court and crosses the ridge to the freight siding. From the crane
+follow the loading sheds east to the same yard. At the middle dock climb
+the three concrete steps and walk under the raised shutter.
 
 ## The rooms
 
