@@ -347,6 +347,7 @@ stock during a transition.
 
 [Street comparisons](bigger-world/street.jpg) ·
 [Market and school](bigger-world/west-end.jpg) ·
+[Allotments and Garden Lane](bigger-world/gardens.jpg) ·
 [Freight and workshop](bigger-world/freight.jpg)
 
 The five straight road patches now have chipped edges, rubbed aggregate
@@ -416,3 +417,10 @@ now separates full resolution and foliage detail from the lighting features
 that need Forward+. Colour separation at the corners stays under a pixel
 per channel to protect thin rails and shop lettering. See the
 [change log](CHANGELOG_BIGGER_WORLD.md) for the measurements and limits.
+
+The seven room reflection probes shared an atlas with 64 slots. I kept
+the same probe resolution and reserved eight slots. In a separate
+seven-probe scene at 192 × 108 this freed 224 MiB in Compatibility and
+420 MiB in Forward+ according to Godot. The full town has other costs.
+The [Vulkan exit warning](GRAPHICS.md#room-reflections) still occurs
+with either atlas size and with the unmodified house.
