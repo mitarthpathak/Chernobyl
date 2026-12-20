@@ -54,6 +54,7 @@ func _exercise() -> void:
 		get_tree().quit(1)
 		return
 	_check("65 local rests and parents match the clip source", _same_rig())
+	_check("six motion sources keep the rig without a second body", _motion_sources())
 	_check("normal maps, tangent frames, dye and cap weights", _materials(worker))
 	var player := rig.model.get_node("Clips") as AnimationPlayer
 	for clip in CLIPS:
@@ -81,6 +82,30 @@ func _exercise() -> void:
 	_check("landed once", rig.landings == 1)
 	print("TEST worker-selftest passed: ", _ok)
 	await ErrorCatcher.quit_quietly(get_tree())
+
+
+## Inspect the actual imports even if the player already has a fitted clip cache.
+func _motion_sources() -> bool:
+	for clip: String in CLIPS:
+		if clip == "land":
+			continue  # The landing comes from the final part of the jump.
+		var scene := load(CharacterRig.DIR + clip + ".fbx") as PackedScene
+		if not scene:
+			return false
+		var state := scene.get_state()
+		var skeleton := false
+		var motion := false
+		for i in state.get_node_count():
+			match state.get_node_type(i):
+				&"Skeleton3D":
+					skeleton = true
+				&"AnimationPlayer":
+					motion = true
+				&"MeshInstance3D":
+					return false
+		if not skeleton or not motion:
+			return false
+	return true
 
 
 func _run_poses() -> void:

@@ -21,6 +21,13 @@ The build is offline. It reads `game/assets/character/character.fbx`, the
 project's existing rigged source. Keep that file. The armature's 65 local
 rests must agree with the original, including the basis at the hips.
 
+The six clip FBXs include a copy of the old body. The checked-in Godot
+import settings skip `Skeleton3D/human` in just those scenes. Expect a
+skeleton and animation player when opening a clip in the editor. Use
+`millworker.glb` for the dressed character or `character.fbx` for the
+original mesh. If you replace a clip, check the mesh path under Advanced
+Import Settings and run the worker test even with a warm clip cache.
+
 | Source | Role |
 | --- | --- |
 | `civilian.py` | Recut the jeans, reshape the face, shorten the hair and build the cap and gloves around the existing finger chains. |

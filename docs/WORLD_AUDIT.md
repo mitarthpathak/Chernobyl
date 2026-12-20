@@ -419,6 +419,16 @@ the cuffs or a pocket flap. The hand measurements refer to the joints
 and grip target. They cannot exclude every contact between glove and
 stock during a transition.
 
+Opening the six motion files on a fresh installation also loaded the
+old body six times. The importer now skips the mesh in those six scenes.
+I serialised each rest, parent and local pose, the animation settings
+and the tracks, target paths, interpolation, times, values and transitions.
+All six dumps matched byte for byte across 936 tracks and 6,511 keys.
+A headless read and dump of the six sources fell from 1.48 s to 0.16 s
+and from 255,752 to 64,112 KiB peak RSS in this isolated check. The
+[worker test](../game/scripts/worker_test.gd) inspects the actual scene
+nodes even when the fitted animations are already cached.
+
 ### G1 · Street surfaces, light and silhouettes
 
 [Street comparisons](bigger-world/street.jpg) ·
