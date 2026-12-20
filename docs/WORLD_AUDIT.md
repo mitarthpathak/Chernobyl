@@ -345,6 +345,13 @@ mug. A shorter shoulder offset and a low carry make the shelf visible.
 Aiming restores the normal sight picture. The first low pose left the
 support hand 164 mm off the grip. Both arms now share the change in reach.
 
+The house-only `--feel-shots` sequence moved the camera to the street
+outside its playable floor. This left the location card over empty space.
+The house build now photographs the hallway at 14. The town still uses
+the road. I checked both seven-shot sequences, including the existing
+`created by mitarthpathak` credit in Settings. The change is confined
+to the command-line photographer.
+
 ### C1 · The millworker
 
 [The worker in play](bigger-world/player.jpg) ·
