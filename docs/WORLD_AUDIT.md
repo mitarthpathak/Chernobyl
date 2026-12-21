@@ -593,3 +593,30 @@ The four built-in capture modes now use the self-tests' shutdown helper
 after saving the last frame. I repeated the 20 images from `--shots`,
 `--preset-shots`, `--gfx-shots` and `--feel-shots`. The audio objects
 were released in every case. This only affects command-line captures.
+
+### P1 · Measured cost and remaining limits
+
+[Six-run medians](CHANGELOG_BIGGER_WORLD.md#performance-on-the-same-machine) ·
+[Camera ranges](bigger-world/frame-rate.svg) ·
+[Measurements](bigger-world/performance.csv)
+
+On the same Linux software renderer, median peak memory on repeat
+town launches fell from 3,550 to 3,132 MiB. The time until the loading
+screen cleared fell from 19.88 to 14.49 seconds. Fresh launches improved
+too. A separate test with the same 509 MiB of old shader variants in
+each game data directory reached 7,654.5 and 7,535.8 MiB respectively.
+The amount of existing cache matters to the memory estimate.
+
+The five-camera rate rose from 2.75 to 4.56 FPS. Most of the saving was
+at 14 Ashgrove and on Mill Road. Three individual views were slower at
+the median. The largest local drop was looking west, from 6.24 to 5.48
+FPS. This sightline now reaches into the square and needs about 536
+more draw calls per frame. It is the first place I would profile on a
+dedicated GPU. These runs measured software GL on Low. They cannot
+establish frame pacing, dedicated VRAM or Forward+ shadows on a gaming PC.
+
+The original house keeps its upstairs rooms. The nine additional
+interiors stop at the ground floor. The school, shops and bookshop flat
+remain exterior landmarks. Three existing loose objects lack a clear
+run-up. The [remaining hardware checks](CHANGELOG_BIGGER_WORLD.md#still-worth-checking-on-a-gaming-pc)
+cover controller input, tight poses and the Vulkan exit warning.
