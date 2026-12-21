@@ -1,7 +1,7 @@
 extends SceneTree
 ## Five matched views of the town. --extra=a,b also samples town preset cameras.
 ## --path game --script res://tools/town_bench.gd -- --world=town --no-title
-## --quality=low --preset=1000_clear --load-times
+## --quality=low --preset=1000_clear --load-times --loading-screen
 ## Run in a window under the same renderer on both revisions. The 15 warm-up
 ## frames are outside each interval. A software GPU reports allocated buffers,
 ## which is different from memory on a physical video card.
@@ -30,7 +30,17 @@ func _run() -> void:
 	DisplayServer.window_set_size(Vector2i(960, 540))
 	while not main.get_node_or_null("GameFeel"):
 		await process_frame
+	while root.disable_3d:
+		await process_frame
 	print("READY ", Time.get_ticks_msec(), " ms")
+
+	# Keep the original spawn, HUD and camera until the first uncovered
+	# gameplay frame. Shader setup and the progress bar fade take real time.
+	await RenderingServer.frame_post_draw
+	print("FIRST_DRAW ", Time.get_ticks_msec(), " ms")
+	while _has_loading_screen(main):
+		await RenderingServer.frame_post_draw
+	print("CLEAR_DRAW ", Time.get_ticks_msec(), " ms")
 
 	var p := main.get("player") as CharacterBody3D
 	var camera := Camera3D.new()
@@ -103,3 +113,10 @@ func _run() -> void:
 			)
 		)
 	await ErrorCatcher.quit_quietly(self)
+
+
+func _has_loading_screen(main: Node) -> bool:
+	for child in main.get_children():
+		if child is LoadingScreen:
+			return true
+	return false
