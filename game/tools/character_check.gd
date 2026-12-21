@@ -8,6 +8,8 @@ extends SceneTree
 ## lines: how tall the character came in, which clips loaded, where the rifle
 ## ended up and how close the left palm is to the handguard. Needs a window
 ## (not --headless): it renders. `-- --only=aim,idle` for some clips only.
+## --out=/absolute/dir redirects the PNGs. --step-poses advances the motion
+## in fixed ticks, then holds each pose for all six cameras.
 
 const OUT := "res://screenshots"
 const SHOTS := [
@@ -67,12 +69,20 @@ func _run() -> void:
 	cam.fov = 40.0
 	world.add_child(cam)
 	cam.make_current()
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
-
+	var out := OUT
 	var only := ""
+	var stepped := "--step-poses" in OS.get_cmdline_user_args()
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--only="):
 			only = arg.get_slice("=", 1)
+		elif arg.begins_with("--out="):
+			out = arg.trim_prefix("--out=")
+	if DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out)) != OK:
+		push_error("Cannot create " + out)
+		quit(1)
+		return
+	if stepped:
+		tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	for shot in SHOTS:
 		if only != "" and not shot[0] in only.split(","):
 			continue
@@ -86,9 +96,15 @@ func _run() -> void:
 			tree.set("parameters/%s/request" % shot[3], AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 		if rig.grip:                # as CharacterRig.update sets it: both hands on, except at a run
 			rig.grip.weight = 1.0 if shot[2] or speed <= CharacterRig.WALK_SPEED * 1.7 else 0.0
-		var until := Time.get_ticks_msec() + int(shot[4] * 1000.0)
-		while Time.get_ticks_msec() < until:
+		if stepped:
+			for tick in roundi(shot[4] * 60.0):
+				tree.advance(1.0 / 60.0)
 			await process_frame
+			await process_frame
+		else:
+			var until := Time.get_ticks_msec() + int(shot[4] * 1000.0)
+			while Time.get_ticks_msec() < until:
+				await process_frame
 		var hands := rig.rifle.global_position if rig.rifle else Vector3(0, 1.1, 0)
 		for view in [["front", Vector3(0.6, 1.25, -3.4), Vector3(0, 0.95, 0), 40.0],
 				["side", Vector3(3.4, 1.25, -0.3), Vector3(0, 0.95, 0), 40.0],
@@ -96,14 +112,18 @@ func _run() -> void:
 				["hands_right", hands + Vector3(0.9, 0.15, -0.35), hands, 30.0],
 				["hands_left", hands + Vector3(-0.9, 0.15, -0.45), hands, 30.0],
 				["hands_top", hands + Vector3(0.05, 0.95, -0.25), hands, 32.0],
-				["hands_under", hands + Vector3(-0.55, -0.55, -0.35), hands + Vector3(-0.05, 0.0, -0.15), 34.0]]:
+				["hands_under", hands + Vector3(-0.55, -0.55, -0.35),
+						hands + Vector3(-0.05, 0.0, -0.15), 34.0]]:
 			cam.fov = view[3]
 			cam.look_at_from_position(view[1], view[2])
 			await process_frame
 			await RenderingServer.frame_post_draw
 			var image := root.get_viewport().get_texture().get_image()
-			var path := "%s/character_%s_%s.png" % [OUT, shot[0], view[0]]
-			image.save_png(path)
+			var path := "%s/character_%s_%s.png" % [out, shot[0], view[0]]
+			if image.save_png(path) != OK:
+				push_error("Could not save " + path)
+				quit(1)
+				return
 		var top := -INF
 		var bottom := INF
 		var sk := rig.skeleton
@@ -116,5 +136,6 @@ func _run() -> void:
 			print("CHECK %-5s left hand: grip weight %.1f, palm %.1f cm from the handguard point" % [
 				shot[0], rig.grip.weight, rig.grip.palm_error() * 100.0])
 		print("CHECK %-5s bones y %.2f..%.2f  rifle at %s  muzzle points %s" % [shot[0], bottom, top,
-			rig.rifle.global_position if rig.rifle else "none", muzzle - (rig.rifle.global_position if rig.rifle else Vector3.ZERO)])
+			rig.rifle.global_position if rig.rifle else "none",
+			muzzle - (rig.rifle.global_position if rig.rifle else Vector3.ZERO)])
 	quit()

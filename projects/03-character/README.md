@@ -58,6 +58,15 @@ modifiers. The [portrait](../../docs/bigger-world/worker.jpg) and
 [motion](../../docs/bigger-world/pose.jpg) comparisons use the original
 game code at `481b68b` for the left column.
 
+To repeat all 84 studio comparisons against an imported checkout in
+`../old-town`, run `scripts/compare-town.sh ../old-town studio`. Both
+[character_check.gd](../../game/tools/character_check.gd) and
+[holster_check.gd](../../game/tools/holster_check.gd) take
+`--step-poses` and `--out=/absolute/path` after the Godot argument
+separator `--`. Stepping holds the animation at the same point while
+the cameras move. Without that flag the animation continues between
+exposures.
+
 ## Original base human
 
 ![Front](renders/human_front.png)
