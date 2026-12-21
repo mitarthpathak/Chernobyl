@@ -156,6 +156,22 @@ copy let the linter read the rest of the original file, exposing another
 identified 66 removals and no new findings. Older naming, size and line
 length issues remain.
 
+### Rebuilding the art offline
+
+I copied 338 tracked inputs, including the base FBX and texture sources,
+to an empty directory without any of the new scenes or exports.
+On Linux with Blender 5.2.3,
+Godot 4.7.2 and the same fonts, the worker, furniture and town generators
+reproduced all 26 changed runtime and decal files byte for byte. This
+includes both GLBs, the town glTF and binary, and 22 texture files.
+The test caught [paths that could move between builds](WORLD_AUDIT.md#w1w3--a-street-grid-and-two-walks-home).
+The lot plan now determines which way each path turns.
+
+I opened both the shipped and regenerated Blender scenes. The worker
+had 65 bones and 18 packed images. The town found all 227 image files
+through relative paths. These checks compare the scene contents. Blender
+can write different bytes when saving the same scene.
+
 ### Windows pack and executable
 
 The export retains all six original body maps. I checked the packed

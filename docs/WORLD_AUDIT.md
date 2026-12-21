@@ -182,6 +182,15 @@ Garden Lane connects three more porches and the six openings behind the
 original plots. The market, school and repair shop are public landmarks.
 The garage work bay and greenhouse are open.
 
+During an offline Blender rebuild the worn paths beside several porches
+changed sides. The [street kit](../projects/03-town/tk/street_kit.py)
+chose a side from Python's per-process string hash. The result differed
+from the checked-in terrain at 524 vertices, all in the bare-earth mask.
+The [lot plan](../projects/03-town/plan.py) now records the direction.
+The path goes left at 10 and 18 Ashgrove when seen from the street.
+Rebuilding reproduces the walk in the photographs, including the original
+paths at 14. The shipped terrain did not need to change.
+
 The longer loop leads past the playground and garage court, up the brick
 stairs, over a wooded rise, then down to a boxcar, crane and timber stacks.
 Return by the original gate and county road. Both flights have sloped

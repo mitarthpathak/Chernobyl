@@ -163,6 +163,7 @@ class Lot:
     lawn: str = "overgrown"                   # "kept", "overgrown", "dead"
     fence: str = "picket"                     # front fence: "picket", "chainlink", "none"
     gate_at: float | None = None              # world x (or y) of the gap in the front fence
+    trail_left: bool = False                  # worn path round the house, viewed from the street
 
 
 PAINTS = {
@@ -221,12 +222,12 @@ LOTS = (
         KitHouse(7.0, 8.4, "s", (-29.2, -0.8), "gable_front", "entry", "putty",
                  wear=0.95, door_at=1.0, windows_gf=((3.4, 1.0), (5.2, 1.0)),
                  windows_ff=((1.0, 1.0), (4.2, 1.2)), boarded=("gf0", "gf1", "ff0", "ff1"), chimney=0.7),
-        lawn="dead", fence="picket", gate_at=-27.7),
+        lawn="dead", fence="picket", gate_at=-27.7, trail_left=True),
     Lot("L9", "18 Ashgrove Street", (28.0, -8.6, 38.5, 18.0),
         "Ridge Stationery & Books, past the fallen tree: the shop below, a flat above, the awning torn.",
         KitHouse(8.4, 10.0, "s", (29.0, 0.4), "gable_front", "entry", "dusty_blue", trim="trim_grey",
                  wear=0.6, door_at=3.7, kind="shop", apron=(0.0, -2.2, 8.4, 0.0)),
-        lawn="overgrown", fence="picket", gate_at=33.2),
+        lawn="overgrown", fence="picket", gate_at=33.2, trail_left=True),
     Lot("L10", "13 Ashgrove Street", (-30.5, -40.0, -15.5, -19.7),
         "The villa on the south-west corner: hip roof, a portico with a balcony, shutters hanging off. Closed up.",
         KitHouse(12.4, 11.0, "n", (-17.0, -23.2), "hip", "entry", "sage",

@@ -347,6 +347,10 @@ drifts from a noise (the vacant lot is mostly leaves). The lawn materials in
 Blender take their tint as a constant, because the glTF exporter only writes
 vertex alpha for a material that does not read the vertex colour.
 `build.py` copies the shader's textures beside the glTF.
+Set `trail_left=True` on a lot in [the plan](plan.py) to turn the path left
+as seen from the street. It turns right by default. Number 14 keeps its
+two hand-placed paths. Rebuilding in a new Blender process should leave
+the lawn mask in `game/assets/town/town.bin` unchanged.
 
 Grass is small tufts only (`street_kit._tuft`): three crossed alpha-tested
 cards from `grass_blades` (a 2 x 2 atlas of thin, tapering, leaning blades,

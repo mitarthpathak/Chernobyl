@@ -268,10 +268,10 @@ def _trails(lot):
     h = lot.house
     if not h:
         return []
-    rng = random.Random(hash(lot.key) % 1000)
     (ox, oy), (ax, ay), (bx, by) = plan.house_frame(h)
     W = lambda lx, ly: Vector((ox + ax * lx + bx * ly, oy + ay * lx + by * ly, 0))
-    side = rng.choice((-1.2, h.width + 1.2))
+    # Keep the trail on the same side of the porch across Blender sessions.
+    side = -1.2 if lot.trail_left else h.width + 1.2
     start = W(h.door_at + 0.45, -3.2)
     corner = W(side, -0.8)
     yard = W(side, h.depth * 0.6)
