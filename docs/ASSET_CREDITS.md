@@ -19,7 +19,8 @@ Blender, Pillow, NumPy and gdtoolkit are build or test tools.
 | Canvas, rib knit, flannel, hide and hazel eyes | Nine original 512 × 512 maps from [workwear_maps.py](../projects/03-character/workwear_maps.py). No scans or external patterns. |
 | Asphalt repairs and shallow water | [Procedural edge and seal geometry](../game/scripts/world/road_repair.gd), the existing road finish and a 512-pixel mask made at runtime from the project's supplied puddle photograph. |
 | Cable, foliage and ground mist | Original [wire and foliage shaders](../game/scripts/world/shaders/), [leaf attachment points](../game/scripts/world/car_tree_detail.gd) on the existing atlas and [mist profile](../game/scripts/graphics/ground_mist.gdshader) based on the new terrain. |
-| Walking map and floor plans | Original vector drawings using the game's route, collision, furnishing and window data. |
+| Walking map, outdoor survey and floor plans | Original vector drawings using the game's route, collision, furnishing and window data. |
+| [Frame rates](bigger-world/frame-rate.svg) | Original vector chart of the [repeat measurements](bigger-world/performance.csv) from five cameras. |
 | Comparison photographs | Captures of this project taken in Godot 4.7.2. Captions and contact sheets were assembled with ImageMagick. |
 
 ## Materials and models already in the project

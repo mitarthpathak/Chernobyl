@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="786" viewBox="0 0 1440 786" role="img" aria-labelledby="title desc">
+<title id="title">Software frame rates for the original game and Bigger World</title>
+<desc id="desc">The median rose at the front door and on Mill Road. It fell at the junction, looking west down Ashgrove and in the mill yard. Each horizontal line covers the six repeat launches.</desc>
+<rect width="1440" height="786" fill="#202727"/>
+<text x="54" y="63" font-size="43" font-family="DejaVu Serif, serif" font-weight="400" text-anchor="start" fill="#f1ead7">Frame rate by camera</text>
+<text x="54" y="107" font-size="24" font-family="DejaVu Sans, sans-serif" font-weight="400" text-anchor="start" fill="#c0c8bf">Six repeat launches per build   ·   30 timed frames per view   ·   Low, 960 × 540</text>
+<text x="1383" y="64" font-size="24" font-family="DejaVu Sans, sans-serif" font-weight="400" text-anchor="end" fill="#efb875">GL Compatibility   /   llvmpipe</text>
+<path d="M54.0 132L1386.0 132" stroke="#445353" stroke-width="1" fill="none"/>
+<text x="54" y="185" font-size="23" font-family="DejaVu Sans, sans-serif" font-weight="700" text-anchor="start" fill="#f1ead7">Camera</text>
+<text x="645" y="165" font-size="21" font-family="DejaVu Sans, sans-serif" font-weight="400" text-anchor="middle" fill="#c0c8bf">Frames per second</text>
+<circle cx="1036.00" cy="178" r="8.5" fill="#efb875" stroke="#202727" stroke-width="1.5"/>
+<text x="1117" y="185" font-size="21" font-family="DejaVu Sans, sans-serif" font-weight="700" text-anchor="middle" fill="#efb875">Original</text>
+<rect x="1200.00" y="170" width="16" height="16" fill="#88d2c5" stroke="#202727" stroke-width="1.5"/>
+<text x="1312" y="185" font-size="21" font-family="DejaVu Sans, sans-serif" font-weight="700" text-anchor="middle" fill="#88d2c5">Bigger World</text>
+<text x="293" y="201" font-size="21" font-family="DejaVu Sans, sans-serif" font-weight="400" text-anchor="middle" fill="#c0c8bf">0</text>
+<path d="M293.0 217L293.0 655" stroke="#445353" stroke-width="1" fill="none"/>
+<text x="381" y="201" font-size="21" font-family="DejaVu Sans, sans-serif" font-weight="400" text-anchor="middle" fill="#c0c8bf">1</text>
+<path d="M381.0 217L381.0 655" stroke="#445353" stroke-width="1" fill="none"/>
+<text x="469" y="201" font-size="21" font-family="DejaVu Sans, sans-serif" font-weight="400" text-anchor="middle" fill="#c0c8bf">2</text>
+<path d="M469.0 217L469.0 655" stroke="#445353" stroke-width="1" fill="none"/>
+<text x="557" y="201" font-size="21" font-family="DejaVu Sans, sans-serif" font-weight="400" text-anchor="middle" fill="#c0c8bf">3</text>
+<path d="M557.0 217L557.0 655" stroke="#445353" stroke-width="1" fill="none"/>
+<text x="645" y="201" font-size="21" font-family="DejaVu Sans, sans-serif" font-weight="400" text-anchor="middle" fill="#c0c8bf">4</text>
+<path d="M645.0 217L645.0 655" stroke="#445353" stroke-width="1" fill="none"/>
+<text x="733" y="201" font-size="21" font-family="DejaVu Sans, sans-serif" font-weight="400" text-anchor="middle" fill="#c0c8bf">5</text>
+<path d="M733.0 217L733.0 655" stroke="#445353" stroke-width="1" fill="none"/>
+<text x="821" y="201" font-size="21" font-family="DejaVu Sans, sans-serif" font-weight="400" text-anchor="middle" fill="#c0c8bf">6</text>
+<path d="M821.0 217L821.0 655" stroke="#445353" stroke-width="1" fill="none"/>
+<text x="909" y="201" font-size="21" font-family="DejaVu Sans, sans-serif" font-weight="400" text-anchor="middle" fill="#c0c8bf">7</text>
+<path d="M909.0 217L909.0 655" stroke="#445353" stroke-width="1" fill="none"/>
+<text x="997" y="201" font-size="21" font-family="DejaVu Sans, sans-serif" font-weight="400" text-anchor="middle" fill="#c0c8bf">8</text>
+<path d="M997.0 217L997.0 655" stroke="#445353" stroke-width="1" fill="none"/>
+<path d="M54.0 217L1386.0 217" stroke="#445353" stroke-width="1" fill="none"/>
+<text x="54" y="269" font-size="25" font-family="DejaVu Sans, sans-serif" font-weight="400" text-anchor="start" fill="#f1ead7">14 Ashgrove</text>
+<g><title>14 Ashgrove · 481b68b · 1.009, 1.050, 1.026, 1.091, 1.025, 1.017 FPS</title>
+<path d="M381.8 247L389.0 247" stroke="#efb875" stroke-width="4" fill="none"/>
+<path d="M381.8 241L381.8 253" stroke="#efb875" stroke-width="2" fill="none"/>
+<path d="M389.0 241L389.0 253" stroke="#efb875" stroke-width="2" fill="none"/>
+<circle cx="383.24" cy="247" r="8.5" fill="#efb875" stroke="#202727" stroke-width="1.5"/>
+</g>
+<text x="1110" y="270" font-size="28" font-family="DejaVu Sans, sans-serif" font-weight="700" text-anchor="middle" fill="#efb875">1.03</text>
+<g><title>14 Ashgrove · Bigger World · 2.832, 3.018, 2.528, 2.737, 2.791, 3.030 FPS</title>
+<path d="M515.5 275L559.6 275" stroke="#88d2c5" stroke-width="4" fill="none"/>
+<path d="M515.5 269L515.5 281" stroke="#88d2c5" stroke-width="2" fill="none"/>
+<path d="M559.6 269L559.6 281" stroke="#88d2c5" stroke-width="2" fill="none"/>
+<rect x="532.41" y="267" width="16" height="16" fill="#88d2c5" stroke="#202727" stroke-width="1.5"/>
+</g>
+<text x="1305" y="270" font-size="28" font-family="DejaVu Sans, sans-serif" font-weight="700" text-anchor="middle" fill="#88d2c5">2.81</text>
+<path d="M54.0 305L1386.0 305" stroke="#445353" stroke-width="1" fill="none"/>
+<text x="54" y="357" font-size="25" font-family="DejaVu Sans, sans-serif" font-weight="400" text-anchor="start" fill="#f1ead7">Junction</text>
+<g><title>Junction · 481b68b · 4.926, 4.958, 4.124, 5.009, 4.663, 4.754 FPS</title>
+<path d="M655.9 335L733.8 335" stroke="#efb875" stroke-width="4" fill="none"/>
+<path d="M655.9 329L655.9 341" stroke="#efb875" stroke-width="2" fill="none"/>
+<path d="M733.8 329L733.8 341" stroke="#efb875" stroke-width="2" fill="none"/>
+<circle cx="718.92" cy="335" r="8.5" fill="#efb875" stroke="#202727" stroke-width="1.5"/>
+</g>
+<text x="1110" y="358" font-size="28" font-family="DejaVu Sans, sans-serif" font-weight="700" text-anchor="middle" fill="#efb875">4.84</text>
+<g><title>Junction · Bigger World · 4.453, 4.535, 4.121, 4.145, 4.446, 4.548 FPS</title>
+<path d="M655.6 363L693.2 363" stroke="#88d2c5" stroke-width="4" fill="none"/>
+<path d="M655.6 357L655.6 369" stroke="#88d2c5" stroke-width="2" fill="none"/>
+<path d="M693.2 357L693.2 369" stroke="#88d2c5" stroke-width="2" fill="none"/>
+<rect x="676.56" y="355" width="16" height="16" fill="#88d2c5" stroke="#202727" stroke-width="1.5"/>
+</g>
+<text x="1305" y="358" font-size="28" font-family="DejaVu Sans, sans-serif" font-weight="700" text-anchor="middle" fill="#88d2c5">4.45</text>
+<path d="M54.0 393L1386.0 393" stroke="#445353" stroke-width="1" fill="none"/>
+<text x="54" y="445" font-size="25" font-family="DejaVu Sans, sans-serif" font-weight="400" text-anchor="start" fill="#f1ead7">Looking west</text>
+<g><title>Looking west · 481b68b · 6.211, 6.455, 5.321, 6.267, 5.507, 6.294 FPS</title>
+<path d="M761.2 423L861.0 423" stroke="#efb875" stroke-width="4" fill="none"/>
+<path d="M761.2 417L761.2 429" stroke="#efb875" stroke-width="2" fill="none"/>
+<path d="M861.0 417L861.0 429" stroke="#efb875" stroke-width="2" fill="none"/>
+<circle cx="842.03" cy="423" r="8.5" fill="#efb875" stroke="#202727" stroke-width="1.5"/>
+</g>
+<text x="1110" y="446" font-size="28" font-family="DejaVu Sans, sans-serif" font-weight="700" text-anchor="middle" fill="#efb875">6.24</text>
+<g><title>Looking west · Bigger World · 5.515, 5.529, 5.112, 5.420, 5.474, 5.491 FPS</title>
+<path d="M742.9 451L779.6 451" stroke="#88d2c5" stroke-width="4" fill="none"/>
+<path d="M742.9 445L742.9 457" stroke="#88d2c5" stroke-width="2" fill="none"/>
+<path d="M779.6 445L779.6 457" stroke="#88d2c5" stroke-width="2" fill="none"/>
+<rect x="767.46" y="443" width="16" height="16" fill="#88d2c5" stroke="#202727" stroke-width="1.5"/>
+</g>
+<text x="1305" y="446" font-size="28" font-family="DejaVu Sans, sans-serif" font-weight="700" text-anchor="middle" fill="#88d2c5">5.48</text>
+<path d="M54.0 481L1386.0 481" stroke="#445353" stroke-width="1" fill="none"/>
+<text x="54" y="533" font-size="25" font-family="DejaVu Sans, sans-serif" font-weight="400" text-anchor="start" fill="#f1ead7">Mill Road</text>
+<g><title>Mill Road · 481b68b · 3.040, 2.937, 2.686, 3.052, 2.718, 2.947 FPS</title>
+<path d="M529.4 511L561.6 511" stroke="#efb875" stroke-width="4" fill="none"/>
+<path d="M529.4 505L529.4 517" stroke="#efb875" stroke-width="2" fill="none"/>
+<path d="M561.6 505L561.6 517" stroke="#efb875" stroke-width="2" fill="none"/>
+<circle cx="551.90" cy="511" r="8.5" fill="#efb875" stroke="#202727" stroke-width="1.5"/>
+</g>
+<text x="1110" y="534" font-size="28" font-family="DejaVu Sans, sans-serif" font-weight="700" text-anchor="middle" fill="#efb875">2.94</text>
+<g><title>Mill Road · Bigger World · 5.101, 5.191, 4.776, 4.712, 5.063, 4.905 FPS</title>
+<path d="M707.7 539L749.8 539" stroke="#88d2c5" stroke-width="4" fill="none"/>
+<path d="M707.7 533L707.7 545" stroke="#88d2c5" stroke-width="2" fill="none"/>
+<path d="M749.8 533L749.8 545" stroke="#88d2c5" stroke-width="2" fill="none"/>
+<rect x="723.59" y="531" width="16" height="16" fill="#88d2c5" stroke="#202727" stroke-width="1.5"/>
+</g>
+<text x="1305" y="534" font-size="28" font-family="DejaVu Sans, sans-serif" font-weight="700" text-anchor="middle" fill="#88d2c5">4.98</text>
+<path d="M54.0 569L1386.0 569" stroke="#445353" stroke-width="1" fill="none"/>
+<text x="54" y="621" font-size="25" font-family="DejaVu Sans, sans-serif" font-weight="400" text-anchor="start" fill="#f1ead7">Mill yard</text>
+<g><title>Mill yard · 481b68b · 7.679, 7.423, 6.716, 7.748, 6.828, 7.722 FPS</title>
+<path d="M884.0 599L974.8 599" stroke="#efb875" stroke-width="4" fill="none"/>
+<path d="M884.0 593L884.0 605" stroke="#efb875" stroke-width="2" fill="none"/>
+<path d="M974.8 593L974.8 605" stroke="#efb875" stroke-width="2" fill="none"/>
+<circle cx="957.49" cy="599" r="8.5" fill="#efb875" stroke="#202727" stroke-width="1.5"/>
+</g>
+<text x="1110" y="622" font-size="28" font-family="DejaVu Sans, sans-serif" font-weight="700" text-anchor="middle" fill="#efb875">7.55</text>
+<g><title>Mill yard · Bigger World · 7.216, 6.906, 7.098, 7.452, 7.355, 7.752 FPS</title>
+<path d="M900.7 627L975.2 627" stroke="#88d2c5" stroke-width="4" fill="none"/>
+<path d="M900.7 621L900.7 633" stroke="#88d2c5" stroke-width="2" fill="none"/>
+<path d="M975.2 621L975.2 633" stroke="#88d2c5" stroke-width="2" fill="none"/>
+<rect x="926.12" y="619" width="16" height="16" fill="#88d2c5" stroke="#202727" stroke-width="1.5"/>
+</g>
+<text x="1305" y="622" font-size="28" font-family="DejaVu Sans, sans-serif" font-weight="700" text-anchor="middle" fill="#88d2c5">7.29</text>
+<path d="M54.0 657L1386.0 657" stroke="#445353" stroke-width="1" fill="none"/>
+<text x="54" y="706" font-size="24" font-family="DejaVu Sans, sans-serif" font-weight="400" text-anchor="start" fill="#f1ead7">Each marker shows the median. The line spans the slowest and fastest runs.</text>
+<text x="54" y="748" font-size="23" font-family="DejaVu Sans, sans-serif" font-weight="400" text-anchor="start" fill="#c0c8bf">The renderer ran on the CPU. A gaming GPU will give different frame rates.</text>
+</svg>
