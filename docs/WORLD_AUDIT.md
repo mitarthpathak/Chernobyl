@@ -236,7 +236,8 @@ with `--no-gen-cache` to profile without this cache.
 [Nine ground floors at one scale](bigger-world/floors.svg) ·
 [The original house at both times](bigger-world/house.jpg) ·
 [Day and night inside](bigger-world/interiors.jpg) ·
-[Floor finishes](bigger-world/prints.jpg)
+[Floor finishes](bigger-world/prints.jpg) ·
+[The narrow kitchens](bigger-world/pantry.jpg)
 
 All ten detached domestic buildings now have accessible interiors, counting
 the original at 14. The six other houses off Ashgrove and Mill Road and the
@@ -299,7 +300,7 @@ rug. The house test checks the materials assigned to the meshes and
 compares every room after the floor has been released and built again.
 
 From the kitchen door at 6 Garden Lane the cooker is almost out of sight.
-The first High views left a long stretch of bare tiles under the crockery.
+The first views left a long stretch of bare tiles under the crockery.
 I fitted a low painted cabinet with a brass samovar, tray and tea glasses.
 The other long, narrow kitchen has a roll-top bread box and a set of
 preserving jars. The address chooses the contents. The rack needs an
