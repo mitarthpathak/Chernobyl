@@ -429,6 +429,12 @@ and from 255,752 to 64,112 KiB peak RSS in this isolated check. The
 [worker test](../game/scripts/worker_test.gd) inspects the actual scene
 nodes even when the fitted animations are already cached.
 
+I also compared the 36 extracted clip textures with the six originals.
+Each copy matched, and the updated clip scenes had no dependencies on
+those copies. The [Town export preset](../game/export_presets.cfg) leaves
+them out. The editor keeps the source files. I opened the Windows pack,
+counted six original maps and zero copies, and loaded all six animations.
+
 ### G1 · Street surfaces, light and silhouettes
 
 [Street comparisons](bigger-world/street.jpg) ·

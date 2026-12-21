@@ -27,6 +27,9 @@ skeleton and animation player when opening a clip in the editor. Use
 `millworker.glb` for the dressed character or `character.fbx` for the
 original mesh. If you replace a clip, check the mesh path under Advanced
 Import Settings and run the worker test even with a warm clip cache.
+Godot still extracts the FBX textures beside the sources. The **Chernobyl
+Town** export excludes the six copies per motion clip and ships the
+shared `character_*.png` set. A worker test inside that build checks both.
 
 | Source | Role |
 | --- | --- |

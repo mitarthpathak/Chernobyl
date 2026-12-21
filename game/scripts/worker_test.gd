@@ -55,6 +55,8 @@ func _exercise() -> void:
 		return
 	_check("65 local rests and parents match the clip source", _same_rig())
 	_check("six motion sources keep the rig without a second body", _motion_sources())
+	if OS.has_feature("town"):
+		_check("town export retains one set of six original maps", _shared_maps())
 	_check("normal maps, tangent frames, dye and cap weights", _materials(worker))
 	var player := rig.model.get_node("Clips") as AnimationPlayer
 	for clip in CLIPS:
@@ -105,6 +107,19 @@ func _motion_sources() -> bool:
 					return false
 		if not skeleton or not motion:
 			return false
+	return true
+
+
+## The FBX importer extracts identical textures beside every clip in the editor.
+## Only the Town export preset filters those copies out of the pack.
+func _shared_maps() -> bool:
+	for id in [0, 1, 2, 4, 6, 7]:
+		var suffix := "_%d.png" % id
+		if not ResourceLoader.exists(CharacterRig.DIR + "character" + suffix):
+			return false
+		for clip: String in CLIPS:
+			if clip != "land" and ResourceLoader.exists(CharacterRig.DIR + clip + suffix):
+				return false
 	return true
 
 
