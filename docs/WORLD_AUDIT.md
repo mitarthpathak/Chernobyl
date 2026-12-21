@@ -325,6 +325,13 @@ The median cost of the slowest finish fell from 53.82 to 2.22 ms.
 One finish still took 18.90 ms in the slowest run. These are synchronous
 calls across several frames, excluding rendering and the furniture model.
 
+The [close views of the walls](bigger-world/finishes.jpg) showed the
+same patch of flaking paint on glazed tile and varnished panelling at
+several addresses. I kept it on paint and paper, moved it above the trim
+and varied its size and position using the house seed. The old surface
+failed a vertex check in every new home. The revised surfaces passed
+that check in all nine. The furniture still receives the same random draws.
+
 [TownHomes](../game/scripts/homes/town_homes.gd) starts preparing shared
 resources within 8.6 m. It builds one room per frame within 6 m and
 finishes immediately at close range. The player and the active camera

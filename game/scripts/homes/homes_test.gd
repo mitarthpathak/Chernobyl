@@ -266,7 +266,20 @@ func _wall_maps(shell: HomeShell) -> bool:
 				continue
 			if not mat.normal_enabled or not mat.normal_texture is CompressedTexture2D:
 				return false
+			if key == "peeling" and not _on_paint(node.mesh.surface_get_arrays(index)):
+				return _issue("flaking paint on tile, panelling or trim")
 			relief[key] = true
+	return true
+
+
+func _on_paint(arrays: Array) -> bool:
+	for point: Vector3 in arrays[Mesh.ARRAY_VERTEX]:
+		var room := plan.room_at(Vector2(point.x, -point.z))
+		if room in ["", "Bath"] or point.y < 0.123:
+			return false
+		var lined := room in ["Kitchen", "Hall", "Passage"] or (room == "Living" and plan.serial % 2)
+		if lined and point.y < 0.821:
+			return false
 	return true
 
 
