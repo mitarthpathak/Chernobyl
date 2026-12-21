@@ -28,6 +28,13 @@ from the four relevant Blender projects. I repeated the 142 views above
 and added 20 close views of road repairs and water and 12 portraits on
 each build. The camera positions and weather are matched in each pair.
 
+In the first [road sweep](../game/tools/road_views.gd) a utility pole
+hid one side of a repair. Another camera sat below the old forest floor
+and inside the new school entrance. I moved both to points on the two
+walkable grids and repeated the 20 road views in both builds. The
+[freight gate](bigger-world/yard.jpg) now shows what changed at the
+western edge of the old mill yard in daylight and fog.
+
 ## What the player sees
 
 ### W1 · The ends of Ashgrove
@@ -219,6 +226,8 @@ points the capsule can no longer occupy. Three touch the tall fence,
 three the porch at 16, four the trunk beside it and one the mill gate.
 The entry at 16 and the walk through the gate both passed. Repeating
 the surveys on both versions produced identical maps for each version.
+The map from the Windows release pack also matched the updated project
+at every sample.
 
 The town import keeps 6,149 repeated objects in 1,454 MultiMeshes. 1,442
 of those use distance-limited chunks. Opaque parts of the buildings provide

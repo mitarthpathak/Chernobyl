@@ -3,7 +3,7 @@ extends SceneTree
 ## --path game --resolution 1280x720 --fixed-fps 12 --script res://tools/road_views.gd
 ## -- --world=town --no-title --quality=low --preset=1000_clear --out=/absolute/dir
 const LOOKS := {
-	"repair_1": [Vector3(-4.4, 1.18, 9.4), Vector3(-5.15, -.53, 12.33)],
+	"repair_1": [Vector3(-5.75, 1.25, 9.75), Vector3(-5.15, -.53, 12.33)],
 	"repair_2": [Vector3(13.4, 1.13, 15.3), Vector3(8.52, -.5, 16.12)],
 	"repair_mill": [Vector3(6.03, 1.37, 29.2), Vector3(3.13, -.54, 24.5)],
 	"puddle": [Vector3(-12.85, 1.01, 16.8), Vector3(-10.18, -.46, 17.12)],
@@ -11,7 +11,7 @@ const LOOKS := {
 	"patch_high": [Vector3(24.46, 1.33, 14.53), Vector3(26.2, -.48, 11.78)],
 	"street": [Vector3(23., 1.60, 19.2), Vector3(19.6, 1.3, -.5)],
 	"kerb": [Vector3(-8., 1.1, 15.5), Vector3(6., -.4, 10.)],
-	"west_yard": [Vector3(-59.4, .98, 26.49), Vector3(-53., -.35, 14.83)],
+	"west_yard": [Vector3(-4.25, -1.60, 129.25), Vector3(-30., -1.65, 131.75)],
 	"town": [Vector3(-1.23, 1.35, 13.72), Vector3(10.34, .13, 14.7)],
 }
 
