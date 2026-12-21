@@ -1,6 +1,6 @@
 extends SceneTree
 ## Measure synchronous work on approach, with the renderer out of the loop.
-## --headless --path game --fixed-fps 60 --script res://tools/home_load.gd --
+## --headless --path game --max-fps 60 --script res://tools/home_load.gd --
 ## --world=town --no-title --quality=low --preset=1000_clear [--first=L2]
 
 
@@ -39,11 +39,17 @@ func _run() -> void:
 	# A manual advance lets us exclude physics and all unrelated frame work.
 	homes.set_process(false)
 	homes.set_physics_process(false)
-	for i in 4:
+	for i in 600:
+		if not homes.library.meshes.is_empty():
+			break
 		var start := Time.get_ticks_usec()
 		homes.library.warm_up()
 		print("PREPARE ", i, " ", Time.get_ticks_usec() - start, " us")
 		await process_frame
+	if homes.library.meshes.is_empty() or homes.library.preparing():
+		push_error("First approach timed out")
+		quit(1)
+		return
 	for pass_index in 2:
 		for i in lots.size():
 			var lot: String = lots[(offset + i) % lots.size()]

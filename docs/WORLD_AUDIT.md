@@ -332,12 +332,32 @@ and varied its size and position using the house seed. The old surface
 failed a vertex check in every new home. The revised surfaces passed
 that check in all nine. The furniture still receives the same random draws.
 
-[TownHomes](../game/scripts/homes/town_homes.gd) starts preparing shared
-resources within 8.6 m. It builds one room per frame within 6 m and
-finishes immediately at close range. The player and the active camera
-both count. Beyond 8.6 m, or 11.6 m with an open door, the floor is freed
-and the window backing returns. The door, threshold and outer walls stay.
-The small shared furniture library is reused for subsequent visits.
+[TownHomes](../game/scripts/homes/town_homes.gd) starts reading the
+furniture and seven texture files in the background within 8.6 m. It
+instantiates the furniture library on the main thread. Within 6 m it
+builds one room per frame. Coming within 1.85 m completes the floor
+immediately, even on a teleport. The player and the active camera both
+count. Beyond 8.6 m, or 11.6 m with an open door, the floor is freed and
+the window backing returns. The door, threshold and outer walls stay.
+The nine homes share one furniture library.
+
+I compared the two loading methods with the finished maps held constant.
+The [12 paired runs](bigger-world/approach.csv) each used an empty
+user directory and a real-time 60 FPS cap so the loader could work
+between frames. I timed the main thread inside the preparation calls
+and two circuits of 48 rooms, excluding rendering. The median total
+preparation time fell from 32.95 to 1.34 ms and the slowest call in a
+typical run from 16.39 to 1.16 ms. Both took four calls at the median.
+Building a room still takes time. The median of the slowest room per
+first circuit went from 9.08 to 9.58 ms. The worst return visit with
+background loading took 55.30 ms. These measurements cannot guarantee
+a smooth frame on every doorstep.
+
+At 7.35 m from 12 Ashgrove I moved the camera away after one frame.
+All eight requests completed and no floor appeared. In separate runs
+I moved straight to the steps and closed the scene during a pending
+load. The first run had a complete floor on the next frame. The second
+released the requests without any resource warnings.
 
 I also left the player at 14 and sent the free camera to each entrance.
 It turned back after two frames, while the floor was still under construction.

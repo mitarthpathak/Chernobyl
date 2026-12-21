@@ -49,6 +49,7 @@ func _exercise() -> void:
 	var falls := int(player.falls)
 	var count := get_tree().get_node_count()
 	_result("only the original floor at spawn", homes.active.is_empty() and homes.plans.size() == 9)
+	await _first_approach(original)
 	for lot in homes.plans:
 		plan = homes.plans[lot]
 		var before := errors.size()
@@ -94,6 +95,38 @@ func _exercise() -> void:
 func _settle(frames: int) -> void:
 	for i in frames:
 		await get_tree().physics_frame
+
+
+## Turn back between the shared resource radius and the room construction
+## radius. All outstanding requests must finish even after the camera leaves.
+func _first_approach(origin: Vector3) -> void:
+	var previous := get_viewport().get_camera_3d()
+	var eye := Camera3D.new()
+	var first := homes.plans["L2"]
+	var library := homes.library
+	var cold := library.meshes.is_empty() and not library.preparing()
+	add_child(eye)
+	eye.global_position = origin
+	eye.make_current()
+	# The caller resumes on a physics tick. Start the approach at a process
+	# boundary so TownHomes sees the camera in range for exactly one frame.
+	await get_tree().process_frame
+	eye.global_position = first.world(first.entry + Vector2.UP * 7.35, 1.6)
+	await get_tree().process_frame
+	var started := library._requests.size() == HomeLibrary.FIRST_VISIT.size()
+	eye.global_position = origin
+	for i in 600:
+		await get_tree().process_frame
+		if not library.preparing():
+			break
+	eye.free()
+	if previous:
+		previous.make_current()
+	var empty := homes.active.is_empty() and homes._assembling.is_empty()
+	var ready := not library.preparing() and library.meshes.has("SwitchPlate")
+	ready = ready and library._stock.has_all(["mint", "stain", "peeling"])
+	_result("first approach reads the library without building a floor", cold and started and empty)
+	_result("turning back collects every pending resource", ready)
 
 
 ## Turn back before the floor is ready, then make a second approach.

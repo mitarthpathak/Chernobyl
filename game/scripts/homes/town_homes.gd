@@ -51,6 +51,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	library.collect()
 	for job: Dictionary in _assembling.values():
 		job.shell.free()
 	_assembling.clear()
@@ -91,15 +92,18 @@ func _process(_delta: float) -> void:
 		var limit := RELEASE + (3.0 if main._door_open[entries[lot]] else 0.0)
 		if dist > limit:
 			_release(lot)
-		elif not active.has(lot) and (dist < APPROACH or _assembling.has(lot)):
-			_assemble(lot, dist < URGENT)
 		elif not active.has(lot):
-			approaching = true
+			if dist < URGENT:
+				_assemble(lot, true)
+			elif library.meshes.is_empty():
+				approaching = true
+			elif dist < APPROACH or _assembling.has(lot):
+				_assemble(lot, false)
 		if active.has(lot):
 			HomeLighting.update(
 				active[lot], daylight.daylight(), daylight.presets.brightness, settings[lot]
 			)
-	if approaching:
+	if approaching or library.preparing():
 		library.warm_up()
 
 

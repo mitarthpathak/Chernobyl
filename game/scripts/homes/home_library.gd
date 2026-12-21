@@ -13,6 +13,16 @@ const STEEL := "rusty_metal_02"
 const SHEET := "sheet"
 const TILE := "tile_bathroom"
 const DECAL := "decal"
+const FIRST_VISIT := [
+	MODEL,
+	HOUSE + TILE + "_diff.jpg",
+	HOUSE + TILE + "_nor.jpg",
+	HOUSE + TILE + "_arm.jpg",
+	PhotoTextures.GEN + "ceiling_water_stains.png",
+	PhotoTextures.GEN + "peeling_paint.png",
+	LOCAL + "stain_normal.png",
+	LOCAL + "peeling_normal.png",
+]
 const MATERIALS := {
 	# Colour, detail set, roughness, metal, UV scale.
 	"home_oak": ["cabinet_diff.jpg", WOOD, 0.46, 0, 1.0],
@@ -68,21 +78,49 @@ const CARPENTRY := [
 var meshes: Dictionary[String, Mesh] = {}
 var _stock: Dictionary[String, StandardMaterial3D] = {}
 var _finishes: Dictionary[String, StandardMaterial3D] = {}
-var _warmup: Array[String] = ["peeling", "stain", "mint"]
+var _requests: Array[String] = []
 
 
-## Prepare one resource per frame as the player approaches. The three
-## finishes that are unique to these rooms have precomputed normals.
+## Read the room-specific textures and furniture when the first house comes
+## into range. Scene instantiation and material setup stay on the main thread.
 func warm_up() -> void:
-	if meshes.is_empty():
-		load_parts()
-	elif not _warmup.is_empty():
-		finish(_warmup.pop_back(), 0)
+	if not meshes.is_empty():
+		return
+	if _requests.is_empty():
+		for path in FIRST_VISIT:
+			if ResourceLoader.load_threaded_request(path) == OK:
+				_requests.append(path)
+		# Poll on a later frame, even if the files are already cached.
+		if not _requests.is_empty():
+			return
+	for path in _requests:
+		if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			return
+	load_parts()
+
+
+func preparing() -> bool:
+	return not _requests.is_empty()
+
+
+## Each successful request must be collected, even if the scene is closing.
+func collect() -> Array[Resource]:
+	var ready: Array[Resource] = []
+	for path in _requests:
+		ready.append(ResourceLoader.load_threaded_get(path))
+	_requests.clear()
+	return ready
 
 
 func load_parts() -> void:
 	if not meshes.is_empty():
 		return
+	# A teleport can skip the entire approach. Keep any prefetched resources
+	# alive while load() resolves them from Godot's cache.
+	var ready := collect()
+	if not ready.is_empty():
+		for key in ["mint", "stain", "peeling"]:
+			finish(key, 0)
 	var packed := load(MODEL) as PackedScene
 	var gallery := packed.instantiate()
 	for part: MeshInstance3D in gallery.find_children("*", "MeshInstance3D", true, false):
