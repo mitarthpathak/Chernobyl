@@ -367,6 +367,19 @@ On the second approach each room took one frame to assemble. The complete
 interior appeared in place of the backing on the last frame. Returning
 to 14 released the floors and restored the original window light count.
 
+I repeated the [camera walk](../game/tools/home_load.gd) for 25 circuits
+starting at 12 Ashgrove. Each floor was cancelled after two rooms and
+then revisited, alternating between walking up to the door and moving
+straight to the steps. All 225 cancellations and 225 completed visits
+released their floors. After every circuit there were 2,442 resources
+and ten original daylight windows. The first circuit had one extra
+node. I traced it to an existing audio player finishing playback.
+Circuits 2–25 ended with 10,505 nodes and 23,358 objects. Godot's static
+memory counter varied by 1,728 bytes across those 24 readings. A second
+run of 26 circuits starting at 6 Garden Lane covered another 234 visits
+and 234 cancellations. The final counts matched the first run. These
+headless checks cannot measure graphics memory.
+
 I reviewed the porch, hall and four side rooms in clear daylight and
 night fog at every new address. This exposed four stacks of timber
 through the walls, a dark window backing protruding through the villa
