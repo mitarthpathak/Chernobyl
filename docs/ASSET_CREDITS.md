@@ -1,6 +1,17 @@
-# Asset credits · Bigger World
+# Asset credits
 
-## Added on this branch
+## Visual remaster
+
+The new [material images](../game/assets/finishes/) were generated specifically
+for Chernobyl with OpenAI image generation. No third-party files or sample
+libraries were downloaded for this pass. The new images are project artwork
+under the applicable OpenAI terms. No third-party CC0 licence is claimed.
+
+| Files | Use |
+| --- | --- |
+| `altocumulus.png`, `stratus.png` | Original 1774 × 887 autumn cloud plates for open sky and overcast, sampled together for the sky and reflections. |
+
+## Bigger World
 
 No new third-party art was downloaded for this update. All new shapes
 and printed designs were made for this project. Godot, its export templates,

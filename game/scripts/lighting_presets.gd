@@ -53,8 +53,8 @@ const BRIGHTNESS_MAX := 2.0
 const FADE_SECONDS := 4.0
 ## Real seconds per game hour while the clock runs.
 const SECONDS_PER_HOUR := 120.0
-## How fast the town's clouds drift, in sky noise tiles per second (scripts/sky.gdshader).
-const SKY_WIND := Vector2(0.0035, 0.0012)
+## How fast the town's clouds drift, in plate widths per second (scripts/sky.gdshader).
+const SKY_WIND := Vector2(0.00046, 0.00012)
 ## The town's place and season for the sun: 42 degrees north, late October
 ## (dead leaves everywhere), when the sun's declination is about -12 degrees.
 ## The clocks are still on daylight time and the town lies east in its time
@@ -616,19 +616,10 @@ func _process(delta: float) -> void:
 ## drift is moved on in _process (see _drift_sky).
 func _push_town_sky(env: Environment, p: LightingPreset) -> void:
 	if not _town_sky:
-		var noise := NoiseTexture2D.new()
-		noise.width = 256
-		noise.height = 256
-		noise.seamless = true
-		noise.generate_mipmaps = true
-		var fast := FastNoiseLite.new()
-		fast.noise_type = FastNoiseLite.TYPE_PERLIN
-		fast.frequency = 0.02
-		fast.fractal_octaves = 3
-		noise.noise = fast
 		_town_sky_material = ShaderMaterial.new()
 		_town_sky_material.shader = load("res://scripts/sky.gdshader")
-		_town_sky_material.set_shader_parameter("noise_tex", noise)
+		_town_sky_material.set_shader_parameter("fair_sky", load("res://assets/finishes/altocumulus.png"))
+		_town_sky_material.set_shader_parameter("low_cloud", load("res://assets/finishes/stratus.png"))
 		_town_sky = Sky.new()
 		_town_sky.sky_material = _town_sky_material
 		_town_sky.radiance_size = Sky.RADIANCE_SIZE_64

@@ -186,11 +186,14 @@ with the preset's **Sky (town world only)** values:
 | `sky_town_glow` | the street lights on the haze and the cloud base, low all round (night) |
 | `outdoor_sky_fog` | how much the fog covers the sky outdoors (`fog_sky_affect`, and the volumetric fog's) |
 
-The clouds drift with `SKY_WIND` (`scripts/lighting_presets.gd`). The
-shader works out the clouds at half resolution and the discs and stars at
-full resolution; the reflection cubemap (wet roads, windows) gets the
-clouds only and updates a little each frame. `tools/sky_views.gd` renders
-every look's sky from three places in the street.
+Two cloud plates drift at different speeds with `SKY_WIND` in
+`scripts/lighting_presets.gd`. The blue sky behind the broken clouds lets
+the shader find gaps for stars, sun and moon. A second, lower deck fills
+those gaps as cloud cover rises. Each panorama overlaps at the wrap and
+fades into the current haze. Both renderers draw the sky at full resolution
+in a single pass. The reflection cubemap uses coarser mip levels, omits
+the discs and stars, and updates incrementally. `tools/sky_views.gd`
+renders each look from three places in the street.
 
 ## Lightmaps
 

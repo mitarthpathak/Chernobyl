@@ -1,38 +1,19 @@
-// The town's sky (scripts/lighting_presets.gd sets it up outdoors and feeds
-// it each look's values; the house world keeps its plain background).
-//
-// - A gradient from the horizon up, with the fog's colour in a haze band at
-//   the horizon so the sky meets the distance fog without a seam.
-// - One layer of cloud on a plane overhead, from a tileable noise at four
-//   sizes. It drifts with `drift` (moved by the script, not TIME, so the
-//   reflection cubemap only updates a little at a time). The side of each
-//   cloud towards the sun or moon is lit, the far side shaded, and thin edges
-//   glow when looking towards the light.
-// - The sun's disc and glow by day; the moon with its markings and a halo by
-//   night; stars in the gaps between clouds. The light behind thick cloud
-//   still shows as a brighter patch.
-// - At night an orange glow low on the horizon: the town's sodium lights on
-//   the cloud base.
-//
-// Clouds and gradient are worked out at half resolution (soft anyway); the
-// discs and stars are added at full resolution so they stay sharp. The
-// reflection cubemap gets the clouds but no discs or stars: the lights' own
-// highlights already do that on wet surfaces.
+// The sky and its reflection use the same two cloud exposures. Read the
+// plates as data: the blue/red separation gives the gaps in the fair sky,
+// the neutral overcast plate carries the light under the thicker front.
+// Lighting, fog, stars and both discs still follow the current time.
 shader_type sky;
-render_mode use_half_res_pass;
 
-uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
+uniform sampler2D fair_sky : filter_linear_mipmap, repeat_disable;
+uniform sampler2D low_cloud : filter_linear_mipmap, repeat_disable;
 uniform vec3 top_color : source_color = vec3(0.22, 0.38, 0.66);
 uniform vec3 horizon_color : source_color = vec3(0.62, 0.7, 0.8);
 uniform vec3 haze_color : source_color = vec3(0.6, 0.65, 0.7);
 uniform float haze_height = 0.12;
-uniform float haze_amount = 0.85;
 
 uniform float cloud_cover : hint_range(0.0, 1.0) = 0.5;
 uniform vec3 cloud_lit : source_color = vec3(1.0, 0.97, 0.92);
 uniform vec3 cloud_shade : source_color = vec3(0.5, 0.53, 0.58);
-uniform float cloud_scale = 0.55;
-uniform float cloud_softness = 0.17;
 uniform vec2 drift = vec2(0.0);
 
 uniform float light_glow = 0.5;        // the soft brightness round the sun or moon
@@ -56,57 +37,53 @@ vec3 hash33(vec3 p) {
 	return fract((p.xxy + p.yxx) * p.zyx);
 }
 
-float fbm(vec2 p) {
-	float f = texture(noise_tex, p + drift).r * 0.5;
-	f += texture(noise_tex, p * 2.03 + drift * 1.4 + vec2(0.17, 0.31)).r * 0.25;
-	f += texture(noise_tex, p * 4.01 + drift * 2.1 + vec2(0.53, 0.07)).r * 0.15;
-	f += texture(noise_tex, p * 8.13 + drift * 2.9 + vec2(0.29, 0.71)).r * 0.1;
-	return f;
+// Each 2:1 plate spans just over half of the sky. Dissolve between its
+// shoulders at the wrap. Explicit LOD avoids a blurred meridian where
+// the longitude jumps from one to zero, including in the reflection.
+vec3 plate(sampler2D tex, float u, float v, float lod) {
+	const float overlap = 0.14;
+	const float scale = 1.0 / (1.0 + overlap);
+	float x = fract(u);
+	vec3 a = textureLod(tex, vec2((x + overlap) * scale, v), lod).rgb;
+	if (x > 1.0 - overlap) {
+		vec3 b = textureLod(tex, vec2((x + overlap - 1.0) * scale, v), lod).rgb;
+		a = mix(a, b, smoothstep(1.0 - overlap, 1.0, x));
+	}
+	return a;
 }
 
-// Gradient, haze and clouds. Returns the colour and how much cloud covers it.
-vec4 base_sky(vec3 d, vec3 l, vec3 l_col, float l_energy) {
-	float up = clamp(d.y, 0.0, 1.0);
-	vec3 col = mix(horizon_color, top_color, pow(up, 0.45));
-
-	// the light's glow (stronger along the horizon when it is low)
-	float to_light = max(dot(d, l), 0.0);
-	vec3 glow = l_col * l_energy * light_glow * (0.06 * pow(to_light, 4.0) + 0.25 * pow(to_light, 32.0));
-	col += glow;
-
-	// clouds on a plane overhead; they flatten and thin out towards the horizon
-	float fade = smoothstep(0.015, 0.2, d.y);
-	float cover = 0.0;
-	if (fade > 0.0 && cloud_cover > 0.0) {
-		vec2 p = d.xz / (d.y + 0.12) * cloud_scale;
-		p += (texture(noise_tex, p * 0.21 + drift * 0.5 + vec2(0.61, 0.13)).rg - 0.5) * 0.1;
-		float f = fbm(p);
-		// more cloud in some parts of the sky than others: clear gaps and thicker banks
-		float banks = texture(noise_tex, p * 0.16 - drift * 0.2 + vec2(0.37, 0.83)).r;
-		float local_cover = clamp(cloud_cover + (banks - 0.5) * 0.9 * (1.0 - cloud_cover * cloud_cover), 0.0, 1.0);
-		float edge = 1.0 - local_cover;
-		cover = smoothstep(edge - cloud_softness, edge + cloud_softness, f) * fade;
-		// lit side: the cloud thins towards the light
-		vec2 towards = normalize(l.xz + vec2(1e-4)) * 0.035;
-		float f_l = fbm(p + towards);
-		float lit = clamp(0.55 + (f - f_l) * 6.0, 0.0, 1.0);
-		float thick = smoothstep(edge, edge + 0.35, f);
-		vec3 c = mix(cloud_lit, cloud_shade, mix(thick * 0.8, 1.0 - lit, 0.5));
-		// thin edges glow when looking towards the light
-		c += l_col * l_energy * light_glow * pow(to_light, 6.0) * (1.0 - thick) * 0.6;
-		col = mix(col, c, cover);
-		// the sun or moon behind the cloud still shows as a brighter patch
-		col += l_col * l_energy * light_glow * (0.05 * pow(to_light, 6.0) + 0.12 * pow(to_light, 40.0)) * cover;
+vec4 base_sky(vec3 d, vec3 l, vec3 light, float energy, vec2 sphere, float lod) {
+	// Below the skyline the lower hemisphere lights wet surfaces.
+	// Do not stretch the last row of the photograph down to the nadir.
+	if (d.y <= 0.0) {
+		return vec4(haze_color * (1.0 + 0.68 * d.y), 1.0);
 	}
-
-	// the town's lights on the haze and the cloud base, all round the horizon
-	col += town_glow * exp(-up * 9.0) * (0.6 + 0.4 * cover);
-	// the fog's colour along the horizon, so the sky meets the distance fog
-	col = mix(col, haze_color, haze_amount * (1.0 - smoothstep(0.0, haze_height, d.y)));
-	if (d.y < 0.0) {
-		col = haze_color * 0.9;
-		cover = 1.0;
-	}
+	float up = min(d.y, 1.0);
+	float facing = max(dot(d, l), 0.0);
+	float zenith = smoothstep(0.84, 1.0, up);
+	vec3 gradient = mix(horizon_color, top_color, pow(up, 0.65));
+	float angle = sphere.x * 2.0 + drift.x;
+	// Vary the height of the bank around the dome. The wind moves the
+	// high and low cloud independently. Both fade into haze at street level.
+	float v = clamp(sphere.y * 2.0 - 0.04 + 0.07 * d.x, 0.0, 1.0);
+	vec3 fair = plate(fair_sky, angle + 0.17, v, lod);
+	float overcast = smoothstep(0.41, 0.97, cloud_cover);
+	float deck = plate(low_cloud, angle - 0.21 + drift.y, v * 0.91, lod).r;
+	deck = mix(deck, 0.44, zenith);
+	float white = 1.0 - smoothstep(0.03, 0.23, fair.b - fair.r);
+	float cumulus = white * smoothstep(0.16, 0.43, fair.r);
+	float cover = mix(cumulus * smoothstep(0.0, 0.38, cloud_cover) * (1.0 - zenith),
+			1.0, overcast);
+	float weight = mix(smoothstep(0.34, 0.9, fair.r), smoothstep(0.26, 0.94, deck), overcast);
+	vec3 cloud = mix(cloud_shade, cloud_lit, weight);
+	vec3 col = mix(gradient, cloud, cover);
+	// Light scatters through the fine edges, even with the disc masked.
+	float ray = pow(facing, 6.0);
+	float halo = pow(facing, 48.0);
+	col += light * energy * light_glow * (0.11 * ray + 0.49 * halo) *
+			(1.0 - 0.76 * cover + 0.56 * weight * cover);
+	col += town_glow * exp(-up * 7.0) * (0.6 + 0.4 * cover);
+	col = mix(col, haze_color, 1.0 - smoothstep(0.0, haze_height, up));
 	return vec4(col, cover);
 }
 
@@ -116,13 +93,14 @@ void sky() {
 	vec3 l_col = LIGHT0_ENABLED ? LIGHT0_COLOR : vec3(0.0);
 	float l_energy = LIGHT0_ENABLED ? min(LIGHT0_ENERGY, 3.0) : 0.0;
 
-	if (AT_CUBEMAP_PASS || AT_HALF_RES_PASS) {
-		vec4 s = base_sky(d, l, l_col, l_energy);
-		COLOR = s.rgb;
-		ALPHA = s.a;
+	// Compatibility has no half-resolution sky subpass. A single pass
+	// also keeps wispy edges at display resolution on Forward+.
+	vec4 sky_layer = base_sky(d, l, l_col, l_energy, SKY_COORDS, AT_CUBEMAP_PASS ? 3.0 : 0.0);
+	if (AT_CUBEMAP_PASS) {
+		COLOR = sky_layer.rgb;
 	} else {
-		vec3 col = HALF_RES_COLOR.rgb;
-		float cover = clamp(HALF_RES_COLOR.a, 0.0, 1.0);
+		vec3 col = sky_layer.rgb;
+		float cover = sky_layer.a;
 		float clear = 1.0 - cover;
 		float cos_a = dot(d, l);
 		float r = radians(sun_size) * 0.5;
@@ -143,7 +121,7 @@ void sky() {
 			float rr = dot(uv, uv);
 			if (rr < 1.2) {
 				float disc = 1.0 - smoothstep(0.92, 1.0, sqrt(rr));
-				float maria = texture(noise_tex, uv * 0.18 + vec2(0.31, 0.47)).r;
+				float maria = textureLod(low_cloud, uv * 0.17 + vec2(0.31, 0.47), 3.0).r;
 				float albedo = mix(0.62, 1.0, smoothstep(0.42, 0.62, maria)) * (1.0 - 0.25 * rr);
 				col = mix(col, vec3(0.92, 0.95, 1.0) * albedo * 2.4, disc * moon_disc * clear);
 			}
@@ -158,7 +136,7 @@ void sky() {
 				vec3 at = id + 0.5 + (hash33(id) - 0.5) * 0.6;
 				float dist = length(q - at);
 				float size = mix(0.16, 0.3, fract(h * 91.7));
-				float s = smoothstep(size, 0.0, dist);
+				float s = 1.0 - smoothstep(0.0, size, dist);
 				float twinkle = 0.75 + 0.25 * sin(sky_time * (2.0 + 5.0 * fract(h * 37.3)) + h * 60.0);
 				float mag = pow(fract(h * 53.1), 3.0) * 2.4 + 0.3;
 				float low = smoothstep(0.04, 0.35, d.y);
