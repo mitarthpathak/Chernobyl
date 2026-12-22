@@ -429,6 +429,17 @@ the block until the session ends. I checked 48 circuits, including three
 cross passages, and turned and returned all 18 objects. I also tested
 blocked reaches through solid walls. These runs used simulated inputs.
 
+The porch used to say **E** even after **X** opened the door at 12.
+At the shelf, moving a stick after using the keyboard left the old
+hint on screen. The [input handler](../game/scripts/feel/game_feel.gd)
+now records the device before mouse look consumes the event. Inspection
+updates the same setting while the world is paused. A stick movement
+of 0.03 left the keyboard hint in place. A movement of 0.72 changed
+it to **X** before the button press. I reproduced four stale hints at
+12 and then checked 23 actions and labels at each of the nine homes.
+All 207 passed. The regular house walk now opens each door with **E**,
+returns through it with **X** and checks both sets of controls at the shelf.
+
 At 15 Ashgrove the camera could slip out of the narrow hall and lose the
 mug. A shorter shoulder offset and a low carry make the shelf visible.
 Aiming restores the normal sight picture. The first low pose left the

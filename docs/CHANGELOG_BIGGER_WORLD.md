@@ -129,7 +129,7 @@ recovery, so its log includes a warning when the player returns to safety.
 | Interiors | Nine entries from the street, 45 room visits, 48 circuits, 18 shelf objects and persistence after unloading. Blocked interactions, interrupted approaches, the two kitchen aisles and a return visit to every home. |
 | Lighting | 120 comparisons across 15 partitions using 360 images. Four quality levels in the GL town and Vulkan house. Closing the mill fire door reduced the receiving camera from 10,750 draws to 1,394 in a separate test. |
 | Worker | The rest pose and parent of each of the 65 bones matched. 977 poses covered movement and weapon handling. The palm gap rounded to 0.00 mm in the 398 engaged grip samples. |
-| Input | The door, switch and inspection checks use simulated controls. Settings still shows the original credit. |
+| Input | Simulated keyboard, mouse and gamepad events covered all nine porches, the hall switches and both shelf objects at each address. Settings still shows the original credit. |
 
 The [streaming test](../game/tools/home_load.gd) completed 51 circuits
 from two starting addresses. All 459 cancelled floors and all 459 full
@@ -149,11 +149,11 @@ scratch directories and the Windows build stay outside Git.
 The Godot project import completed without errors. All 25 added GDScript
 files passed `gdlint`. I checked the edited capture and benchmark tools
 separately. The full `gdlint game/scripts` command still exits with
-1,772 findings. The original reported 1,801 style findings and a parse
+1,771 findings. The original reported 1,801 style findings and a parse
 failure on a variable named `set`. Renaming that variable in a temporary
 copy let the linter read the rest of the original file, exposing another
 37 findings. Comparing that parseable copy by file, rule and source line
-identified 66 removals and no new findings. Older naming, size and line
+identified 67 removals and no new findings. Older naming, size and line
 length issues remain.
 
 ### Rebuilding the art offline

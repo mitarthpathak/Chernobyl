@@ -12,6 +12,7 @@ var circuits := 0
 var returns := 0
 var out_of_reach := 0
 var objects := 0
+var pad_returns := 0
 var kinds := {}
 var decor := {}
 var prints := {}
@@ -76,6 +77,7 @@ func _exercise() -> void:
 	_result("the same room finishes after nine return visits", repeat_finishes == 9)
 	_result("solid walls block interactions in all nine homes", out_of_reach == 9)
 	_result("18 shelf objects turned, inspected and returned", objects == 18 and kinds.size() == 4)
+	_result("nine mugs inspected with X, the bumper and B", pad_returns == 9)
 	await _streaming(original)
 	_result("no respawn", player.falls == falls)
 	var cleared := homes.active.is_empty() and homes._assembling.is_empty()
@@ -405,16 +407,24 @@ func _use_door(opening: bool) -> bool:
 	var door := game._nearest_door() as Node3D
 	if not door or door.get_meta("extras", {}).get("lot") != plan.lot:
 		return _issue("E has no door")
-	if not game._prompt.text.contains("open" if opening else "close"):
-		return _issue("missing or incorrect door prompt")
-	var event := InputEventAction.new()
-	event.action = "interact"
-	event.pressed = true
-	Input.parse_input_event(event)
-	await _settle(2)
-	event = event.duplicate()
-	event.pressed = false
-	Input.parse_input_event(event)
+	# A small stick movement must leave the mouse hint intact. A deliberate
+	# movement on the way out must show X before the first button press.
+	var mouse := InputEventMouseMotion.new()
+	mouse.relative = Vector2(1, 0)
+	Input.parse_input_event(mouse)
+	for value: float in [0.03 if opening else 0.72, 0.0]:
+		var stick := InputEventJoypadMotion.new()
+		stick.axis = JOY_AXIS_RIGHT_X
+		stick.axis_value = value
+		Input.parse_input_event(stick)
+	await _settle(3)
+	var expected := "E  open door" if opening else "X  close door"
+	if game._prompt.text != expected:
+		return _issue("expected %s, saw %s" % [expected, game._prompt.text])
+	if opening:
+		await _key(KEY_E)
+	else:
+		await _button(JOY_BUTTON_X)
 	await _settle(67)
 	for panel in [leaf, leaf.get_meta("mate", leaf)]:
 		var moved := absf(angle_difference(panel.rotation.y, panel.get_meta("closed_y")))
@@ -452,10 +462,21 @@ func _issue(reason: String) -> bool:
 	return false
 
 
-func _press(action: String) -> void:
+func _key(code: Key) -> void:
 	for down in [true, false]:
-		var event := InputEventAction.new()
-		event.action = action
+		var event := InputEventKey.new()
+		event.keycode = code
+		event.physical_keycode = code
+		event.pressed = down
+		Input.parse_input_event(event)
+		for i in 2:
+			await get_tree().process_frame
+
+
+func _button(code: JoyButton) -> void:
+	for down in [true, false]:
+		var event := InputEventJoypadButton.new()
+		event.button_index = code
 		event.pressed = down
 		Input.parse_input_event(event)
 		for i in 2:
@@ -489,12 +510,16 @@ func _light(key: String) -> void:
 		return
 	if key == "Hall":
 		player.input_locked = true
-		await _press("interact")
+		await _key(KEY_E)
 		player.input_locked = false
 		if switch.on != was or game._prompt.text != "" or homes.focus.visible:
 			_issue("prompt or switch active behind menu")
 			return
-	await _press("interact")
+		await _button(JOY_BUTTON_X)
+		if not game._prompt.text.begins_with("X  Turn "):
+			_issue("missing pad prompt after switching the hall light")
+	else:
+		await _key(KEY_E)
 	if switch.on == was or switch.locator == null or (switch.lever.rotation.x < 0) != switch.on:
 		_issue("stuck switch " + key)
 		return
@@ -573,13 +598,20 @@ func _inspect(item: MeshInstance3D) -> void:
 		return
 	var original := item.global_transform
 	var facing: float = player.view_yaw()
-	await _press("interact")
+	var pad := item.name == "Mug"
+	if pad:
+		await _button(JOY_BUTTON_X)
+	else:
+		await _key(KEY_E)
 	var desk := game.get_node_or_null("Inspect") as HomeInspection
 	if desk == null or not get_tree().paused or item.visible:
 		_issue("failed to pick up " + item.name)
 		if desk:
 			desk.put_back()
 		return
+	var expected := HomeInspection.PAD_HELP if pad else HomeInspection.MOUSE_HELP
+	if desk.instructions.text != expected:
+		_issue("wrong initial inspection controls")
 	var basis := desk.pivot.basis
 	var z := desk.camera.position.z
 	var button := InputEventMouseButton.new()
@@ -600,7 +632,16 @@ func _inspect(item: MeshInstance3D) -> void:
 	await get_tree().process_frame
 	var rotated := not desk.pivot.basis.is_equal_approx(basis)
 	var zoomed := desk.camera.position.z < z
-	await _press("interact" if item.name == "Mug" else "pause")
+	if desk.instructions.text != HomeInspection.MOUSE_HELP:
+		_issue("mouse controls did not return on drag")
+	if pad:
+		var distance := desk.camera.position.z
+		await _button(JOY_BUTTON_RIGHT_SHOULDER)
+		if desk.instructions.text != HomeInspection.PAD_HELP or desk.camera.position.z >= distance:
+			_issue("bumper did not restore pad controls and zoom")
+		await _button(JOY_BUTTON_B)
+	else:
+		await _key(KEY_ESCAPE)
 	if get_tree().paused or is_instance_valid(desk):
 		if is_instance_valid(desk):
 			desk.put_back()
@@ -615,6 +656,8 @@ func _inspect(item: MeshInstance3D) -> void:
 	if not is_equal_approx(player.view_yaw(), facing):
 		_issue("inspection also turned the player")
 		return
+	if pad and game._prompt.text.begins_with("X  Inspect"):
+		pad_returns += 1
 	player.face(facing + PI)
 	await _settle(5)
 	if homes.focus.closest() == item or not _camera_problem().is_empty():
