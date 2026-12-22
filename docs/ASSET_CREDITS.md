@@ -10,6 +10,15 @@ under the applicable OpenAI terms. No third-party CC0 licence is claimed.
 | Files | Use |
 | --- | --- |
 | `altocumulus.png`, `stratus.png` | Original 1774 × 887 autumn cloud plates for open sky and overcast, sampled together for the sky and reflections. |
+| `macadam.png`, `aggregate.png`, `rainfall.png` | Asphalt, eroded concrete and the water coverage mask, 1254 × 1254 each. |
+
+For a surface called `name.png`, `name_n.png` contains tangent normals
+and `name_orm.png` packs cavities in red and roughness in green. The blue
+channel is zero for dielectrics. [Godot's offline conversion](../scripts/bake-finishes.gd)
+derives those data channels from the corresponding image. It does not
+paint any part of the base colour. Run it from the repository root with
+`godot --headless --path game --script ../scripts/bake-finishes.gd`,
+then run the regular Godot import.
 
 ## Bigger World
 

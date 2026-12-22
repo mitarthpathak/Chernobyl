@@ -152,6 +152,7 @@ var _alder_models := {}
 var _quality := ""
 var _advanced_quality := false
 var _chunks: Array = []          # [GeometryInstance3D, fade distance on High, is grass]
+var _paving := WetPaving.new()
 var _leaves: FallingLeaves       # scripts/falling_leaves.gd
 var _life: TownLife              # scripts/town_life.gd: moths at the lamps, crows by day
 var _shadow_timer := 0.0
@@ -201,6 +202,7 @@ func _ready() -> void:
 	await LoadingScreen.step("Wind and leaves")
 	await MillInterior.attach(self)     # the way into the mill, and its inside (scripts/mill/)
 	await WorldPass.attach(self)        # detail, cars, the open Mill Road (scripts/world/)
+	_paving.dress(town)
 	for c: Array in _late_cylinders:
 		_cylinder_body(town, c[3], c[0], c[1], c[2])
 	stats["bodies"] += _late_cylinders.size()
@@ -452,6 +454,10 @@ func _wet_ground(town: Node3D) -> void:
 			# less specular than dry: at full strength the moon turned a whole street
 			# into one cold white sheet; the street lights' pools still show
 			mat.metallic_specular = w[2]
+
+
+func update_paving(preset: LightingPreset, detailed: bool) -> void:
+	_paving.weather(preset, detailed)
 
 
 func _apply_quality(high: bool) -> void:

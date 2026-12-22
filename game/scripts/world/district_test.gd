@@ -115,6 +115,11 @@ func _check_street() -> void:
 		var t := Vector3(tangents[i], tangents[i + 1], tangents[i + 2])
 		valid = valid and t.is_finite() and t.is_normalized()
 	_result("sealed repairs on all five road cuts", centres == 5 and valid)
+	var paving := patches.get_active_material(0) as ShaderMaterial
+	var ready := paving != null
+	for uniform in ["aggregate", "water", "relief", "response"]:
+		ready = ready and paving.get_shader_parameter(uniform) is Texture2D
+	_result("repair cut has stone, water, normal and packed surface maps", ready)
 	if UserPhotos.enabled():
 		var water := UserPhotos.small(UserPhotos.PUDDLE)
 		var shared := false

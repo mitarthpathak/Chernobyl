@@ -1,5 +1,18 @@
 # World audit · Chernobyl
 
+## Visual review after Bigger World
+
+The review starts from `aa21e34`. The same 16 cameras cover the street,
+a porch, the market and the mill at 03:00 Foggy, 06:00 Normal, 10:00 Clear
+and 17:00 Clear. The earlier Bigger World survey starts below.
+
+| What the camera showed | Change |
+| --- | --- |
+| Looking up from the junction, even a clear morning had a flat grey sky on Compatibility. | The [sky](TIME_WEATHER.md) now renders both cloud exposures in the full-resolution pass, with the same lighting in reflections. |
+| The photo swap left a uniform roughness on asphalt. The repairs and pavements caught the same broad highlight. | [Paving](../game/scripts/world/shaders/paving.gdshader) now combines the photographed grain with a separate water mask in metres. The sun dries the exposed stones before the hollows. High and Ultra sample a second area of the mask for longer variations. The broken slab and five repairs keep their existing shapes. |
+
+## Bigger World survey
+
 I walked and photographed the game at `481b68b` before changing it. The older sweeps under `game/screenshots` and
 the house, soldier, civilian and town renders under `projects` are useful
 for checking intent, but several show earlier builds. The art direction is

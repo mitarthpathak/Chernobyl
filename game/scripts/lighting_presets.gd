@@ -661,6 +661,9 @@ func _push(p: LightingPreset, key_basis: Basis) -> void:
 	env.background_color = p.background_color
 	if outdoor:
 		_push_town_sky(env, p)
+		get_tree().call_group(
+			"outdoor_world", "update_paving", p, GraphicsQuality.detailed(main.quality)
+		)
 	elif p.sky_gradient:
 		if not _sky:
 			_sky = Sky.new()
