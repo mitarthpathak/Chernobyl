@@ -188,16 +188,16 @@ The packed data file went from **801.6 to 715.0 MiB** (840,570,096 to
 749,744,740 bytes), a reduction of 86.6 MiB or 10.8%. The x86-64
 executable is 109,268,480 bytes. I loaded the pack directly with Linux
 Godot and ran the town test. I ran all 17 tests again using the Windows
-executable under Wine 10 at 60 fixed steps per second. All 179 checks
+executable under Wine 10 at 60 fixed steps per second. All 180 checks
 passed, including the extra worker check for the packed textures.
 
 [Eight images from the Windows build](bigger-world/windows.jpg) show the
 starting street, the market, Garden Lane and the freight crane on Low.
 I compared each with a capture of the unpacked project at the same
 1280 × 720 camera under Linux. I repeated the export and all 17 tests
-after changing two diagnostic camera positions. The largest mean
-absolute differences in RGB were 3.43 and 3.45 out of 255 in the two
-sets. Wine could not read the monitor's SDR white
+after changing the controls. The largest mean absolute difference
+in RGB was 3.44 out of 255, at the starting street in fog. The range
+across all eight pairs was 1.93 to 3.44. Wine could not read the monitor's SDR white
 level under Xvfb. These are software-rendered captures. The display and
 drivers on a Windows PC can give different results.
 
