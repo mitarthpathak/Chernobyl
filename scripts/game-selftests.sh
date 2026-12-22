@@ -34,6 +34,7 @@ tests=(
   "prop|--world=town --prop-selftest"
   "physics|--world=town --physics-selftest"
   "feel|--world=town --feel-selftest"
+  "life|--world=town --life-selftest"
   "gfx|--world=town --gfx-selftest"
   "look|--world=town --look-selftest"
   "stability|--world=town --stability-selftest"

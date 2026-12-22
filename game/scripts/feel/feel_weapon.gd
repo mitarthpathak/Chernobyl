@@ -113,6 +113,7 @@ func fired() -> void:
 	var dir := -cam.global_transform.basis.z
 	var q := PhysicsRayQueryParameters3D.create(from, from + dir * RANGE)
 	q.exclude = [player.get_rid()]
+	q.collision_mask &= ~Townsperson.LAYER       # nobody is shot here: the neighbours only take cover
 	var hit := player.get_world_3d().direct_space_state.intersect_ray(q)
 	if hit.is_empty():
 		last_hit = "nothing"

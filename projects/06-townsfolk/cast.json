@@ -1,0 +1,34 @@
+{
+  "people": {
+    "ruth":   {"avatar": "Adults/Female_Adult_09", "sex": "f"},
+    "carol":  {"avatar": "Adults/Female_Adult_07", "sex": "f"},
+    "diane":  {"avatar": "Adults/Female_Adult_14", "sex": "f"},
+    "walter": {"avatar": "Adults/Male_Adult_03", "sex": "m"},
+    "frank":  {"avatar": "Adults/Male_Adult_05", "sex": "m"},
+    "ray":    {"avatar": "Adults/Male_Adult_07", "sex": "m"},
+    "marcus": {"avatar": "Adults/Male_Adult_18", "sex": "m"},
+    "danny":  {"avatar": "Adults/Male_Adult_20", "sex": "m"},
+    "hank":   {"avatar": "Professions/Delivery_Male_01", "sex": "m"},
+    "glen":   {"avatar": "Adults/Male_Adult_13", "sex": "m", "small": true},
+    "paul":   {"avatar": "Adults/Male_Adult_14", "sex": "m", "small": true},
+    "joan":   {"avatar": "Adults/Female_Adult_15", "sex": "f", "small": true}
+  },
+  "clips": {
+    "f": {
+      "walk": "f_walk_neutral_01", "walk_b": "f_walk_neutral_02", "stroll": "f_walk_stroll_01", "walk_slow": "f_walk_slow_01",
+      "idle": "f_idle_neutral_01", "idle_b": "f_idle_neutral_03", "look": "f_idle_look_around_01", "look_b": "f_idle_look_around_02",
+      "cough": "f_idle_cough_01", "breathe": "f_idle_breathe_01",
+      "talk": "f_gestic_talk_neutral_01", "talk_b": "f_gestic_talk_relaxed_01",
+      "listen": "f_gestic_listen_neutral_01", "nod": "f_gestic_listen_accept_01",
+      "run": "f_run_neutral_01", "duck": "f_crouch_idle", "sit": "f_sit_chair_breathe_01"
+    },
+    "m": {
+      "walk": "m_walk_neutral_01", "walk_b": "m_walk_neutral_02", "stroll": "m_walk_stroll_01", "walk_slow": "m_walk_slow_01",
+      "idle": "m_idle_neutral_01", "idle_b": "m_idle_neutral_03", "look": "m_idle_look_around_01", "look_b": "m_idle_look_around_03",
+      "cough": "m_idle_cough_01", "breathe": "m_idle_breathe_01", "scratch": "m_idle_scratch_head_01",
+      "talk": "m_gestic_talk_neutral_01", "talk_b": "m_gestic_talk_relaxed_01",
+      "listen": "m_gestic_listen_neutral_01", "nod": "m_gestic_listen_accept_01",
+      "run": "m_run_neutral_01", "duck": "m_crouch_idle", "sit": "m_sit_chair_breathe_01"
+    }
+  }
+}
