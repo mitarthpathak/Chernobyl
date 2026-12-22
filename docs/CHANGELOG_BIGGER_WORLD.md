@@ -116,9 +116,14 @@ floors of the new interiors and the flat over the bookshop remain scenery.
 I started with the regular suite at `481b68b`. All 12 tests passed.
 The full runs after the district, homes, worker and graphics stages
 passed 15, 16, 17 and 17 tests respectively, including the longer
-camera and jump sweeps. Development runs used a fixed simulation rate
-to accelerate repeated walks. The final Linux run used the normal
-game clock. All **17 tests and 178 checks passed**. The
+camera and jump sweeps. The Linux run before the controller update
+passed all 17 tests and 178 checks at normal speed. With the new prompts
+the first eight tests passed at normal speed, including the full walk
+through the houses. The session stopped after the door test. I restarted
+the full suite with the same fixed 60 steps per second as the Windows
+release. **All 17 tests passed on both builds**, with 179 checks on
+Linux and 180 on Windows. Loading, memory and rendering measurements
+use real time. The
 [test results by stage](bigger-world/selftests.csv) count each line
 marked `PASS` in the last two columns. One such line can cover many
 individual positions. The house test deliberately triggers fall
