@@ -47,6 +47,7 @@ python projects/03-town/assets.py                              # fetch textures 
 python projects/03-town/derive.py                              # derived maps and decals
 python projects/03-town/district_signs.py                      # enamel signs
 python projects/03-town/domestic/patterns.py                   # domestic art
+godot --headless --path game --script ../projects/03-town/domestic/relief.gd
 blender -b --factory-startup --python-exit-code 1 -P projects/03-town/domestic/build.py
 python projects/03-town/layout.py                              # the plan drawing
 blender -b --factory-startup -P projects/03-town/build.py -- kit      # kit.blend + renders/02_kit_*.png
@@ -161,8 +162,11 @@ to the ones in `textures/` here, so LFS stores them once.
 
 - The cars are mid-poly lofts; the interiors are simple shapes, right for a
   look through the glass, not for a shot from inside.
-- Lit rooms are three walls, a floor and a few pieces of furniture: sets, not interiors.
-- The mill is distant geometry (about 600 triangles); it cannot be approached.
+- The Blender file includes the outside of each home. Godot builds the
+  furnished ground floors from [opening data](tk/entry.py) when the
+  player approaches. The upper storeys of the nine neighbours are scenery.
+- The mill shell supplies a distant silhouette. In the game the road
+  and the freight path both reach the [open loading dock](../../docs/MILL_INTERIOR.md).
 - Flyers and signs are legible up close only; their text is 384 px wide.
 - The catalogue renders (`02_kit_houses.png`) show porches and roofs without
   walls under them: it is a parts sheet, not a scene.
@@ -343,6 +347,10 @@ drifts from a noise (the vacant lot is mostly leaves). The lawn materials in
 Blender take their tint as a constant, because the glTF exporter only writes
 vertex alpha for a material that does not read the vertex colour.
 `build.py` copies the shader's textures beside the glTF.
+Set `trail_left=True` on a lot in [the plan](plan.py) to turn the path left
+as seen from the street. It turns right by default. Number 14 keeps its
+two hand-placed paths. Rebuilding in a new Blender process should leave
+the lawn mask in `game/assets/town/town.bin` unchanged.
 
 Grass is small tufts only (`street_kit._tuft`): three crossed alpha-tested
 cards from `grass_blades` (a 2 x 2 atlas of thin, tapering, leaning blades,

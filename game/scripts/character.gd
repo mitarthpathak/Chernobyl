@@ -6,7 +6,8 @@ extends Node3D
 ##
 ##   millworker.glb  playable model from projects/03-character/build.py
 ##   character.fbx   original rigged human and fallback
-##   idle.fbx walk.fbx run.fbx rifle_aim.fbx fire.fbx jump.fbx   "Without Skin"
+##   idle.fbx walk.fbx run.fbx rifle_aim.fbx fire.fbx jump.fbx   motion only
+##   The six import presets skip Skeleton3D/human and keep the original rig.
 ##   (jump.fbx gives the poses in the air and the landing: _update_air)
 ##   rifle.glb       the carbine
 ##
@@ -434,10 +435,8 @@ func _build() -> bool:
 	return true
 
 
-## Reading the clips out of their FBX files and fitting them to this
-## skeleton takes about two seconds; the result is kept on disk
-## (user://cache/) and read back in a few milliseconds the next time, until
-## a clip file, the character or this way of fitting them changes.
+## Cache the fitted clips until the character, the motion sources or the
+## fitting code changes. The FBX imports keep only the skeleton and motion.
 const CLIP_CACHE := "user://cache/character_clips.res"
 const CLIP_CACHE_VERSION := 3     # raise when _load_clip, _trim or the air poses change
 

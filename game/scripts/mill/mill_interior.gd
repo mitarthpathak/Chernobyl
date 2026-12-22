@@ -110,6 +110,7 @@ var _hint_time := 0.0
 var _panel: PanelContainer
 var _panel_title: Label
 var _panel_text: Label
+var _panel_close: Label
 var _reading := false
 var _streams := {}
 var _sheet_mat: ShaderMaterial
@@ -761,12 +762,11 @@ func _make_ui() -> void:
 	_panel_text.add_theme_color_override("font_color", Color(0.16, 0.13, 0.11))
 	_panel_text.custom_minimum_size = Vector2(584, 0)
 	box.add_child(_panel_text)
-	var close := Label.new()
-	close.text = "E  put it down"
-	close.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	close.add_theme_font_size_override("font_size", 14)
-	close.add_theme_color_override("font_color", Color(0.35, 0.3, 0.25))
-	box.add_child(close)
+	_panel_close = Label.new()
+	_panel_close.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_panel_close.add_theme_font_size_override("font_size", 14)
+	_panel_close.add_theme_color_override("font_color", Color(0.35, 0.3, 0.25))
+	box.add_child(_panel_close)
 
 
 func show_hint(text: String, seconds := 4.0) -> void:
@@ -999,6 +999,7 @@ func _nearest() -> Dictionary:
 
 func _update_prompt() -> void:
 	if _reading:
+		_panel_close.text = "%s  put it down" % main.interact_key
 		_prompt.text = ""
 		return
 	if player == null or not player.is_physics_processing():
@@ -1007,11 +1008,13 @@ func _update_prompt() -> void:
 	var n := _nearest()
 	match n.get("kind", ""):
 		"door":
-			_prompt.text = "E  %s %s" % ["Close" if n["item"]["open"] else "Open", (n["item"]["label"] as String).to_lower()]
+			var action := "Close" if n["item"]["open"] else "Open"
+			var label: String = n["item"]["label"]
+			_prompt.text = "%s  %s %s" % [main.interact_key, action, label.to_lower()]
 		"note":
-			_prompt.text = "E  Read: %s" % n["item"]["title"]
+			_prompt.text = "%s  Read: %s" % [main.interact_key, n["item"]["title"]]
 		"radio":
-			_prompt.text = "E  Turn the radio %s" % ("off" if _radio_on else "on")
+			_prompt.text = "%s  Turn the radio %s" % [main.interact_key, "off" if _radio_on else "on"]
 		_:
 			_prompt.text = ""
 
@@ -1100,6 +1103,33 @@ func _place(at: Vector3) -> void:
 		await get_tree().physics_frame
 
 
+## The mill's pipes, bottles and cups end in triangle fans. Check both
+## kinds of closing face after the same indexing pass used in the halls.
+func _check_caps() -> bool:
+	var kit := MillKit.new()
+	kit.cylinder("iron", Vector3.ZERO, Vector3.UP, 0.1, 8)
+	var profile := [Vector2.ZERO, Vector2(0.15, 0.4), Vector2(0.12, 0.6), Vector2(0, 1)]
+	kit.lathe("iron", Vector3.RIGHT, profile, 8)
+	# Each segment has a pair of side triangles and one per cap.
+	if kit.triangle_count() != 2 * 8 * 4:
+		return false
+	var arrays := kit._surface_arrays("iron")
+	var positions: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var tangents: PackedFloat32Array = arrays[Mesh.ARRAY_TANGENT]
+	if indices.size() != 3 * kit.triangle_count() or tangents.size() != 4 * positions.size():
+		return false
+	for i in range(0, indices.size(), 3):
+		var a := positions[indices[i]]
+		var b := positions[indices[i + 1]]
+		var c := positions[indices[i + 2]]
+		# Clockwise fronts must have a nonzero area and face outwards.
+		if (c - a).cross(b - a).dot(normals[indices[i]]) <= 0.0:
+			return false
+	return true
+
+
 ## `-- --world=town --mill-selftest`: from the yard up the dock steps, under the
 ## shutter, through the fire door and the spinning hall into the weaving shed,
 ## and back out. Prints TEST lines and quits; needs no rendering.
@@ -1107,7 +1137,8 @@ func _self_test() -> void:
 	for i in 10:
 		await get_tree().physics_frame
 	player = main.get("player")
-	var ok := true
+	var ok := _check_caps()
+	print("TEST mill: end caps and normals after indexing: ", "PASS" if ok else "FAIL")
 	await _place(Vector3(3.0, MillBuild.Y_YARD + 0.05, 130.5))
 	await _walk(PI, 9.0, func() -> bool: return player.global_position.z > 140.0)
 	var p := player.global_position

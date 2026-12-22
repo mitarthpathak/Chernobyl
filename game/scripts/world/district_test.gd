@@ -85,6 +85,8 @@ func _district() -> void:
 	back.append(Vector2(-45, 43))
 	await _route("back up from the mill", Vector3(2.5, -3.14, 127.22), back)
 	await _gates()
+	await _freight_climb(false)
+	await _freight_climb(true)
 	await _look_around()
 	_result("no fall recovery during the sweeps", player.get("falls") == falls)
 	print("TEST district-selftest passed: ", ok)
@@ -236,6 +238,47 @@ func _gates() -> void:
 			Vector3(x, -0.34, -17.25),
 			[Vector2(x, -24.5), Vector2(x, -17.22)]
 		)
+
+
+## Eight pallets beside the freight sign. The normal running-jump sweep
+## accepts either a safe landing or a climb. Here the climb has to happen.
+func _freight_climb(running: bool) -> void:
+	_put(Vector3(-35.2, -3.12, 126.0 if running else 124.36))
+	player.face(0)
+	for i in 26:
+		await get_tree().physics_frame
+	var floor_y := player.global_position.y
+	var count := int(player.get("climbs"))
+	if running:
+		Input.action_press("move_forward")
+		Input.action_press("run")
+		for i in 23:
+			await get_tree().physics_frame
+	Input.action_press("jump")
+	await get_tree().physics_frame
+	Input.action_release("jump")
+	var caught := false
+	var in_air := false
+	var camera_fault := ""
+	for i in 110:
+		await get_tree().physics_frame
+		if not caught and player.is_climbing():
+			caught = true
+			Input.action_release("move_forward")
+			Input.action_release("run")
+		if not caught and not player.is_on_floor():
+			in_air = true
+		if camera_fault.is_empty():
+			camera_fault = _camera_problem()
+	Input.action_release("move_forward")
+	Input.action_release("run")
+	var rise := player.global_position.y - floor_y
+	var climbed := caught and int(player.get("climbs")) == count + 1 and in_air == running
+	var landed := player.is_on_floor() and absf(rise - 1.20) < 0.02
+	var method := "mid-air catch" if running else "standing climb"
+	if not (climbed and landed and camera_fault.is_empty()):
+		print("TEST ", method, " rise ", rise, " caught ", caught, " camera ", camera_fault)
+	_result("freight pallets, " + method, climbed and landed and camera_fault.is_empty())
 
 
 func _look_around() -> void:

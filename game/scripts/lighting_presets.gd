@@ -1219,4 +1219,4 @@ func _preset_shots() -> void:
 				var path := "%s/%s_%s_%s.png" % [out, view, id, quality]
 				image.save_png(path)
 				print("SHOT ", path, " ", image.get_size())
-	get_tree().quit()
+	await ErrorCatcher.quit_quietly(get_tree())

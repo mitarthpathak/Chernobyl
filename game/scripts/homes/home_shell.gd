@@ -204,9 +204,20 @@ class Run:
 		_plane(a, b, 0.0, h)
 		_solid(a, b, 0.0, h)
 		_base(a, b)
-		if b - a > 1.2 and shell.rng.randf() < 0.38:
-			var size := minf(1.0, b - a - 0.41)
-			_patch("peeling", a + 0.2, 0.06, size, 0.67 * size, 0.59)
+		if b - a > 1.2:
+			_flaking(a, b, shell.rng.randf())
+
+	## Only the painted or papered area can peel. Use the existing draw
+	## even on tiled walls so the furniture seed stays the same.
+	func _flaking(a: float, b: float, chance: float) -> void:
+		if kind == "Bath" or chance >= 0.38:
+			return
+		var edge := hash([shell.plan.serial, start, a])
+		var size := minf(lerpf(0.42, 0.84, chance / 0.38), b - a - 0.4)
+		var x := a + 0.2 if edge & 1 else b - 0.2 - size
+		var y := 0.92 if dado else 0.16
+		y += 0.19 * float((edge >> 1) & 7) / 7.0
+		_patch("peeling", x, y, size, 0.69 * size, 0.49)
 
 	func opening(a: float, b: float, cut: Dictionary) -> void:
 		var low: float = cut.sill
@@ -254,7 +265,7 @@ class Run:
 		kit.box(mat, p.min(q), p.max(q), Color.WHITE, false, "", 0.28)
 
 	func _patch(mat: String, a: float, bottom: float, w: float, high: float, alpha: float) -> void:
-		var z := depth + (0.008 if dado else 0.002)
+		var z := depth + (0.008 if dado and bottom < 0.79 else 0.002)
 		shell.wear.quad(
 			mat,
 			point(a, z, bottom),

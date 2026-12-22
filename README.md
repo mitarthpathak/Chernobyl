@@ -13,6 +13,20 @@ git lfs install --local
 git lfs pull
 ```
 
+## walk the town
+
+```bash
+godot --headless --path game --import
+godot --path game -- --world=town
+```
+
+Start at 14 Ashgrove. Turn right at the gate for the market and the
+school. Press **E** at a neighbour's door, a light switch or a marked
+object on a hall shelf.
+
+[Walking map](docs/bigger-world/walk.svg) · [Controls](game/README.md) ·
+[Bigger World changes and screenshots](docs/CHANGELOG_BIGGER_WORLD.md)
+
 ## update it
 
 ```bash

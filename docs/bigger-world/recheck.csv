@@ -1,0 +1,17 @@
+cache,revision,mode,run,ready_ms,first_draw_ms,clear_draw_ms,peak_rss_MiB,video_MiB,five_view_fps,front_door_fps,junction_fps,ashgrove_west_fps,mill_road_fps,mill_yard_fps
+fresh,481b68b,headless,1,15332,,,1246.77,,,,,,,
+fresh,481b68b,headless,2,11920,,,1247.48,,,,,,,
+fresh,481b68b,gl,1,13412,20561,27653,3657.22,1100.5,2.587,1.018,4.111,5.462,2.607,7.103
+fresh,481b68b,gl,2,13761,20766,27287,3681.12,1100.6,2.556,1.006,4.304,5.543,2.518,6.583
+fresh,Bigger World,headless,1,10155,,,1138.54,,,,,,,
+fresh,Bigger World,headless,2,10573,,,1138.39,,,,,,,
+fresh,Bigger World,gl,1,10532,17924,21554,3247.58,815.2,3.556,2.403,3.761,4.24,3.059,6.203
+fresh,Bigger World,gl,2,12170,19345,22617,3242.55,815.2,4.369,2.665,4.312,5.219,4.837,7.202
+repeat,481b68b,headless,1,7914,,,1145.91,,,,,,,
+repeat,481b68b,headless,2,9041,,,1145.47,,,,,,,
+repeat,481b68b,gl,1,8574,15039,20288,3572.29,1100.6,2.505,0.971,4.227,5.645,2.513,6.478
+repeat,481b68b,gl,2,8390,16005,23192,3573.58,1100.6,2.665,1.0,4.766,6.098,2.792,6.95
+repeat,Bigger World,headless,1,7470,,,1105.69,,,,,,,
+repeat,Bigger World,headless,2,5956,,,1105.66,,,,,,,
+repeat,Bigger World,gl,1,7340,13889,16834,3140.84,815.2,4.023,2.504,3.663,4.864,4.674,6.62
+repeat,Bigger World,gl,2,7362,13442,16117,3133.5,815.2,4.041,2.696,4.221,4.963,3.94,5.743

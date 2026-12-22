@@ -21,6 +21,16 @@ The build is offline. It reads `game/assets/character/character.fbx`, the
 project's existing rigged source. Keep that file. The armature's 65 local
 rests must agree with the original, including the basis at the hips.
 
+The six clip FBXs include a copy of the old body. The checked-in Godot
+import settings skip `Skeleton3D/human` in just those scenes. Expect a
+skeleton and animation player when opening a clip in the editor. Use
+`millworker.glb` for the dressed character or `character.fbx` for the
+original mesh. If you replace a clip, check the mesh path under Advanced
+Import Settings and run the worker test even with a warm clip cache.
+Godot still extracts the FBX textures beside the sources. The **Chernobyl
+Town** export excludes the six copies per motion clip and ships the
+shared `character_*.png` set. A worker test inside that build checks both.
+
 | Source | Role |
 | --- | --- |
 | `civilian.py` | Recut the jeans, reshape the face, shorten the hair and build the cap and gloves around the existing finger chains. |
@@ -47,6 +57,15 @@ godot --path game --resolution 1280x960 --fixed-fps 60 \
 modifiers. The [portrait](../../docs/bigger-world/worker.jpg) and
 [motion](../../docs/bigger-world/pose.jpg) comparisons use the original
 game code at `481b68b` for the left column.
+
+To repeat all 84 studio comparisons against an imported checkout in
+`../old-town`, run `scripts/compare-town.sh ../old-town studio`. Both
+[character_check.gd](../../game/tools/character_check.gd) and
+[holster_check.gd](../../game/tools/holster_check.gd) take
+`--step-poses` and `--out=/absolute/path` after the Godot argument
+separator `--`. Stepping holds the animation at the same point while
+the cameras move. Without that flag the animation continues between
+exposures.
 
 ## Original base human
 

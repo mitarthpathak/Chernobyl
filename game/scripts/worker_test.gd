@@ -54,6 +54,9 @@ func _exercise() -> void:
 		get_tree().quit(1)
 		return
 	_check("65 local rests and parents match the clip source", _same_rig())
+	_check("six motion sources keep the rig without a second body", _motion_sources())
+	if OS.has_feature("town"):
+		_check("town export retains one set of six original maps", _shared_maps())
 	_check("normal maps, tangent frames, dye and cap weights", _materials(worker))
 	var player := rig.model.get_node("Clips") as AnimationPlayer
 	for clip in CLIPS:
@@ -81,6 +84,43 @@ func _exercise() -> void:
 	_check("landed once", rig.landings == 1)
 	print("TEST worker-selftest passed: ", _ok)
 	await ErrorCatcher.quit_quietly(get_tree())
+
+
+## Inspect the actual imports even if the player already has a fitted clip cache.
+func _motion_sources() -> bool:
+	for clip: String in CLIPS:
+		if clip == "land":
+			continue  # The landing comes from the final part of the jump.
+		var scene := load(CharacterRig.DIR + clip + ".fbx") as PackedScene
+		if not scene:
+			return false
+		var state := scene.get_state()
+		var skeleton := false
+		var motion := false
+		for i in state.get_node_count():
+			match state.get_node_type(i):
+				&"Skeleton3D":
+					skeleton = true
+				&"AnimationPlayer":
+					motion = true
+				&"MeshInstance3D":
+					return false
+		if not skeleton or not motion:
+			return false
+	return true
+
+
+## The FBX importer extracts identical textures beside every clip in the editor.
+## Only the Town export preset filters those copies out of the pack.
+func _shared_maps() -> bool:
+	for id in [0, 1, 2, 4, 6, 7]:
+		var suffix := "_%d.png" % id
+		if not ResourceLoader.exists(CharacterRig.DIR + "character" + suffix):
+			return false
+		for clip: String in CLIPS:
+			if clip != "land" and ResourceLoader.exists(CharacterRig.DIR + clip + suffix):
+				return false
+	return true
 
 
 func _run_poses() -> void:

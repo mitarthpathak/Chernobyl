@@ -625,6 +625,17 @@ func _self_test() -> void:
 	var good: bool = lamp != null and lamp.light_projector != null
 	ok = ok and good
 	print("TEST gfx: flashlight beam pattern on: %s" % ("PASS" if good else "FAIL"))
+	# Both worlds share the same seven room probes. The renderer reserves
+	# every atlas slot up front, at full cubemap resolution even on Low.
+	var probes := main.find_children("*", "ReflectionProbe", true, false).size()
+	var slots := int(ProjectSettings.get_setting_with_override(
+		"rendering/reflections/reflection_atlas/reflection_count"
+	))
+	good = probes > 0 and probes <= slots
+	ok = ok and good
+	print("TEST gfx: %d reflection probes in %d slots: %s" % [
+		probes, slots, "PASS" if good else "FAIL"
+	])
 	print("TEST gfx: %d mist volumes, %d dust emitters, %d cobwebs, television screen %s, post %s" % [
 		mist.size(), dust.size(), webs.size(), tv_screen != null, post != null])
 	var forward := GraphicsQuality.forward_plus()
@@ -728,4 +739,4 @@ func _shots() -> void:
 		print("SHOT ", path)
 		if lamp:
 			lamp.queue_free()
-	get_tree().quit()
+	await ErrorCatcher.quit_quietly(get_tree())

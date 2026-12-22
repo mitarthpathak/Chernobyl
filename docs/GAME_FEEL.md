@@ -72,13 +72,18 @@ aiming over the shoulder.
   under it and a line beneath ("Closed by order of the county").
 - **Objective**, top left at the start and on Tab: "Find out what happened at
   the Chernobyl mill."
-- The "E open door" prompt is restyled and centred.
+- The centred use prompt shows **E** for keyboard and mouse or **X** for
+  gamepad. Moving a stick past the dead zone changes the hint before the
+  first button press. The same hint follows the player through the
+  [neighbours' homes](WORLD_AUDIT.md#h3--switches-and-shelf-objects)
+  and the mill.
 
 ## Gamepad
 
 Left stick moves, right stick looks, A jumps, left stick click runs, X uses,
 Y flashlight, Back changes view, LT aims, RT fires, Start pauses, D-pad up
-shows the objective.
+shows the objective. While inspecting a shelf object, use the right stick
+to turn it, the bumpers to zoom, and X or B to return it.
 
 ## Checks
 

@@ -44,6 +44,10 @@ var quality := "high"
 ## Edge smoothing: "taa" (temporal; also calms twigs, wires and glints) or "smaa" (cheaper,
 ## edges only). Forward+ High uses TAA. Settings [graphics] edges, or -- --aa=smaa.
 var edges := "taa"
+var gamepad_hints := false
+var interact_key: String:
+	get:
+		return "X" if gamepad_hints else "E"
 
 var _doors: Array[Node3D] = []
 var _door_open := {}
@@ -204,6 +208,22 @@ func _setup_input() -> void:
 			alt_enter.physical_keycode = enter
 			alt_enter.alt_pressed = true
 			InputMap.action_add_event("toggle_fullscreen", alt_enter)
+
+
+## Called by the layer receiving input, including the paused inspection view.
+## Ignore stick drift, key releases and mouse warps with no relative motion.
+func track_prompt_input(event: InputEvent) -> void:
+	if event is InputEventJoypadMotion:
+		if absf(event.axis_value) > 0.21:
+			gamepad_hints = true
+	elif event is InputEventMouseMotion:
+		if not event.relative.is_zero_approx():
+			gamepad_hints = false
+	elif event.is_pressed():
+		if event is InputEventJoypadButton:
+			gamepad_hints = true
+		elif event is InputEventKey or event is InputEventMouseButton:
+			gamepad_hints = false
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -652,7 +672,10 @@ func _update_prompt() -> void:
 			_prompt.text = hint
 			return
 	var door := _nearest_door()
-	_prompt.text = ("E  %s door" % ("close" if _door_open[door] else "open")) if door else ""
+	if door:
+		_prompt.text = "%s  %s door" % [interact_key, "close" if _door_open[door] else "open"]
+	else:
+		_prompt.text = ""
 
 
 # --- Screenshots and self-test -------------------------------------------------
@@ -683,7 +706,7 @@ func _take_screenshots(args: PackedStringArray) -> void:
 			var path := "%s/%s_%s.png" % [out, String(cam.name).trim_prefix("cam_hero_"), quality]
 			image.save_png(path)
 			print("SHOT ", path, " ", image.get_size())
-	get_tree().quit()
+	await ErrorCatcher.quit_quietly(get_tree())
 
 
 ## `-- --selftest`: walk the player up the stairs and open the front door,

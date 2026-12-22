@@ -22,7 +22,7 @@ is (x, z, -y), as for the house.
 | Surface | Height (Blender z) | Where |
 | --- | --- | --- |
 | Lawns, yards | -0.45 | everywhere off the street |
-| Sidewalks | -0.40 | 1.6 m wide, both sides of both streets |
+| Sidewalks | -0.40 | 1.6 m wide on the original streets, 1.2 to 1.6 m in the West End |
 | Road | -0.53 | 13 cm below the sidewalk, behind a curb |
 
 Ashgrove Street keeps the exact positions the house was built with: road
@@ -37,7 +37,15 @@ Its porch, steps, gutters, trim and porch light stay.
 | Street | Runs | Width | Notes |
 | --- | --- | --- | --- |
 | Ashgrove Street | east-west, y = -14.15 | 7.9 m kerb to kerb | faded double yellow centre line, patched and potholed |
-| Mill Road | south from Ashgrove, x = 3.5 | 7.0 m | stop line at the junction, descent past the pickup to the open mill gate |
+| Mill Road | south from Ashgrove, x = 3.5 | 7.0 m | stop line at the junction, descent past the checkpoint to the open mill gate |
+| School Street | north to south, x = −41 | 5.2 m | joins Garden Lane and the school to the garage court |
+| Orchard Road | north to south, x = −75 | 6.4 m | workshops on the west, market and allotments on the east |
+| Garden Lane | east to west, y = 25.6 | 5.4 m | three more homes and a court beyond the garden gates |
+| Garage row | east to west, y = −43 | 5.0 m | the pickup and repair bays at the foot of the ridge |
+
+The [extension builder](../projects/03-town/tk/west/streets.py) uses
+Godot's positive south axis. Negate the north coordinates above to get
+the corresponding Godot Z positions.
 
 The junction is the centre of the town: the first thing the player sees when
 the front door opens, lit by the streetlight on pole P5.
@@ -60,9 +68,9 @@ the front door opens, lit by the streetlight on pole P5.
 | L12 | 6 Garden Lane | Side-entry house opposite the back lanes. |
 | L13 | 10 Garden Lane | Easternmost of the three Garden Lane houses. |
 
-L8 to L10 and the hospital's east end fill the four corners at the ends of
-Ashgrove, inside the edge fences, which were bare verge until the town was
-finished. The hospital, the villa, the cottage and the shop have builders of
+L8 to L10 and the hospital's east end mark the corners of the original
+residential stretch of Ashgrove. The street now continues west past L8
+and L10. The hospital, the villa, the cottage and the shop have builders of
 their own (`plan.KitHouse.kind`, `house_kit.BUILDERS`); the other houses come
 from the kit. Each new builder has a preview in `projects/03-town/previews/`
 that renders it alone.
@@ -117,10 +125,10 @@ metre away, in daylight as well as fog:
 - Every window has see-through, dirty glass and something behind it:
   curtains with folds, a venetian blind half down with a few slats askew, a
   sheet pinned up, or a bare dark room.
-- Three windows are lit and show a real room (wallpaper, a floor, a lamp
-  with a glowing shade, a bed or an armchair and a bookcase): upstairs and
-  downstairs at 16 Ashgrove, where someone lives, and one bare bedroom at
-  15, which is supposed to be closed up.
+- The upstairs light at 16 is part of the facade. On approach, ground-floor
+  windows give onto the same rooms the player can enter. The curtains and
+  boards stay in place. [Room layouts](bigger-world/floors.svg) mark the
+  original openings.
 - The houses beside the player's and on the junction have louvred shutters
   (one hanging), brackets under the eaves and at the porch posts, a gable
   vent, a number plaque, a lantern by the door (lit at 16), a kick plate and
@@ -415,9 +423,9 @@ closes the view well before the edges.
 
 ## The road to the mill
 
-Follow Mill Road past Ridge Gas & Grocery. The pickup still blocks the centre
-of the barricade. At its east end the boards have parted and there is room
-to pass on foot. Beyond the town pavement the road drops into the valley.
+Follow Mill Road past Ridge Gas & Grocery. The pickup has moved to the
+repair bays on the other side of town. Beyond the pavement the road
+drops into the valley.
 The checkpoint clock has stopped, the bus timetable ends in October 1995,
 and the county has put up two notices for Elian Vale with different dates.
 A failing lamp stands before the bend in the guardrail.

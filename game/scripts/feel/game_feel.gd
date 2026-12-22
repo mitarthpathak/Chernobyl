@@ -200,6 +200,8 @@ func player_has_control() -> bool:
 
 
 func _input(event: InputEvent) -> void:
+	# Mouse look consumes motion before unhandled input can see it.
+	main.track_prompt_input(event)
 	if event.is_action_pressed("pause") and not event.is_echo():
 		if menu.handle_pause():
 			get_viewport().set_input_as_handled()
@@ -553,18 +555,20 @@ func _shots() -> void:
 	await _snap(out, "title")
 	menu._begin()
 	await _wait(90)
-	# out on the street, a place card and the objective
-	player.global_position = Vector3(3.2, -0.5, 12.0)
+	# The isolated house ends before the street. Keep the camera in its
+	# hallway and frame the same HUD over the interior in that build.
+	var town := get_tree().has_group("outdoor_world")
+	player.global_position = Vector3(3.2, -0.5, 12.0) if town else Vector3(1.78, 0.05, -2.4)
 	player.reset_physics_interpolation()
-	player.face(PI)
+	player.face(PI if town else 0.0)
 	(player.get("_pivot") as Node3D).rotation.x = -0.05
 	await _wait(10)
-	hud.show_place("ASHGROVE STREET")
+	hud.show_place("ASHGROVE STREET" if town else "14 ASHGROVE STREET")
 	hud.show_objective()
 	await _wait(6)
 	await _snap(out, "place_card")
 	# aiming over the shoulder and firing
-	player.face(-PI / 2.0)
+	player.face(-PI / 2.0 if town else -0.09)
 	player.force_aim = true
 	await _wait(40)
 	if player.get("rig"):
@@ -588,7 +592,7 @@ func _shots() -> void:
 	hud.toggle_controls()
 	await _wait(10)
 	await _snap(out, "controls")
-	get_tree().quit()
+	await ErrorCatcher.quit_quietly(get_tree())
 
 ## `-- --feel-selftest [--world=town]`: footsteps, stamina, the pause menu, a
 ## shot's effects. Prints TEST lines and quits; needs no rendering.

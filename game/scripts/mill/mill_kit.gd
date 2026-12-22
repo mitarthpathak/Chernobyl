@@ -56,13 +56,20 @@ const SETS := {
 	"room_metal": ["metal_neutral_diff.jpg", "rusty_painted_metal_nor_gl_1k.jpg", "", 1.4, Color(0.8, 0.8, 0.76), 0.34, 0.45],  # stove enamel on steel
 }
 
+## Both box builders use this face order, including skipped sides and end caps.
+const FACES := {
+	"+x": [1, 2, 6, 5], "-x": [4, 7, 3, 0], "+y": [3, 7, 6, 2],
+	"-y": [4, 0, 1, 5], "+z": [5, 6, 7, 4], "-z": [0, 3, 2, 1],
+}
+const ORDER := [0, 2, 1, 0, 3, 2]
+
 static var _materials := {}       # key -> Material, shared by every kit
 
 var collide_body: StaticBody3D
 ## Optional final surfaces for the two fixed outdoor scatters.
 var indexed: Dictionary = {}
 var keep_indexed := false
-var _surfaces := {}               # key -> [verts, normals, uvs, colors]
+var _surfaces: Dictionary[String, Surface] = {}
 var _shapes: Array = []           # [Shape3D, Transform3D]
 
 
@@ -273,25 +280,48 @@ static func _scrawl(img: Image, rng: RandomNumberGenerator, a: int, b: int, y: i
 
 # --- Primitives ------------------------------------------------------------------
 
-func _arrays(key: String) -> Array:
+## Keep the packed buffers typed while emitting thousands of tiny faces.
+class Surface:
+	var positions := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var colors := PackedColorArray()
+
+	func vertex(p: Vector3, n: Vector3, uv: Vector2, tint: Color) -> void:
+		positions.append(p)
+		normals.append(n)
+		uvs.append(uv)
+		colors.append(tint)
+
+
+func _arrays(key: String) -> Surface:
 	if not _surfaces.has(key):
-		_surfaces[key] = [PackedVector3Array(), PackedVector3Array(), PackedVector2Array(), PackedColorArray()]
+		_surfaces[key] = Surface.new()
 	return _surfaces[key]
 
 
 ## A planar quad a, b, c, d (counter-clockwise seen from its front) with uvs.
 func quad(key: String, a: Vector3, b: Vector3, c: Vector3, d: Vector3,
 		ua: Vector2, ub: Vector2, uc: Vector2, ud: Vector2, color := Color.WHITE) -> void:
+	# Cylinder lids and turned profiles meet at one point. Omit the
+	# collapsed half of the face before indexing and generating tangents.
+	var first := a != b and b != c and a != c
+	var second := d != a and d != c and a != c
+	if not first and not second:
+		return
 	var s := _arrays(key)
 	var n := (b - a).cross(c - a).normalized()
 	if n == Vector3.ZERO:
 		n = (c - a).cross(d - a).normalized()
 	# Godot draws clockwise triangles as the front.
-	for v in [[a, ua], [c, uc], [b, ub], [a, ua], [d, ud], [c, uc]]:
-		s[0].append(v[0])
-		s[1].append(n)
-		s[2].append(v[1])
-		s[3].append(color)
+	if first:
+		s.vertex(a, n, ua, color)
+		s.vertex(c, n, uc, color)
+		s.vertex(b, n, ub, color)
+	if second:
+		s.vertex(a, n, ua, color)
+		s.vertex(d, n, ud, color)
+		s.vertex(c, n, uc, color)
 
 
 ## A quad with uvs projected from world space along its normal (tile from SETS).
@@ -324,30 +354,27 @@ func box(key: String, lo: Vector3, hi: Vector3, color := Color.WHITE, collide :=
 		skip := "", grime := 0.0) -> void:
 	var p := [Vector3(lo.x, lo.y, lo.z), Vector3(hi.x, lo.y, lo.z), Vector3(hi.x, hi.y, lo.z), Vector3(lo.x, hi.y, lo.z),
 		Vector3(lo.x, lo.y, hi.z), Vector3(hi.x, lo.y, hi.z), Vector3(hi.x, hi.y, hi.z), Vector3(lo.x, hi.y, hi.z)]
-	var faces := {
-		"+x": [1, 2, 6, 5], "-x": [4, 7, 3, 0], "+y": [3, 7, 6, 2], "-y": [4, 0, 1, 5],
-		"+z": [5, 6, 7, 4], "-z": [0, 3, 2, 1],
-	}
-	var h := maxf(hi.y - lo.y, 0.001)
-	for f in faces:
-		if skip.contains(f):
+	var t := _tile(key)
+	var low := color
+	var high := color
+	if grime != 0.0:
+		var dy := hi.y - lo.y
+		var shade := 1.0 - grime * clampf(1.0 - dy / clampf(dy, 0.001, 1.6), 0.0, 1.0)
+		low = Color(color.r * (1 - grime), color.g * (1 - grime), color.b * (1 - grime), color.a)
+		high = Color(color.r * shade, color.g * shade, color.b * shade, color.a)
+	var cols: Array[Color] = [low, low, high, high, low, low, high, high]
+	for f: String in FACES:
+		if not skip.is_empty() and skip.contains(f):
 			continue
-		var idx: Array = faces[f]
-		var cols: Array[Color] = []
-		for i in idx:
-			var v: Vector3 = p[i]
-			var g := 1.0 - grime * clampf(1.0 - (v.y - lo.y) / minf(h, 1.6), 0.0, 1.0)
-			cols.append(Color(color.r * g, color.g * g, color.b * g, color.a))
-		var t := _tile(key)
-		var n: Vector3 = ((p[idx[1]] as Vector3) - (p[idx[0]] as Vector3)).cross((p[idx[2]] as Vector3) - (p[idx[0]] as Vector3)).normalized()
 		var s := _arrays(key)
-		var tri := [0, 2, 1, 0, 3, 2]
-		for k in tri:
-			var v: Vector3 = p[idx[k]]
-			s[0].append(v)
-			s[1].append(n)
-			s[2].append(_proj(v, n, t))
-			s[3].append(cols[k])
+		var idx: Array = FACES[f]
+		var a: Vector3 = p[idx[0]]
+		var b: Vector3 = p[idx[1]]
+		var c: Vector3 = p[idx[2]]
+		var n := (b - a).cross(c - a).normalized()
+		for k: int in ORDER:
+			var i: int = idx[k]
+			s.vertex(p[i], n, _proj(p[i], n, t), cols[i])
 	if collide:
 		var shape := BoxShape3D.new()
 		shape.size = (hi - lo).abs()
@@ -365,36 +392,40 @@ func sheet(key: String, rows: Array, uv_size: Vector2, color := Color.WHITE, fli
 	var nc := (rows[0] as PackedVector3Array).size()
 	var normals := PackedVector3Array()
 	normals.resize(nr * nc)
+	var corners := [0, 1, nc, nc + 1]
 	for r in nr - 1:
 		for c in nc - 1:
 			var a: Vector3 = rows[r][c]
 			var b: Vector3 = rows[r][c + 1]
 			var d: Vector3 = rows[r + 1][c]
 			var n := (b - a).cross(d - a)
-			for rc: Vector2i in [Vector2i(r, c), Vector2i(r, c + 1), Vector2i(r + 1, c), Vector2i(r + 1, c + 1)]:
-				normals[rc.x * nc + rc.y] += n
-	# uvs: distance along each row and down each column
-	var us := []
+			for offset: int in corners:
+				normals[r * nc + c + offset] += n
+	# Accumulate distances once along each strip of cloth. Adjacent cells
+	# share the same normals and UVs even at an uneven fold.
+	var uvs := PackedVector2Array()
+	uvs.resize(nr * nc)
+	var vs := PackedFloat64Array()
+	vs.resize(nc)
 	for r in nr:
-		var u := PackedFloat32Array([0.0])
-		for c in range(1, nc):
-			u.append(u[c - 1] + (rows[r][c] as Vector3).distance_to(rows[r][c - 1]))
-		us.append(u)
+		var row: PackedVector3Array = rows[r]
+		var us := PackedFloat32Array([0.0])
+		for c in nc:
+			if c > 0:
+				us.append(us[c - 1] + row[c].distance_to(row[c - 1]))
+			if r > 0:
+				vs[c] += row[c].distance_to(rows[r - 1][c])
+			var index := r * nc + c
+			var n := normals[index].normalized()
+			normals[index] = -n if flip else n
+			uvs[index] = Vector2(us[c] / uv_size.x, vs[c] / uv_size.y)
 	var s := _arrays(key)
+	var offsets := [0, nc + 1, 1, 0, nc, nc + 1] if not flip else [0, 1, nc + 1, 0, nc + 1, nc]
 	for r in nr - 1:
 		for c in nc - 1:
-			var quad_ids := [Vector2i(r, c), Vector2i(r, c + 1), Vector2i(r + 1, c + 1), Vector2i(r + 1, c)]
-			var tri := [0, 2, 1, 0, 3, 2] if not flip else [0, 1, 2, 0, 2, 3]
-			for k in tri:
-				var id: Vector2i = quad_ids[k]
-				var n: Vector3 = normals[id.x * nc + id.y].normalized()
-				s[0].append(rows[id.x][id.y])
-				s[1].append(-n if flip else n)
-				var v := 0.0
-				for rr in id.x:
-					v += (rows[rr + 1][id.y] as Vector3).distance_to(rows[rr][id.y])
-				s[2].append(Vector2(us[id.x][id.y] / uv_size.x, v / uv_size.y))
-				s[3].append(color)
+			for offset: int in offsets:
+				var i := r * nc + c + offset
+				s.vertex(rows[i / nc][i % nc], normals[i], uvs[i], color)
 
 
 ## A box of `size` placed by `xform` (centre and turn), uvs from its own axes.
@@ -402,16 +433,16 @@ func obox(key: String, xform: Transform3D, size: Vector3, color := Color.WHITE, 
 	var h := size / 2.0
 	var lp := [Vector3(-h.x, -h.y, -h.z), Vector3(h.x, -h.y, -h.z), Vector3(h.x, h.y, -h.z), Vector3(-h.x, h.y, -h.z),
 		Vector3(-h.x, -h.y, h.z), Vector3(h.x, -h.y, h.z), Vector3(h.x, h.y, h.z), Vector3(-h.x, h.y, h.z)]
-	var faces := [[1, 2, 6, 5], [4, 7, 3, 0], [3, 7, 6, 2], [4, 0, 1, 5], [5, 6, 7, 4], [0, 3, 2, 1]]
 	var t := _tile(key)
-	for idx in faces:
-		var ln: Vector3 = ((lp[idx[1]] as Vector3) - (lp[idx[0]] as Vector3)).cross((lp[idx[2]] as Vector3) - (lp[idx[0]] as Vector3)).normalized()
-		var w: Array[Vector3] = []
-		var uv: Array[Vector2] = []
-		for i in idx:
-			w.append(xform * (lp[i] as Vector3))
-			uv.append(_proj(lp[i] as Vector3, ln, t))
-		quad(key, w[0], w[1], w[2], w[3], uv[0], uv[1], uv[2], uv[3], color)
+	for f in FACES:
+		var idx: Array = FACES[f]
+		var a: Vector3 = lp[idx[0]]
+		var b: Vector3 = lp[idx[1]]
+		var c: Vector3 = lp[idx[2]]
+		var d: Vector3 = lp[idx[3]]
+		var n := (b - a).cross(c - a).normalized()
+		quad(key, xform * a, xform * b, xform * c, xform * d,
+				_proj(a, n, t), _proj(b, n, t), _proj(c, n, t), _proj(d, n, t), color)
 	if collide:
 		var shape := BoxShape3D.new()
 		shape.size = size
@@ -503,13 +534,13 @@ func rod(key: String, a: Vector3, b: Vector3, radius: float, segments := 6, colo
 func merge(other: MillKit, xform := Transform3D.IDENTITY) -> void:
 	var nb := xform.basis.inverse().transposed()
 	for key in other._surfaces:
-		var src: Array = other._surfaces[key]
+		var src := other._surfaces[key]
 		var dst := _arrays(key)
-		for i in (src[0] as PackedVector3Array).size():
-			dst[0].append(xform * (src[0][i] as Vector3))
-			dst[1].append((nb * (src[1][i] as Vector3)).normalized())
-			dst[2].append(src[2][i])
-			dst[3].append(src[3][i])
+		dst.positions.append_array(xform * src.positions)
+		for n in src.normals:
+			dst.normals.append((nb * n).normalized())
+		dst.uvs.append_array(src.uvs)
+		dst.colors.append_array(src.colors)
 	for s in other._shapes:
 		_shapes.append([s[0], xform * (s[1] as Transform3D)])
 
@@ -521,20 +552,20 @@ func has_geometry() -> bool:
 func triangle_count() -> int:
 	var n := 0
 	for key in _surfaces:
-		n += (_surfaces[key][0] as PackedVector3Array).size() / 3
+		n += _surfaces[key].positions.size() / 3
 	return n
 
 
 # --- Output ----------------------------------------------------------------------
 
 func _surface_arrays(key: String) -> Array:
-	var s: Array = _surfaces[key]
+	var s := _surfaces[key]
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = s[0]
-	arrays[Mesh.ARRAY_NORMAL] = s[1]
-	arrays[Mesh.ARRAY_TEX_UV] = s[2]
-	arrays[Mesh.ARRAY_COLOR] = s[3]
+	arrays[Mesh.ARRAY_VERTEX] = s.positions
+	arrays[Mesh.ARRAY_NORMAL] = s.normals
+	arrays[Mesh.ARRAY_TEX_UV] = s.uvs
+	arrays[Mesh.ARRAY_COLOR] = s.colors
 	var st := SurfaceTool.new()
 	st.create_from_arrays(arrays)
 	st.index()

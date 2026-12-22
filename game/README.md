@@ -15,8 +15,9 @@ Open `game/` in Godot 4.7.2, or run the Windows build in `build/`
 | Shift / Space | Run / jump; Space at a ledge up to chest height climbs onto it. Steps and kerbs are walked up |
 | Mouse | Look (Esc frees the pointer, click recaptures) |
 | V | First person / over the shoulder |
-| E | Use a door or switch, inspect a marked shelf object, or put it back |
+| E or gamepad X | Use a door or switch, inspect a marked shelf object, or put it back |
 | Drag or arrows, wheel or +/− | Turn and zoom an inspected object. Esc also puts it back. |
+| Right stick, bumpers, B | Turn, zoom and return an object on a gamepad. |
 | F | Flashlight |
 | Right / left mouse | Aim / fire (only once the character is installed, see below) |
 | F1 | Cycle graphics quality through Low, Medium, High and Ultra (remembered) |
@@ -431,8 +432,11 @@ See the [walking map](../docs/bigger-world/walk.svg) and
 [world audit](../docs/WORLD_AUDIT.md) for the new streets and doors.
 The additional checks can also run individually with
 `scripts/game-selftests.sh worker district homes`. They exercise the
-playable skeleton, both routes to the mill, six rear gates and all nine
-new house interiors.
+playable skeleton, both routes to the mill, six rear gates, two ways up
+the freight pallets and all nine new house interiors. The home test
+also turns back partway through loading, then approaches again. Use the
+[windowed light test](../docs/GRAPHICS.md#light-across-a-partition)
+to measure whether a lamp changes the other side of a solid partition.
 
 ```bash
 godot --headless --path game -- --world=town --town-selftest     # front door to the road, curbs, a porch, both ends

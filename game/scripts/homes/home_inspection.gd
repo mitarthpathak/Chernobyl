@@ -16,18 +16,16 @@ var instructions: Label
 var _distance := 1.0
 var _dragging := false
 var _active := false
-var _pad := false
 var _frozen := false
 
 
-static func open(parent: Node, item: MeshInstance3D, caption: String, pad: bool) -> void:
+static func open(parent: Node, item: MeshInstance3D, caption: String) -> void:
 	if parent.get_tree().paused or not item.is_visible_in_tree():
 		return
 	var screen := HomeInspection.new()
 	screen.name = "Inspect"
 	screen.source = item
 	screen.layer = 11
-	screen._pad = pad
 	screen.process_mode = Node.PROCESS_MODE_ALWAYS
 	# Last child so input reaches this view before the pause menu and weapon.
 	parent.add_child(screen)
@@ -186,7 +184,8 @@ func _caption(text: String) -> void:
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shade.anchor_top = 0.833
 	add_child(shade)
-	instructions = _line(PAD_HELP if _pad else MOUSE_HELP, 21, 0.935, Color("e9dfc9"))
+	var help := PAD_HELP if get_parent().gamepad_hints else MOUSE_HELP
+	instructions = _line(help, 21, 0.935, Color("e9dfc9"))
 
 
 func _line(text: String, size: int, y: float, tint: Color) -> Label:
@@ -210,8 +209,9 @@ func _input(event: InputEvent) -> void:
 	if not _active or event.is_action("toggle_fullscreen"):
 		return
 	get_viewport().set_input_as_handled()
+	get_parent().track_prompt_input(event)
+	instructions.text = PAD_HELP if get_parent().gamepad_hints else MOUSE_HELP
 	if event is InputEventJoypadButton:
-		instructions.text = PAD_HELP
 		if event.pressed:
 			match event.button_index:
 				JOY_BUTTON_LEFT_SHOULDER:
@@ -221,7 +221,6 @@ func _input(event: InputEvent) -> void:
 				JOY_BUTTON_B:
 					put_back()
 	elif event is InputEventMouseButton:
-		instructions.text = MOUSE_HELP
 		match event.button_index:
 			MOUSE_BUTTON_LEFT:
 				_dragging = event.pressed
@@ -234,7 +233,6 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventMouseMotion and _dragging:
 		_turn(event.relative * 0.009)
 	elif event is InputEventKey and event.pressed:
-		instructions.text = MOUSE_HELP
 		match event.keycode:
 			KEY_EQUAL, KEY_PLUS, KEY_KP_ADD:
 				_zoom(0.91)

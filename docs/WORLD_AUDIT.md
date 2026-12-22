@@ -28,6 +28,13 @@ from the four relevant Blender projects. I repeated the 142 views above
 and added 20 close views of road repairs and water and 12 portraits on
 each build. The camera positions and weather are matched in each pair.
 
+In the first [road sweep](../game/tools/road_views.gd) a utility pole
+hid one side of a repair. Another camera sat below the old forest floor
+and inside the new school entrance. I moved both to points on the two
+walkable grids and repeated the 20 road views in both builds. The
+[freight gate](bigger-world/yard.jpg) now shows what changed at the
+western edge of the old mill yard in daylight and fog.
+
 ## What the player sees
 
 ### W1 · The ends of Ashgrove
@@ -175,6 +182,15 @@ Garden Lane connects three more porches and the six openings behind the
 original plots. The market, school and repair shop are public landmarks.
 The garage work bay and greenhouse are open.
 
+During an offline Blender rebuild the worn paths beside several porches
+changed sides. The [street kit](../projects/03-town/tk/street_kit.py)
+chose a side from Python's per-process string hash. The result differed
+from the checked-in terrain at 524 vertices, all in the bare-earth mask.
+The [lot plan](../projects/03-town/plan.py) now records the direction.
+The path goes left at 10 and 18 Ashgrove when seen from the street.
+Rebuilding reproduces the walk in the photographs, including the original
+paths at 14. The shipped terrain did not need to change.
+
 The longer loop leads past the playground and garage court, up the brick
 stairs, over a wooded rise, then down to a boxcar, crane and timber stacks.
 Return by the original gate and county road. Both flights have sloped
@@ -188,7 +204,19 @@ over to the yard in 13 legs, and back in 14. It went both ways through
 all six original rear gates, tested 224 camera bearings and landed 14
 jumps without a fall reset. A loose plank could previously give a runner
 its own speed. Only solid architecture acts as a moving platform now.
-The loose-object test covers 20 more pieces in the new streets.
+The loose-object test covers 20 more pieces in the new streets. Kicking
+one of the market tins sent another towards a stall before its own turn.
+The test records settled positions before the first run. All 20 must have
+a run-up and move by more than a centimetre during the sweep, including
+movement from an earlier collision. The same three original props lack a
+clear run-up or flat footing. A separate stability test checks all 116.
+
+The stack of eight pallets by the freight sign gives the worker a
+1.20 m ledge. A running jump sweep can pass if the player lands safely
+beside the stack. I added two checks that require him to finish on top,
+once from a standstill and once catching the edge after takeoff. Both
+exercise the normal jump input and check the shoulder camera throughout
+the climb.
 
 ### P1 · Outdoor floor and rendering cost
 
@@ -207,6 +235,8 @@ points the capsule can no longer occupy. Three touch the tall fence,
 three the porch at 16, four the trunk beside it and one the mill gate.
 The entry at 16 and the walk through the gate both passed. Repeating
 the surveys on both versions produced identical maps for each version.
+The map from the Windows release pack also matched the updated project
+at every sample.
 
 The town import keeps 6,149 repeated objects in 1,454 MultiMeshes. 1,442
 of those use distance-limited chunks. Opaque parts of the buildings provide
@@ -222,7 +252,10 @@ with `--no-gen-cache` to profile without this cache.
 ### H1–H2 · A route through the front door
 
 [Nine ground floors at one scale](bigger-world/floors.svg) ·
-[The original house at both times](bigger-world/house.jpg)
+[The original house at both times](bigger-world/house.jpg) ·
+[Day and night inside](bigger-world/interiors.jpg) ·
+[Floor finishes](bigger-world/prints.jpg) ·
+[The narrow kitchens](bigger-world/pantry.jpg)
 
 All ten detached domestic buildings now have accessible interiors, counting
 the original at 14. The six other houses off Ashgrove and Mill Road and the
@@ -249,6 +282,24 @@ window spots share HouseLights and HouseDaylight with 14. Their render
 layers isolate neighbouring houses. Their shadow maps separate rooms
 within one house.
 
+I checked direct light on [both sides of solid partitions](bigger-world/walls.jpg)
+using [three lamp settings](GRAPHICS.md#light-across-a-partition).
+The first pass looked straight at a bookcase in the villa, so I repeated
+the check above the shelves in every home. With clear daylight on High
+and night fog on Low, all 120 comparisons passed in GL Compatibility.
+There were 15 partitions, two sides, two camera heights and two times
+of day. I independently read back the 360 saved PNGs. A lamp across the
+partition changed the mean absolute channel value by at most 0.48 out
+of 255. The lamp in the same room changed it by at least 15.97.
+
+There was a sharp rectangle of warm light on the living room wall in
+three of the night views. I switched off every lamp except the hall
+light and covered the doorway with a temporary shadow caster. At
+10 Garden Lane the result matched the lights-off image pixel for pixel.
+At 16 Ashgrove and 3 Mill Road the mean absolute difference over the
+frame fell below 0.024. The light was travelling through the opening.
+I kept the original spill. The test blocker exists only in that capture.
+
 On the sheet every front door faces the reader. I drew the walls from
 the collision boxes below the sill, the windows from the Blender opening
 list, and the furniture footprints from the meshes placed by the room
@@ -266,12 +317,86 @@ room rugs and kitchen floors. The bedroom never repeats the living room
 rug. The house test checks the materials assigned to the meshes and
 compares every room after the floor has been released and built again.
 
-[TownHomes](../game/scripts/homes/town_homes.gd) starts preparing shared
-resources within 8.6 m. It builds one room per frame within 6 m and
-finishes immediately at close range. The player and the active camera
-both count. Beyond 8.6 m, or 11.6 m with an open door, the floor is freed
-and the window backing returns. The door, threshold and outer walls stay.
-The small shared furniture library is reused for subsequent visits.
+From the kitchen door at 6 Garden Lane the cooker is almost out of sight.
+The first views left a long stretch of bare tiles under the crockery.
+I fitted a low painted cabinet with a brass samovar, tray and tea glasses.
+The other long, narrow kitchen has a roll-top bread box and a set of
+preserving jars. The address chooses the contents. The rack needs an
+uninterrupted patch of wall clear of the fridge, table and radiator.
+Both cabinets have solid bases. The pieces on top are fixed.
+
+The first photograph at 10 Garden Lane showed the chair in front of the
+bread box. The table and cabinet were 73 mm apart. The meshes cleared
+each other, but the player failed a walk to the worktop. The shelf
+position now determines how far along the window to put the table. The
+gap measures 849 mm beside the table and 1,025 mm beside the chair.
+Both counter walks pass, including the turn and return to the doorway.
+
+The first approach used to convert three colour images to normals while
+the player was walking. Mint tile now uses the original house normal and
+roughness maps. The two [decal normals](../projects/03-town/domestic/relief.gd)
+use opacity as well as colour to keep the surrounding paint smooth.
+I ran the [approach profiler](../game/tools/home_load.gd) six times per
+version at 60 fixed steps per second, headless with empty user directories.
+I varied the first address and alternated run order. Preparing the three
+finishes took a median 118.84 ms in total before baking and 3.02 ms after.
+The median cost of the slowest finish fell from 53.82 to 2.22 ms.
+One finish still took 18.90 ms in the slowest run. These are synchronous
+calls across several frames, excluding rendering and the furniture model.
+
+The [close views of the walls](bigger-world/finishes.jpg) showed the
+same patch of flaking paint on glazed tile and varnished panelling at
+several addresses. I kept it on paint and paper, moved it above the trim
+and varied its size and position using the house seed. The old surface
+failed a vertex check in every new home. The revised surfaces passed
+that check in all nine. The furniture still receives the same random draws.
+
+[TownHomes](../game/scripts/homes/town_homes.gd) starts reading the
+furniture and seven texture files in the background within 8.6 m. It
+instantiates the furniture library on the main thread. Within 6 m it
+builds one room per frame. Coming within 1.85 m completes the floor
+immediately, even on a teleport. The player and the active camera both
+count. Beyond 8.6 m, or 11.6 m with an open door, the floor is freed and
+the window backing returns. The door, threshold and outer walls stay.
+The nine homes share one furniture library.
+
+I compared the two loading methods with the finished maps held constant.
+The [12 paired runs](bigger-world/approach.csv) each used an empty
+user directory and a real-time 60 FPS cap so the loader could work
+between frames. I timed the main thread inside the preparation calls
+and two circuits of 48 rooms, excluding rendering. The median total
+preparation time fell from 32.95 to 1.34 ms and the slowest call in a
+typical run from 16.39 to 1.16 ms. Both took four calls at the median.
+Building a room still takes time. The median of the slowest room per
+first circuit went from 9.08 to 9.58 ms. The worst return visit with
+background loading took 55.30 ms. These measurements cannot guarantee
+a smooth frame on every doorstep.
+
+At 7.35 m from 12 Ashgrove I moved the camera away after one frame.
+All eight requests completed and no floor appeared. In separate runs
+I moved straight to the steps and closed the scene during a pending
+load. The first run had a complete floor on the next frame. The second
+released the requests without any resource warnings.
+
+I also left the player at 14 and sent the free camera to each entrance.
+It turned back after two frames, while the floor was still under construction.
+All nine incomplete floors were freed and the windows kept their backing.
+On the second approach each room took one frame to assemble. The complete
+interior appeared in place of the backing on the last frame. Returning
+to 14 released the floors and restored the original window light count.
+
+I repeated the [camera walk](../game/tools/home_load.gd) for 25 circuits
+starting at 12 Ashgrove. Each floor was cancelled after two rooms and
+then revisited, alternating between walking up to the door and moving
+straight to the steps. All 225 cancellations and 225 completed visits
+released their floors. After every circuit there were 2,442 resources
+and ten original daylight windows. The first circuit had one extra
+node. I traced it to an existing audio player finishing playback.
+Circuits 2–25 ended with 10,505 nodes and 23,358 objects. Godot's static
+memory counter varied by 1,728 bytes across those 24 readings. A second
+run of 26 circuits starting at 6 Garden Lane covered another 234 visits
+and 234 cancellations. The final counts matched the first run. These
+headless checks cannot measure graphics memory.
 
 I reviewed the porch, hall and four side rooms in clear daylight and
 night fog at every new address. This exposed four stacks of timber
@@ -285,6 +410,9 @@ visits the five rooms and returns to the road. It covers 45 room visits,
 720 camera bearings, paired door movement and cleanup after travelling away.
 
 ### H3 · Switches and shelf objects
+
+[Light switch and inspection views](bigger-world/interactions.jpg) ·
+[Keyboard and gamepad at 12 Ashgrove](bigger-world/controls.jpg)
 
 Each of the nine new halls has an enamel mug alongside a radio, camera
 or alarm clock. Face an object within 1.42 m. A small diamond marks which
@@ -302,10 +430,32 @@ the block until the session ends. I checked 48 circuits, including three
 cross passages, and turned and returned all 18 objects. I also tested
 blocked reaches through solid walls. These runs used simulated inputs.
 
+The porch used to say **E** even after **X** opened the door at 12.
+At the shelf, moving a stick after using the keyboard left the old
+hint on screen. The [input handler](../game/scripts/feel/game_feel.gd)
+now records the device before mouse look consumes the event. Inspection
+updates the same setting while the world is paused. A stick movement
+of 0.03 left the keyboard hint in place. A movement of 0.72 changed
+it to **X** before the button press. I reproduced four stale hints at
+12 and then checked 23 actions and labels at each of the nine homes.
+All 207 passed. The regular house walk now opens each door with **E**,
+returns through it with **X** and checks both sets of controls at the shelf.
+I also switched devices at four doors in the original house and at the
+mill fire door, radio and reading panel. Opening the fire door revealed
+the spinning hall. Closing it with the keyboard hid the hall again.
+
 At 15 Ashgrove the camera could slip out of the narrow hall and lose the
 mug. A shorter shoulder offset and a low carry make the shelf visible.
 Aiming restores the normal sight picture. The first low pose left the
 support hand 164 mm off the grip. Both arms now share the change in reach.
+
+The house-only `--feel-shots` sequence moved the camera to the street
+outside its playable floor. This left the location card over empty space.
+The house build now photographs the hallway at 14. The town still uses
+the road. I checked [both interfaces](bigger-world/interface.jpg) in
+two seven-shot sequences, including the existing
+`created by mitarthpathak` credit in Settings. The change is confined
+to the command-line photographer.
 
 ### C1 · The millworker
 
@@ -343,10 +493,27 @@ the cuffs or a pocket flap. The hand measurements refer to the joints
 and grip target. They cannot exclude every contact between glove and
 stock during a transition.
 
+Opening the six motion files on a fresh installation also loaded the
+old body six times. The importer now skips the mesh in those six scenes.
+I serialised each rest, parent and local pose, the animation settings
+and the tracks, target paths, interpolation, times, values and transitions.
+All six dumps matched byte for byte across 936 tracks and 6,511 keys.
+A headless read and dump of the six sources fell from 1.48 s to 0.16 s
+and from 255,752 to 64,112 KiB peak RSS in this isolated check. The
+[worker test](../game/scripts/worker_test.gd) inspects the actual scene
+nodes even when the fitted animations are already cached.
+
+I also compared the 36 extracted clip textures with the six originals.
+Each copy matched, and the updated clip scenes had no dependencies on
+those copies. The [Town export preset](../game/export_presets.cfg) leaves
+them out. The editor keeps the source files. I opened the Windows pack,
+counted six original maps and zero copies, and loaded all six animations.
+
 ### G1 · Street surfaces, light and silhouettes
 
 [Street comparisons](bigger-world/street.jpg) ·
 [Market and school](bigger-world/west-end.jpg) ·
+[Allotments and Garden Lane](bigger-world/gardens.jpg) ·
 [Freight and workshop](bigger-world/freight.jpg)
 
 The five straight road patches now have chipped edges, rubbed aggregate
@@ -409,6 +576,26 @@ instanced triangles using 1,160 unique triangles. A bounding rectangle
 skips expensive distance tests outside the planted strip. The same random
 offsets are consumed so that the scatter keeps its positions.
 
+Two launches with identical inputs produced nine different meshes in the
+heaps of dumped furniture at the woodland edge. [FlyTipping](../game/scripts/world/fly_tipping.gd)
+used the global shuffle to choose the pieces. Picking without replacement
+from its own seeded generator keeps the scene repeatable. I loaded the
+town and all nine floors twice and compared 1,797 mesh instances and
+2,402 collision shapes. All paths and contents matched.
+
+The east wing alone could take a second to build. The closed ends of
+pipes, bottles and turned parts ran through the tangent generator as
+quads with two corners in the same place. [MillKit](../game/scripts/mill/mill_kit.gd)
+now emits only the surviving triangle. Each material has typed vertex
+buffers. Cloth uses one pass to measure the folds for its texture coordinates.
+
+In the headless comparison above, counting each distinct surface once,
+this removed 44,749 collapsed triangles from 1,306,624. I expanded the
+indices and compared the remaining triangles in order. Positions, normals,
+UVs, colours and collision shapes matched. Tangent directions changed by
+at most 0.013° with no reversal of handedness. The mill test checks both
+kinds of end cap, including winding and the number of indexed triangles.
+
 A sweep through all four settings exposed a resolution reversal on
 Compatibility. High and Ultra inherited the town's 58% Low scale, below
 Medium's 72%. [GraphicsQuality](../game/scripts/graphics/graphics_quality.gd)
@@ -416,3 +603,49 @@ now separates full resolution and foliage detail from the lighting features
 that need Forward+. Colour separation at the corners stays under a pixel
 per channel to protect thin rails and shop lettering. See the
 [change log](CHANGELOG_BIGGER_WORLD.md) for the measurements and limits.
+
+The seven room reflection probes shared an atlas with 64 slots. I kept
+the same probe resolution and reserved eight slots. In a separate
+seven-probe scene at 192 × 108 this freed 224 MiB in Compatibility and
+420 MiB in Forward+ according to Godot. The full town has other costs.
+The [Vulkan exit warning](GRAPHICS.md#room-reflections) still occurs
+with either atlas size and with the unmodified house.
+
+A short capture could exit while existing sound buffers were still in
+use. A 12-frame hallway run left four audio objects in the engine log.
+The four built-in capture modes now use the self-tests' shutdown helper
+after saving the last frame. I repeated the 20 images from `--shots`,
+`--preset-shots`, `--gfx-shots` and `--feel-shots`. The audio objects
+were released in every case. This only affects command-line captures.
+
+### P1 · Measured cost and remaining limits
+
+[Six-run medians](CHANGELOG_BIGGER_WORLD.md#performance-on-the-same-machine) ·
+[Camera ranges](bigger-world/frame-rate.svg) ·
+[Measurements](bigger-world/performance.csv)
+
+On the same Linux software renderer, median peak memory on repeat
+town launches fell from 3,550 to 3,132 MiB. The time until the loading
+screen cleared fell from 19.88 to 14.49 seconds. Fresh launches improved
+too. A separate test with the same 509 MiB of old shader variants in
+each game data directory reached 7,654.5 and 7,535.8 MiB respectively.
+The amount of existing cache matters to the memory estimate.
+
+The five-camera rate rose from 2.75 to 4.56 FPS. Most of the saving was
+at 14 Ashgrove and on Mill Road. Three individual views were slower at
+the median. The largest local drop was looking west, from 6.24 to 5.48
+FPS. This sightline now reaches into the square and needs about 536
+more draw calls per frame. It is the first place I would profile on a
+dedicated GPU. These runs measured software GL on Low. They cannot
+establish frame pacing, dedicated VRAM or Forward+ shadows on a gaming PC.
+
+In the [second comparison](CHANGELOG_BIGGER_WORLD.md#recheck-after-the-controller-changes)
+I reversed the launch order and checked the final input code on a
+fresh cloud instance. Repeat launches still used less RAM and reached
+the street sooner. Looking west remained the biggest local slowdown.
+
+The original house keeps its upstairs rooms. The nine additional
+interiors stop at the ground floor. The school, shops and bookshop flat
+remain exterior landmarks. Three existing loose objects lack a clear
+run-up. The [remaining hardware checks](CHANGELOG_BIGGER_WORLD.md#still-worth-checking-on-a-gaming-pc)
+cover controller input, tight poses and the Vulkan exit warning.

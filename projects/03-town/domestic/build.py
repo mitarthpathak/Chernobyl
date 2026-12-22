@@ -24,6 +24,7 @@ import bedroom
 import hall
 import housekeeping
 import kitchen
+import pantry
 import plumbing
 import parlour
 import sundries
@@ -73,6 +74,8 @@ def pieces():
         "Shade": sundries.lamp_shade(1),
         "Globe": sundries.lamp_shade(0),
         **{f"Frame{i}": sundries.frame(0.69, 0.47, i) for i in range(4)},
+        "TeaStand": pantry.sideboard(True),
+        "BreadBin": pantry.sideboard(False),
     }
 
 
