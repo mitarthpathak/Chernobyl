@@ -200,6 +200,8 @@ func player_has_control() -> bool:
 
 
 func _input(event: InputEvent) -> void:
+	# Mouse look consumes motion before unhandled input can see it.
+	main.track_prompt_input(event)
 	if event.is_action_pressed("pause") and not event.is_echo():
 		if menu.handle_pause():
 			get_viewport().set_input_as_handled()

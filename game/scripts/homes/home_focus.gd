@@ -9,7 +9,6 @@ const ITEMS := {
 const REACH := 1.42
 
 var homes: TownHomes
-var _pad := false
 
 
 static func attach(world: TownHomes) -> HomeFocus:
@@ -20,13 +19,6 @@ static func attach(world: TownHomes) -> HomeFocus:
 	world.main._prompt.add_child(control)
 	control.hide()
 	return control
-
-
-func _input(event: InputEvent) -> void:
-	if event is InputEventJoypadButton:
-		_pad = true
-	elif event is InputEventKey or event is InputEventMouseMotion:
-		_pad = false
 
 
 func _draw() -> void:
@@ -102,7 +94,7 @@ func hint() -> String:
 	var pixel := get_viewport().get_camera_3d().unproject_position(_target(node))
 	global_position = pixel.round()
 	show()
-	var key := "X" if _pad else "E"
+	var key: String = homes.main.interact_key
 	if node is HomeRocker:
 		var room: String = node.room.to_lower() if node.room != "Bath" else "bathroom"
 		if room == "living":
@@ -126,5 +118,5 @@ func interact() -> bool:
 		var label: String = ITEMS[node.get_meta("home_piece")]
 		homes.main._prompt.text = ""
 		hide()
-		HomeInspection.open(homes.main, node as MeshInstance3D, label, _pad)
+		HomeInspection.open(homes.main, node as MeshInstance3D, label)
 	return true

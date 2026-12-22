@@ -110,6 +110,7 @@ var _hint_time := 0.0
 var _panel: PanelContainer
 var _panel_title: Label
 var _panel_text: Label
+var _panel_close: Label
 var _reading := false
 var _streams := {}
 var _sheet_mat: ShaderMaterial
@@ -761,12 +762,11 @@ func _make_ui() -> void:
 	_panel_text.add_theme_color_override("font_color", Color(0.16, 0.13, 0.11))
 	_panel_text.custom_minimum_size = Vector2(584, 0)
 	box.add_child(_panel_text)
-	var close := Label.new()
-	close.text = "E  put it down"
-	close.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	close.add_theme_font_size_override("font_size", 14)
-	close.add_theme_color_override("font_color", Color(0.35, 0.3, 0.25))
-	box.add_child(close)
+	_panel_close = Label.new()
+	_panel_close.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_panel_close.add_theme_font_size_override("font_size", 14)
+	_panel_close.add_theme_color_override("font_color", Color(0.35, 0.3, 0.25))
+	box.add_child(_panel_close)
 
 
 func show_hint(text: String, seconds := 4.0) -> void:
@@ -999,6 +999,7 @@ func _nearest() -> Dictionary:
 
 func _update_prompt() -> void:
 	if _reading:
+		_panel_close.text = "%s  put it down" % main.interact_key
 		_prompt.text = ""
 		return
 	if player == null or not player.is_physics_processing():
@@ -1007,11 +1008,13 @@ func _update_prompt() -> void:
 	var n := _nearest()
 	match n.get("kind", ""):
 		"door":
-			_prompt.text = "E  %s %s" % ["Close" if n["item"]["open"] else "Open", (n["item"]["label"] as String).to_lower()]
+			var action := "Close" if n["item"]["open"] else "Open"
+			var label: String = n["item"]["label"]
+			_prompt.text = "%s  %s %s" % [main.interact_key, action, label.to_lower()]
 		"note":
-			_prompt.text = "E  Read: %s" % n["item"]["title"]
+			_prompt.text = "%s  Read: %s" % [main.interact_key, n["item"]["title"]]
 		"radio":
-			_prompt.text = "E  Turn the radio %s" % ("off" if _radio_on else "on")
+			_prompt.text = "%s  Turn the radio %s" % [main.interact_key, "off" if _radio_on else "on"]
 		_:
 			_prompt.text = ""
 
