@@ -11,6 +11,8 @@ under the applicable OpenAI terms. No third-party CC0 licence is claimed.
 | --- | --- |
 | `altocumulus.png`, `stratus.png` | Original 1774 × 887 autumn cloud plates for open sky and overcast, sampled together for the sky and reflections. |
 | `macadam.png`, `aggregate.png`, `rainfall.png` | Asphalt, eroded concrete and the water coverage mask, 1254 × 1254 each. |
+| `sill.png`, `eggshell.png`, `sheathing.png`, `shingle.png` | Nine courses of worn clapboard, chalked trim paint, decking and asphalt shingles. The lap tile uses 1254 × 1014 pixels of the original plate. |
+| `kiln.png`, `enamel.png` | Fired brick in a running bond (1254 × 1150), chipped industrial paint (1254 × 1254). |
 
 For a surface called `name.png`, `name_n.png` contains tangent normals
 and `name_orm.png` packs cavities in red and roughness in green. The blue

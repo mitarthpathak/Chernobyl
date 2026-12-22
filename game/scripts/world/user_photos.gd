@@ -34,7 +34,6 @@ const REPLACE := {
 ## material name -> the user's photo (materials whose texture is not a file of their own)
 const BY_MATERIAL := {
 	"door": "door_wood_weathered.png", "lawn_dead": "lawn_dead.png",
-	"wood_weathered": "pallet_wood.png",
 }
 ## photos whose old texture held other things (an atlas): never swapped by name
 const NOT_BY_NAME := ["leaf_atlas.png", "house_numbers.png", "leaf_litter.png"]
@@ -216,6 +215,9 @@ static func swap_all(root: Node) -> Dictionary:
 
 
 static func _swap(m: BaseMaterial3D) -> bool:
+	# These materials already carry matching normal and roughness data.
+	if m.albedo_texture and m.albedo_texture.resource_path.begins_with(SurfacePlates.DIRECTORY):
+		return false
 	var name := _for(m.albedo_texture)
 	if name == "" and BY_MATERIAL.has(m.resource_name):
 		name = BY_MATERIAL[m.resource_name]

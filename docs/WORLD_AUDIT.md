@@ -10,6 +10,7 @@ and 17:00 Clear. The earlier Bigger World survey starts below.
 | --- | --- |
 | Looking up from the junction, even a clear morning had a flat grey sky on Compatibility. | The [sky](TIME_WEATHER.md) now renders both cloud exposures in the full-resolution pass, with the same lighting in reflections. |
 | The photo swap left a uniform roughness on asphalt. The repairs and pavements caught the same broad highlight. | [Paving](../game/scripts/world/shaders/paving.gdshader) now combines the photographed grain with a separate water mask in metres. The sun dries the exposed stones before the hollows. High and Ultra sample a second area of the mask for longer variations. The broken slab and five repairs keep their existing shapes. |
+| In the porch views, a stripe crossed the middle of each wooden board. Flat metal and pale mortar both looked raised. | [SurfacePlates](../game/scripts/world/surface_plates.gd) matches the nine photographed courses to the two different sets of wall UVs. It preserves the paint tint for each lot. The offline bake uses clay colour to set mortar back into the wall. Casings and the original porch also get separate paint and timber finishes. |
 
 ## Bigger World survey
 

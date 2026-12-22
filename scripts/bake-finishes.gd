@@ -9,6 +9,12 @@ const PATH := "res://assets/finishes/"
 const SETTINGS := {
 	"macadam": [2.4, 0.78, 0.17, 1.4],
 	"aggregate": [2.05, 0.81, 0.14, 1.25],
+	"sill": [2.65, 0.69, 0.24, 1.67],
+	"sheathing": [2.15, 0.75, 0.18, 1.65],
+	"kiln": [2.65, 0.84, 0.12, 1.8],
+	"shingle": [1.84, 0.81, 0.11, 1.5],
+	"eggshell": [1.76, 0.67, 0.22, 1.42],
+	"enamel": [1.69, 0.43, 0.42, 1.39],
 }
 
 
@@ -33,14 +39,30 @@ func _blur(light: Image, scale: int) -> PackedByteArray:
 	return small.get_data()
 
 
+# In these red bricks, light mortar sits behind the face. Use the red
+# component in excess of green as a clay mask, independent of brightness.
+func _clay_weight(src: Image, size: Vector2i) -> PackedByteArray:
+	var clay := src.duplicate() as Image
+	clay.convert(Image.FORMAT_RGB8)
+	clay.resize(size.x, size.y, Image.INTERPOLATE_LANCZOS)
+	var weights := PackedByteArray()
+	weights.resize(size.x * size.y)
+	var rgb := clay.get_data()
+	for i in weights.size():
+		var chroma := float(rgb[3 * i] - rgb[3 * i + 1])
+		weights[i] = roundi(255.0 * smoothstep(10.0, 45.0, chroma))
+	return _blur(Image.create_from_data(size.x, size.y, false, Image.FORMAT_L8, weights), 3)
+
+
 func _bake(key: String, settings: Array) -> bool:
 	var src := Image.new()
 	if src.load_png_from_buffer(FileAccess.get_file_as_bytes(PATH + key + ".png")) != OK:
 		return false
-	src.convert(Image.FORMAT_L8)
 	var size := src.get_size()
 	var scale := minf(1.0, 1024.0 / maxi(size.x, size.y))
 	size = Vector2i(Vector2(size) * scale)
+	var clay := _clay_weight(src, size) if key == "kiln" else PackedByteArray()
+	src.convert(Image.FORMAT_L8)
 	src.resize(size.x, size.y, Image.INTERPOLATE_LANCZOS)
 	var grain := src.get_data()
 	var middle := _blur(src, 4)
@@ -54,6 +76,8 @@ func _bake(key: String, settings: Array) -> bool:
 	for i in grain.size():
 		var pores := (grain[i] - middle[i]) / 255.0
 		var joints := (middle[i] - broad[i]) / 255.0
+		if not clay.is_empty():
+			joints = joints * 0.18 + (clay[i] / 255.0 - 0.8) * 0.31
 		var cavity := clampf(-pores - 0.74 * joints, 0.0, 0.42)
 		var polish := clampf(2.9 * joints + 0.9 * pores, -1.0, 1.0)
 		var rough: float = settings[1] - settings[2] * polish
