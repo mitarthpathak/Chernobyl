@@ -411,7 +411,8 @@ visits the five rooms and returns to the road. It covers 45 room visits,
 
 ### H3 · Switches and shelf objects
 
-[Light switch and inspection views](bigger-world/interactions.jpg)
+[Light switch and inspection views](bigger-world/interactions.jpg) ·
+[Keyboard and gamepad at 12 Ashgrove](bigger-world/controls.jpg)
 
 Each of the nine new halls has an enamel mug alongside a radio, camera
 or alarm clock. Face an object within 1.42 m. A small diamond marks which
@@ -439,6 +440,9 @@ it to **X** before the button press. I reproduced four stale hints at
 12 and then checked 23 actions and labels at each of the nine homes.
 All 207 passed. The regular house walk now opens each door with **E**,
 returns through it with **X** and checks both sets of controls at the shelf.
+I also switched devices at four doors in the original house and at the
+mill fire door, radio and reading panel. Opening the fire door revealed
+the spinning hall. Closing it with the keyboard hid the hall again.
 
 At 15 Ashgrove the camera could slip out of the narrow hall and lose the
 mug. A shorter shoulder offset and a low carry make the shelf visible.

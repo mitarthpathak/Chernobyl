@@ -85,6 +85,10 @@ floors of the new interiors and the flat over the bookshop remain scenery.
   Flaking paint stays above the panelling, kitchen tiles and skirting.
   The mint tiles use the original house normals and roughness. The paint
   and water marks use two new normals made from the existing decals.
+* **At 12 Ashgrove** [switch from mouse to gamepad](bigger-world/controls.jpg).
+  The door, light switch and enamel mug now show **X** when you move a
+  stick. A little stick drift leaves the **E** prompt alone. The bumpers
+  zoom while inspecting an object. Press **B** to put it back.
 * **At 6 and 10 Garden Lane** compare the [two kitchens](bigger-world/pantry.jpg).
   A brass samovar, tea glasses, bread box and jars sit on fitted cabinets
   below the crockery. The table in the narrow aisle has moved. Both worktops
@@ -181,7 +185,7 @@ and 6,511 keys** survived the import change. The [rig test](../game/scripts/work
 checks the exported resources when run from the pack.
 
 The packed data file went from **801.6 to 715.0 MiB** (840,570,096 to
-749,742,676 bytes), a reduction of 86.6 MiB or 10.8%. The x86-64
+749,744,740 bytes), a reduction of 86.6 MiB or 10.8%. The x86-64
 executable is 109,268,480 bytes. I loaded the pack directly with Linux
 Godot and ran the town test. I ran all 17 tests again using the Windows
 executable under Wine 10 at 60 fixed steps per second. All 179 checks
