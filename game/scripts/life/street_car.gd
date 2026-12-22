@@ -93,7 +93,7 @@ func _lamp(part: String) -> StandardMaterial3D:
 		"lens":
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			m.albedo_color = Color(0.80, 0.83, 0.85, 0.24)
-			m.emission_enabled = false
+			m.emission = Color(1.0, 0.88, 0.66)
 		"bulb":
 			m.albedo_color = Color(0.93, 0.91, 0.85)
 			m.emission = Color(1.0, 0.86, 0.62)
@@ -272,11 +272,11 @@ func start(beams: bool) -> void:
 		l.position = Vector3(x, 0.66, front + 0.02)
 		l.rotation = Vector3(deg_to_rad(-4.0), PI + (0.03 if x < 0.0 else -0.03), 0.0)
 		l.spot_range = 26.0
-		l.spot_angle = 27.0
-		l.spot_attenuation = 1.1
-		l.spot_angle_attenuation = 0.7
+		l.spot_angle = 36.0
+		l.spot_attenuation = 1.0
+		l.spot_angle_attenuation = 0.42              # bright in the middle, no edge on the road
 		l.light_color = Color(1.0, 0.87, 0.68)
-		l.light_energy = 7.0
+		l.light_energy = 11.0
 		l.light_volumetric_fog_energy = 1.6
 		l.light_bake_mode = Light3D.BAKE_DISABLED
 		l.distance_fade_enabled = true
@@ -323,6 +323,10 @@ func set_lamps(on: bool) -> void:
 		l.visible = on
 	if _lamps.has("bulb"):
 		_lamps["bulb"].emission_energy_multiplier = 5.0 if on else 0.0
+	if _lamps.has("lens"):
+		# lit, the whole reflector glows behind the glass
+		_lamps["lens"].albedo_color.a = 0.72 if on else 0.24
+		_lamps["lens"].emission_energy_multiplier = 3.0 if on else 0.0
 	if _lamps.has("amber"):
 		_lamps["amber"].emission_energy_multiplier = 0.7 if on else 0.0
 

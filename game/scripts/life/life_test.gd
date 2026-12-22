@@ -234,6 +234,11 @@ static func _faces(folk: Townsfolk, player: CharacterBody3D) -> void:
 		var gap := absf(rad_to_deg(angle_difference(atan2(f.x, f.z), atan2(to.x, to.z))))
 		worst = maxf(worst, gap)
 		say(gap < 24.0, "%s looks at the player (%.0f degrees off; %s, clip %s, weight %.2f, yaw %.2f)" % [p.name, gap, p.state, p._clip, p._look, p._look_yaw])
+	# solid to the player, not to the camera arm or a bullet
+	var from := Transform3D(player.global_basis, p.global_position + p.global_basis * Vector3(0, 0.1, 1.5))
+	say(player.test_move(from, p.global_position - from.origin + Vector3(0, 0.1, 0)), "the player cannot walk through %s" % p.name)
+	var ray := PhysicsRayQueryParameters3D.create(from.origin + Vector3(0, 1.2, 0), p.global_position + Vector3(0, 1.3, 0), 1 | 4)
+	say(p.get_world_3d().direct_space_state.intersect_ray(ray).is_empty(), "the camera and shots pass")
 	player.set_physics_process(true)
 	player.global_position = Vector3(3.0, 0.5, -3.0)
 

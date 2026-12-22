@@ -4,6 +4,12 @@ Chernobyl has neighbours. The code is in `game/scripts/life/`; the models come
 from [projects/06-townsfolk](../projects/06-townsfolk/README.md) and
 [projects/07-traffic](../projects/07-traffic/README.md).
 
+![Ruth and Carol on the corner of Mill Road, Marcus coming up the pavement](../game/screenshots/life/corner_day.png)
+
+![Paul's pickup on Orchard Road, past the market square](../game/screenshots/life/pickup_day.png)
+
+![The sedan on Ashgrove at three in the morning](../game/screenshots/life/sedan_night.png)
+
 | File | What it does |
 | --- | --- |
 | `townsfolk.gd` | Who is out, where, and at what hours (`CAST`) |
