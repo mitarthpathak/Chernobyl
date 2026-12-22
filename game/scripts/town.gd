@@ -201,6 +201,8 @@ func _ready() -> void:
 	await LoadingScreen.step("Wind and leaves")
 	await MillInterior.attach(self)     # the way into the mill, and its inside (scripts/mill/)
 	await WorldPass.attach(self)        # detail, cars, the open Mill Road (scripts/world/)
+	if Townsfolk.wanted():
+		await Townsfolk.come_out(self)  # people in the streets and cars on the road (scripts/life/)
 	for c: Array in _late_cylinders:
 		_cylinder_body(town, c[3], c[0], c[1], c[2])
 	stats["bodies"] += _late_cylinders.size()

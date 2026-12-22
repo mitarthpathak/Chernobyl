@@ -11,7 +11,7 @@ extends CanvasLayer
 
 ## How many steps a load has (the step() calls from main.gd, town.gd, the
 ## mill and the world pass); the bar is the share of them done.
-const STEPS := 34
+const STEPS := 36
 ## Draw a new frame after a step only when this long has passed since the last
 ## one (ms): the bar still moves smoothly, without a frame after every small step.
 const FRAME_EVERY := 250

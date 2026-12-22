@@ -23,6 +23,14 @@ Blender, Pillow, NumPy and gdtoolkit are build or test tools.
 | [Frame rates](bigger-world/frame-rate.svg) | Original vector chart of the [repeat measurements](bigger-world/performance.csv) from five cameras. |
 | Comparison photographs | Captures of this project taken in Godot 4.7.2. Captions and contact sheets were assembled with ImageMagick. |
 
+## People and cars in the streets
+
+| Work | Source and provenance |
+| --- | --- |
+| Twelve townspeople and their motion ([game/assets/people](../game/assets/people/)) | [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) avatars and animations, copyright 2020 Microsoft, under the [MIT licence](../game/assets/people/LICENSE-Rocketbox.md). Modelled by artists and textured from photographs. Which avatar plays whom is in [cast.json](../projects/06-townsfolk/cast.json). Changed here: heads rounded, textures converted and resized, clips copied to one skeleton for each sex ([build.py](../projects/06-townsfolk/build.py), [textures.py](../projects/06-townsfolk/textures.py)). |
+| Sedan, wagon and pickup ([game/assets/cars](../game/assets/cars/)) | Original geometry from the [Blender script](../projects/07-traffic/build.py). No real make is copied. The licence plates reuse the town's invented ones. |
+| Engine, tyre and horn sounds | Synthesised by [make_audio.py](../projects/07-traffic/make_audio.py). |
+
 ## Materials and models already in the project
 
 | Source in this checkout | Provenance and use |
