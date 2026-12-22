@@ -6,8 +6,8 @@ extends Node
 ##
 ## - **Post-processing** (post_fx.gdshader): fine film grain that sits in the
 ##   shadows, a soft vignette, a cool-shadow / warm-light split tone and a
-##   gentle contrast curve; on High also a trace of chromatic aberration at
-##   the edges of the frame.
+##   gentle shoulder. The detailed presets restore low-contrast texture
+##   and soften jagged GL silhouettes without touching the menus.
 ## - **The flashlight** gets a real beam pattern: a hot centre, a darker band,
 ##   the bright ring of the reflector, a dim spill, and a lens that has not
 ##   been cleaned (light_projector).
@@ -107,9 +107,8 @@ func _make_post() -> void:
 	post.material = _post_mat
 	layer.add_child(post)
 	post.visible = not "--no-post" in OS.get_cmdline_user_args()
-	if "--no-grain" in OS.get_cmdline_user_args():    # comparison captures: no grain or fringes
+	if "--no-grain" in OS.get_cmdline_user_args():    # comparison captures without grain
 		_post_mat.set_shader_parameter("grain", 0.0)
-		_post_mat.set_shader_parameter("aberration", 0.0)
 
 
 # --- The flashlight ----------------------------------------------------------------------------
@@ -558,7 +557,8 @@ func _apply_quality(q: String) -> void:
 	_quality = q
 	var high := GraphicsQuality.advanced(q)
 	var detailed := GraphicsQuality.detailed(q)
-	_post_mat.set_shader_parameter("high", detailed)
+	_post_mat.set_shader_parameter("detailed", detailed)
+	_post_mat.set_shader_parameter("filter_edges", detailed and not GraphicsQuality.forward_plus())
 	for v in mist:
 		v.visible = high
 	var filtering := Viewport.ANISOTROPY_8X if q == "medium" else Viewport.ANISOTROPY_4X
@@ -649,6 +649,8 @@ func _self_test() -> void:
 	await _wait(3)
 	good = (cam.attributes == _attributes) == forward and env.volumetric_fog_enabled == forward
 	good = good and env.fog_enabled != forward and viewport.use_taa == forward
+	good = good and _post_mat.get_shader_parameter("detailed")
+	good = good and _post_mat.get_shader_parameter("filter_edges") != forward
 	good = good and is_equal_approx(viewport.scaling_3d_scale, 1.0)
 	good = good and viewport.anisotropic_filtering_level == Viewport.ANISOTROPY_16X
 	if forward:
@@ -666,6 +668,8 @@ func _self_test() -> void:
 	main.call("set_quality", "medium")
 	await _wait(3)
 	good = not env.volumetric_fog_enabled and viewport.anisotropic_filtering_level == Viewport.ANISOTROPY_8X
+	good = good and not _post_mat.get_shader_parameter("detailed")
+	good = good and not _post_mat.get_shader_parameter("filter_edges")
 	good = good and is_equal_approx(viewport.scaling_3d_scale, 0.72 if town else 0.86)
 	good = good and viewport.msaa_3d == Viewport.MSAA_DISABLED
 	ok = ok and good

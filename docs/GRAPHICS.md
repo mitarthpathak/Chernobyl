@@ -21,7 +21,8 @@ the menu, command-line overrides and recommended hardware.
 | Compatibility MSAA | Off | Off | Off | 2× |
 | Forward+ fog | Distance | Distance | Volumetric, 96 | Volumetric, 128 |
 | Forward+ depth of field, SSR and SSIL | Off | Off | On | On |
-| Lens colour separation | Off | Off | ≤ 0.75 px horizontally | ≤ 0.75 px horizontally |
+| Texture contrast recovery | Off | Off | On | On |
+| Compatibility edge filtering | Off | Off | On | On |
 
 Forward+ uses FSR for the two reduced scales. The default is temporal
 anti-aliasing. Low and Medium also offer SMAA. High and Ultra use SDFGI
@@ -53,8 +54,12 @@ The project still uses reflection probes. No warnings are filtered.
 
 * **The street** has fresh grain each frame, most visible in shadow,
   a soft vignette and a gentle contrast curve. The split tone keeps the
-  shadows cool and the sodium lights warm. High and Ultra limit colour
-  separation towards the corners to keep shop lettering legible.
+  shadows cool and the sodium lights warm. The [film pass](../game/scripts/graphics/post_fx.gdshader)
+  keeps RGB aligned so lettering and wire do not show coloured fringes.
+  On High and Ultra a diagonal neighbourhood restores local contrast in
+  cloth and grain. On Compatibility the same samples steer the filter
+  along hard edges. Forward+ keeps the temporal resolve. The HUD and
+  menus are drawn after this pass. Use `--no-grain` for direct comparisons.
 * **Ground mist** drifts through three volumes when volumetric fog is on.
   The [ground shader](../game/scripts/graphics/ground_mist.gdshader)
   follows the road down 4.5 cm per metre, climbs the two stair profiles
