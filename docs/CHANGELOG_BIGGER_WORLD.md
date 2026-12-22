@@ -302,6 +302,27 @@ counter alone would have missed the difference. The repeat-launch
 figures above describe one priming run at one preset. They are a poor
 memory budget for a machine with a long history of shader variants.
 
+### Recheck after the controller changes
+
+After the cloud computer restarted I repeated the comparison with the
+final game code at `f82f657` and the original at `481b68b`. I kept these
+[16 new measurements](bigger-world/recheck.csv) separate from the 48
+above. Both revisions ran on the same instance with the same CPU quota,
+software renderer, preset and cameras. Each pair ran in both orders.
+The table gives the median of the two windowed runs per revision.
+
+| Launch | Clear view (s) | Peak RSS (MiB) | Five-view FPS |
+| --- | ---: | ---: | ---: |
+| Fresh, original | 27.47 | 3,669 | 2.57 |
+| Fresh, Bigger World | 22.09 | 3,245 | 3.96 |
+| Repeat, original | 21.74 | 3,573 | 2.59 |
+| Repeat, Bigger World | 16.48 | 3,137 | 4.03 |
+
+The same three views ran slower on repeat launches. The junction went
+from 4.50 to 3.94 FPS, the view west from 5.87 to 4.91, and the mill
+yard from 6.71 to 6.18. The front door and Mill Road remained faster.
+Peak Godot video memory on the repeat runs fell from 1,100.6 to 815.2 MiB.
+
 ## How to repeat the checks
 
 Start with Git LFS assets, the exact editor and matching export templates.

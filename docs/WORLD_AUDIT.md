@@ -639,6 +639,11 @@ more draw calls per frame. It is the first place I would profile on a
 dedicated GPU. These runs measured software GL on Low. They cannot
 establish frame pacing, dedicated VRAM or Forward+ shadows on a gaming PC.
 
+In the [second comparison](CHANGELOG_BIGGER_WORLD.md#recheck-after-the-controller-changes)
+I reversed the launch order and checked the final input code on a
+fresh cloud instance. Repeat launches still used less RAM and reached
+the street sooner. Looking west remained the biggest local slowdown.
+
 The original house keeps its upstairs rooms. The nine additional
 interiors stop at the ground floor. The school, shops and bookshop flat
 remain exterior landmarks. Three existing loose objects lack a clear
