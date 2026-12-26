@@ -45,6 +45,39 @@ static func forget() -> void:
 	_shared.clear()
 
 
+## What throws the shadow of a whole mesh, as one surface. A body has some twenty, and every
+## lamp and every stretch of sunlight would draw each of them again for the same shadow.
+static func shade(mesh: Mesh) -> Mesh:
+	var key := "shade %d" % mesh.get_instance_id()
+	if not _shared.has(key):
+		var at := PackedVector3Array()
+		var normals := PackedVector3Array()
+		var corners := PackedInt32Array()
+		for s in mesh.get_surface_count():
+			if String(mesh.surface_get_material(s).resource_name) in ["glass", "lens"]:
+				continue
+			var a := mesh.surface_get_arrays(s)
+			var index: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+			var first := at.size()
+			for i in index.size():
+				index[i] += first
+			at.append_array(a[Mesh.ARRAY_VERTEX])
+			normals.append_array(a[Mesh.ARRAY_NORMAL])
+			corners.append_array(index)
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = at
+		arrays[Mesh.ARRAY_NORMAL] = normals
+		arrays[Mesh.ARRAY_INDEX] = corners
+		var plain := StandardMaterial3D.new()
+		plain.resource_name = "shade"
+		var made := ImporterMesh.new()
+		made.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, plain, "shade")
+		made.generate_lods(25.0, 60.0, [])                    # simpler from far off, as the model itself is
+		_shared[key] = [made.get_mesh(), mesh]                # (the model stays loaded, so its id stays its own)
+	return _shared[key][0]
+
+
 ## `two` is a key of TWO_TONE, `rust` 0..1 for a car that has stood for years.
 static func surface(part: String, tint: Color, dirt: float, two := "", rust := 0.0) -> ShaderMaterial:
 	var key := "%s %s %.2f %s %.2f" % [part, tint.to_html(), dirt, two, rust]

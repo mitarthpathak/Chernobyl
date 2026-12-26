@@ -256,6 +256,7 @@ func trees() -> void:
 						# bottom of each cell), so the cards' UVs fit it as they are
 						twig = _shader("twig.gdshader", {"twig_tex": load(GEN + "twigs_atlas.png")})
 					mesh.surface_set_material(s, twig)
+		(mmi as MultiMeshInstance3D).layers = HouseLights.WIND_LAYER
 		if mname.begins_with("town_kit_tree_"):
 			for i in mm.instance_count:
 				town_trees.append([(mmi as Node3D).global_transform * mm.get_instance_transform(i), mesh])
@@ -459,6 +460,7 @@ func _scatter(
 		node.name = "%s_%d_%d" % [label, cell.x, cell.y]
 		node.position = centre
 		node.multimesh = mm
+		node.layers = HouseLights.WIND_LAYER
 		if label == "dead_leaves":
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		node.visibility_range_end = reach

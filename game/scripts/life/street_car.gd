@@ -34,6 +34,7 @@ var back := 0.0
 var half := 0.95
 var wheelbase := 2.71
 var radius := 0.318
+var track := 0.72                    # a wheel's distance from the middle
 var speed := 0.0                     # along the car, negative in reverse
 var steer := 0.0
 var braking := false
@@ -99,6 +100,7 @@ func setup(which: String, paint: Color, plate: int, who := "", sex := "m", dirt 
 	var rear: float = (scene.find_child("wheel_rl", true, false) as Node3D).position.x
 	wheelbase = (scene.find_child("wheel_fl", true, false) as Node3D).position.x - rear
 	radius = (scene.find_child("wheel_fl", true, false) as Node3D).position.y
+	track = absf((scene.find_child("wheel_rl", true, false) as Node3D).position.z)
 	var box := AABB()
 	for child in scene.get_children():
 		scene.remove_child(child)
@@ -138,6 +140,14 @@ func setup(which: String, paint: Color, plate: int, who := "", sex := "m", dirt 
 			mesh.set_surface_override_material(s, _material(String(mesh.mesh.surface_get_material(s).resource_name), String(mesh.name), paint, plate, dirt, two, rust))
 		mesh.visibility_range_end = 170.0 if mesh != _helm and mesh != _needle else 25.0
 		mesh.visibility_range_end_margin = 10.0
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if mesh != _needle and not mesh in _wipers:
+			var shade := MeshInstance3D.new()
+			shade.name = "Shade"
+			shade.mesh = CarLooks.shade(mesh.mesh)
+			shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+			shade.visibility_range_end = minf(mesh.visibility_range_end, 120.0)
+			mesh.add_child(shade)
 	front = box.end.x
 	back = -box.position.x
 	_solid(box.size.x, rear)

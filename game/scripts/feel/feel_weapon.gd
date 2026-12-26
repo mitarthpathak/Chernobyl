@@ -150,7 +150,7 @@ func _impact(at: Vector3, normal: Vector3, kind: String) -> void:
 	var x := y.cross(Vector3.UP if absf(y.y) < 0.9 else Vector3.RIGHT).normalized()
 	var z := x.cross(y).normalized()
 	d.transform = Transform3D(Basis(x, y, z).rotated(y, _rng.randf() * TAU), at)
-	d.cull_mask = 1
+	d.cull_mask = 1 | HouseLights.WIND_LAYER
 	add_child(d)
 	_holes.append(d)
 	if _holes.size() > MAX_HOLES:

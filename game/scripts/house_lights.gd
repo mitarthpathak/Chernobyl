@@ -6,6 +6,9 @@ class_name HouseLights
 # bit identifies the house to its window lights and shadow casters.
 const HOME_LAYER := 1 << 5
 const ACTOR_LAYER := 1 << 19
+## The old trees and the branches under them. They stir in the wind, so a lamp they can
+## throw a shadow from draws all of its shadows again in every frame.
+const WIND_LAYER := 1 << 1
 # Layer bits 6..17 are private to the residences on lots L2..L13.
 const RESIDENCES := 0xfff << 6
 const WARM := Color(1.0, 0.62, 0.34)
@@ -78,6 +81,7 @@ static func apply(root: Node) -> Dictionary:
 			elif n.contains("porch"):
 				lamp.light_energy = 0.8
 				lamp.omni_range = 5.0
+				lamp.shadow_caster_mask &= ~WIND_LAYER         # no tree stands that near
 			elif not n.contains("porch"):
 				confine(lamp, HOME_LAYER)
 			if n.contains("flicker"):
