@@ -9,6 +9,7 @@ extends Node3D
 ## clip, code does what a clip cannot know about: an arm that carries something
 ## goes on carrying it while the legs walk, head and eyes turn to whoever comes
 ## near, the lids blink, the jaw moves with the words, breath shows in the cold.
+## Cap, scarf and gloves are a mesh of their own on the same skeleton.
 
 const DIR := "res://assets/people/"
 const PELVIS := "Bip01 Pelvis"
@@ -46,6 +47,8 @@ static var _motion := {}             # sex -> AnimationLibrary
 static var _tables := {}             # motion.json
 static var _grips := {}              # grips.json
 static var _looks := {}              # name -> {part: Material}
+static var _wraps := {}              # sex -> {name: [Mesh, Skin]}
+static var _wool := {}               # knit, tweed -> Material
 
 
 class Hold:
@@ -70,6 +73,7 @@ var free := true                     # the head may turn
 var dozing := false
 var chilly := 0.0                    # how much of the breath shows
 var holds: Array[Hold] = []
+var wrapped := false                 # cap, scarf and gloves are on
 
 var _rng := RandomNumberGenerator.new()
 var _hands := {}                     # "L", "R" -> BoneAttachment3D
@@ -89,6 +93,7 @@ var _word_time := 0.0
 var _word_span := 1.0
 var _breath: CPUParticles3D
 var _breathing := 0.0
+var _wrap: MeshInstance3D
 var _bones := {}
 var _ahead := {}                     # bone -> the way it faces, in its own axes
 
@@ -96,6 +101,8 @@ var _ahead := {}                     # bone -> the way it faces, in its own axes
 static func forget() -> void:
 	_motion.clear()
 	_looks.clear()
+	_wraps.clear()
+	_wool.clear()
 
 
 # --- The motion of everybody ----------------------------------------------------
@@ -224,6 +231,59 @@ static func make(name: String, of: String) -> PersonBody:
 			b._ahead[bone] = b.skeleton.get_bone_global_rest(i).basis.inverse() * Vector3.BACK
 	b._next_blink = b._rng.randf_range(0.5, 4.0)
 	return b
+
+
+# --- Against the cold -----------------------------------------------------------
+
+## What everybody of one sex puts on, made to measure by projects/06-townsfolk/winter.py.
+static func wraps(of: String) -> Dictionary:
+	if not _wraps.has(of):
+		var all := {}
+		var scene := (load(DIR + "winter_%s.glb" % of) as PackedScene).instantiate()
+		for m: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
+			all[String(m.name)] = [m.mesh, m.skin]
+		scene.free()
+		_wraps[of] = all
+	return _wraps[of]
+
+
+static func wool(cloth: String) -> StandardMaterial3D:
+	if not _wool.has(cloth):
+		var m := StandardMaterial3D.new()
+		m.albedo_texture = load(DIR + cloth + "_diff.jpg")
+		m.vertex_color_use_as_albedo = true           # the dye
+		m.normal_enabled = true
+		m.normal_texture = load(DIR + cloth + "_nor.jpg")
+		m.roughness = 0.96
+		m.metallic_specular = 0.22
+		m.rim_enabled = true                          # the fuzz catches the light at the edge
+		m.rim = 0.28
+		m.rim_tint = 0.65
+		_wool[cloth] = m
+	return _wool[cloth]
+
+
+## Cap, scarf and gloves on, or off again.
+func wrap_up(on: bool) -> void:
+	if on == wrapped:
+		return
+	wrapped = on
+	var mine: Array = wraps(sex).get(who, [])
+	if _wrap == null and not mine.is_empty():
+		_wrap = MeshInstance3D.new()
+		_wrap.name = "Winter"
+		_wrap.mesh = mine[0]
+		_wrap.skin = mine[1]
+		for s in _wrap.mesh.get_surface_count():
+			_wrap.set_surface_override_material(s, wool(String(_wrap.mesh.surface_get_material(s).resource_name)))
+		_wrap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_wrap.visibility_range_end = DRAWN
+		_wrap.visibility_range_end_margin = 4.0
+		_wrap.custom_aabb = AABB(Vector3(-0.9, -0.1, -0.9), Vector3(1.8, 2.1, 1.8))
+		skeleton.add_child(_wrap)
+		_wrap.skeleton = NodePath("..")
+	if _wrap:
+		_wrap.visible = on
 
 
 # --- Clips ----------------------------------------------------------------------
@@ -381,6 +441,8 @@ func advance(delta: float, gap := 0.0) -> void:
 	if gap < 18.0:
 		_face(delta)
 	_breathe(delta, gap < 16.0)
+	if _wrap:                                         # near by, the peak of a cap shades the eyes
+		_wrap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if gap < 12.0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## Say something: the mouth follows the letters for that many seconds.

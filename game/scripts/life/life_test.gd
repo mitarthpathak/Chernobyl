@@ -9,7 +9,8 @@ extends RefCounted
 ## people; a walker steps round the player; heads turn; somebody sits down and
 ## gets up; they talk, and what the player finds out changes what they say and
 ## do; a shot sends them down or off, a gun held up to them puts their hands up;
-## in the rain they have umbrellas or a roof; the hours change who is out.
+## in the rain they have umbrellas or a roof; in the cold they have caps,
+## scarves and gloves on; the hours change who is out.
 
 const TICK := 1.0 / 30.0
 const HOME := Vector3(3.0, 0.5, -3.0)     # inside number 14, out of the way
@@ -52,6 +53,7 @@ static func run(world: Node3D) -> void:
 	await _shot(folk, player)
 	await _hours(folk, traffic, main)
 	await _rain(folk)
+	_cold(folk)
 	await _horn(folk)
 	print("TEST life-selftest passed: ", ok)
 	world.get_tree().quit(0 if ok else 1)
@@ -570,6 +572,34 @@ static func _rain(folk: Townsfolk) -> void:
 			var hand := p.body.skeleton.get_bone_global_pose(p.body.skeleton.find_bone("Bip01 L Hand"))
 			tilt = maxf(tilt, rad_to_deg((p.body.skeleton.global_basis * hand.basis * h.node.transform.basis).y.angle_to(Vector3.UP)))
 	say(tilt < 40.0, "and hold them up (%.0f degrees from upright at most)" % tilt)
+	climate.choose("normal", true, false)
+	climate.settle()
+
+
+static func _cold(folk: Townsfolk) -> void:
+	var climate := Climate.current
+	if climate == null:
+		return
+	var bare := []
+	var off := []
+	for kind in ["snow", "clear"]:
+		climate.choose(kind, true, false)
+		climate.settle()
+		climate.temperature = -1.0 if kind == "snow" else 12.0          # whatever the hour
+		for p in folk.people:
+			p._dress(climate)
+			var mine := p.body.skeleton.get_node_or_null("Winter") as MeshInstance3D
+			if (mine != null and mine.visible) != (kind == "snow"):
+				bare.append("%s in %s" % [p.who, kind])
+			if mine == null or kind != "snow":
+				continue
+			for i in mine.skin.get_bind_count():
+				if p.body.skeleton.find_bone(mine.skin.get_bind_name(i)) < 0:
+					off.append("%s: %s" % [p.who, mine.skin.get_bind_name(i)])
+			var room := mine.mesh.get_aabb()          # from the gloves to the crown of the cap
+			if room.position.y < 0.8 or room.end.y > 1.90 or room.size.x > 1.5:
+				off.append("%s: %s" % [p.who, mine.mesh.get_aabb()])
+	say(bare.is_empty() and off.is_empty(), "%d people have something warm on in the snow, and nobody on a mild afternoon %s %s" % [folk.people.size(), bare, off])
 	climate.choose("normal", true, false)
 	climate.settle()
 

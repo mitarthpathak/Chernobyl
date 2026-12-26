@@ -32,6 +32,12 @@ ROOT = HERE.parents[1]
 SOURCE = Path(os.environ.get("ROCKETBOX", ROOT / "assets/cache/rocketbox")) / "Assets/Avatars"
 OUT = ROOT / "game/assets/people"
 EYE = (0.20, 0.835, 0.36, 1.0)       # where every head sheet keeps its eyeball
+# Bare legs in November: these get opaque tights. Where the legs are on the sheet, and the wool.
+FOOT = [(381, 262), (369, 278), (369, 306), (378, 336), (350, 368), (347, 409), (332, 444), (302, 502), (289, 544), (289, 610), (650, 610), (650, 262)]
+TIGHTS = {
+    "grace": ([[(0, 1228), (670, 1228), (670, 1775), (0, 1775)]], (27, 26, 30)),
+    "beth": ([[(60, 1535), (640, 1535), (640, 2048), (60, 2048)], FOOT], (36, 38, 48)),
+}
 
 IMPORT = """[remap]
 
@@ -77,7 +83,7 @@ def roughness(spec, part):
     if part == "head":
         rough = 0.72 - 0.95 * s                      # dry skin 0.7, an oily nose 0.4
         x0, y0, x1, y1 = (int(v * 1024) for v in EYE)
-        rough[y0:y1, x0:x1] = 0.09
+        rough[y0:y1, x0:x1] = 0.28                   # wet, but the sun must not flash in it
     else:
         rough = 0.93 - 1.15 * s                      # wool 0.9, leather and buckles 0.5
     return Image.fromarray((np.clip(rough, 0.09, 0.97) * 255).astype(np.uint8))
@@ -175,6 +181,26 @@ def town_police(sheet):
     return out.convert("RGB")
 
 
+def tights(key, sheet):
+    """Returns the sheet and where the wool is: the shape of the leg goes on showing in light and shade."""
+    spots, wool = TIGHTS[key]
+    a = np.asarray(sheet, np.float32)
+    legs = Image.new("L", sheet.size)
+    for spot in spots:                               # the sheet is the same on both sides
+        ImageDraw.Draw(legs).polygon(spot, fill=255)
+        ImageDraw.Draw(legs).polygon([(sheet.width - x, y) for x, y in spot], fill=255)
+    skin = (np.asarray(legs) > 0) & (a[..., 0] - a[..., 2] > 20) & (a[..., 0] > 46)
+    mask = Image.fromarray((skin * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(1.2))
+    m = np.asarray(mask, np.float32)[..., None] / 255.0
+    light = a.mean(-1, keepdims=True)
+    form = np.asarray(Image.fromarray(np.clip(light[..., 0], 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(22)), np.float32)[..., None]
+    rng = np.random.default_rng(len(key))
+    y, x = np.mgrid[0:a.shape[0], 0:a.shape[1]]
+    rib = 1.0 + 0.10 * np.sin(x * 2 * np.pi / 5.0) + 0.10 * rng.normal(0, 1, a.shape[:2])
+    out = np.array(wool, np.float32) * rib[..., None] * (0.55 + 0.55 * np.clip(form / 150.0, 0.2, 1.3))
+    return Image.fromarray(np.clip(a * (1 - m) + out * m, 0, 255).astype(np.uint8)), mask
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     for key, who in json.loads((HERE / "cast.json").read_text())["people"].items():
@@ -188,10 +214,16 @@ def main():
             colour = Image.open(maps[f"{part}_color"]).convert("RGB")
             if key == "dale" and part == "body":
                 colour = town_police(colour)
+            wool = None
+            if key in TIGHTS and part == "body":
+                colour, wool = tights(key, colour)
             save(colour.resize((1024, 1024), Image.LANCZOS) if small or part in ("equipment", "helmet") else colour, f"{key}_{part}_diff.jpg", quality=90)
             nor = Image.open(maps[f"{part}_normal"]).convert("RGB").resize((1024, 1024), Image.LANCZOS)
             save(nor, f"{key}_{part}_nor.jpg", normal=1, quality=92)
-            save(roughness(Image.open(maps[f"{part}_specular"]), part), f"{key}_{part}_rough.jpg", quality=88)
+            rough = roughness(Image.open(maps[f"{part}_specular"]), part)
+            if wool:
+                rough.paste(178, (0, 0), wool.resize(rough.size))
+            save(rough, f"{key}_{part}_rough.jpg", quality=88)
         if "opacity_color" in maps:
             save(hair(Image.open(maps["opacity_color"]).convert("RGBA")), f"{key}_hair.png", optimize=True)
         if "glasses_opacity_color" in maps:

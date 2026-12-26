@@ -150,6 +150,8 @@ func _appear() -> void:
 
 
 func _show_up(on: bool) -> void:
+	if on and not visible:
+		_dress(Climate.current)
 	visible = on
 	_shape.set_deferred("disabled", not on)
 	if not on:
@@ -213,6 +215,11 @@ func _set_stop(s: Dictionary) -> void:
 	speaking = false
 	if s.has("with"):
 		partner = folk.person(s["with"])
+
+
+## How high the ground is where they stand, or where their feet are when they sit.
+func ground_level() -> float:
+	return _ground
 
 
 ## What the hands hold from now on, "" for nothing.
@@ -873,11 +880,19 @@ func aimed_at() -> void:
 
 # --- Weather ----------------------------------------------------------------------------
 
+## Cap, scarf and gloves for the cold, off again when it is mild.
+func _dress(climate: Climate) -> void:
+	if climate:
+		body.wrap_up(climate.feels_like() < (8.5 if body.wrapped else 6.0))
+
+
 ## Townsfolk asks once a second.
 func feel_weather(climate: Climate) -> void:
 	if not visible or climate == null:
 		return
 	body.chilly = climate.breath()
+	if not folk.seen(position):                      # nobody sees them do it
+		_dress(climate)
 	if spec.get("cold", false) and state in ["stand", "walk"]:                    # hands in the pockets, or out again
 		if climate.temperature < 8.0 and body.holds.is_empty() and stop.get("hold", "") == "":
 			body.hold("pockets")

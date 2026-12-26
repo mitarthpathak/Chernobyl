@@ -12,12 +12,14 @@ carry, [projects/11-street-things](../projects/11-street-things/README.md).
 
 ![Ruth and Carol on the corner of Mill Road, Marcus coming up the pavement](../game/screenshots/life/corner_day.png)
 
+![Walter Hale, Lloyd Kessler and Peter Lang on a snowy morning](../game/screenshots/life/bus_stop_snow.png)
+
 | File | What it does |
 | --- | --- |
 | `town_cast.gd` | Who lives here and what a day of theirs looks like (`PEOPLE`), what stands about because of them (`THINGS`) |
 | `townsfolk.gd` | Keeps their clock, answers what they ask of the town, tells them about shots and guns |
 | `townsperson.gd` | One person: where they go, what they do there, the weather, fright |
-| `person_body.gd` | The body: clips, what the hands hold, eyes, lids, jaw, breath |
+| `person_body.gd` | The body: clips, what the hands hold, eyes, lids, jaw, breath, winter things |
 | `talk.gd` | What is said, and what they have been told; the lines are in `assets/life/talk.json` |
 | `things.gd`, `drum_fire.gd` | Cups, umbrellas, a rake, a suitcase; the drum with the fire |
 | `walk_map.gd` | Where feet can go: a quarter-metre map made from the town's collision |
@@ -69,6 +71,11 @@ Somebody whose hours end walks home, and is gone once nobody is looking.
 - **Weather.** Umbrellas go up in the rain. Who has none goes under the nearest
   roof, unless they do not mind. Below eight degrees hands go into pockets and
   breath shows.
+- **Winter things.** When it feels colder than about eight degrees, wind and wet
+  counted in, whoever comes out has a cap, a scarf or gloves on, each their own:
+  Walter's flat cap and striped scarf, Grace's bobble hat, Diane's plum set. On a
+  mild afternoon they leave them at home. Nobody changes while somebody looks.
+  Lying snow stays on caps and shoulders, not on hands, laps and shoes.
 - **Manners.** They wait at the kerb for a car, keep to the right, and step
   round a player who stands in the way after a moment.
 - **A gun** held up to somebody puts their hands up. At a shot within 45 m some
