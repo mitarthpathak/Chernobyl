@@ -33,6 +33,10 @@ func think(dt: float) -> void:
 	if wild.dog and wild.dog.visible and wild.dog.position.distance_to(position) < 5.0:
 		_bolt(wild.dog.position)
 		return
+	for d in wild.traffic_near(position, 13.0 if map.kind(position.x, position.z) == WalkMap.ROAD else 5.5):
+		if absf(d.v) > 1.0:
+			_bolt(d.car.global_position)
+			return
 	var minds := gap < 12.0
 	rest = "alert" if minds else "sit"
 	watch = wild.guest + Vector3.UP if minds else Vector3.INF
@@ -74,5 +78,5 @@ func _bolt(from: Vector3) -> void:
 
 
 func startle(at: Vector3) -> void:
-	if at.distance_to(position) < 60.0 and not _running:
+	if at.distance_to(position) < 60.0 and not (_running and on_way()):
 		_bolt(at)

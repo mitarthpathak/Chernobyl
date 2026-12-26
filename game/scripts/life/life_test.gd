@@ -39,6 +39,7 @@ static func run(world: Node3D) -> void:
 	traffic._clock(true)
 	if not "--trace" in OS.get_cmdline_user_args():
 		_places(folk)
+		_off_the_road(folk, traffic)
 		_ways(folk)
 		_route(traffic)
 		_ten_minutes(traffic)
@@ -113,6 +114,28 @@ static func _places(folk: Townsfolk) -> void:
 				seats += 1
 		say(bad.is_empty(), "%s has room everywhere %s" % [p.who, bad if bad else ""])
 	print("TEST life: %d places, %d seats" % [spots, seats])
+
+
+## Nobody stands, and nothing lives, where a car has to pass.
+static func _off_the_road(folk: Townsfolk, traffic: StreetTraffic) -> void:
+	var bad := {}
+	for p in folk.people:
+		for s in _all_stops(p):
+			var stop: Dictionary = s[0]
+			if not stop.has("pass") and _from_the_way(traffic, stop["at"]) < 1.45:
+				bad[p.who] = stop["at"]
+	for at: Vector2 in Wildlife.RABBITS:
+		if _from_the_way(traffic, at) < 1.45:
+			bad["a rabbit"] = at
+	say(bad.is_empty(), "no place of anybody's is on the way of the cars %s" % [bad if bad else ""])
+
+
+static func _from_the_way(traffic: StreetTraffic, at: Vector2) -> float:
+	var least := INF
+	for r in traffic.routes:
+		for p in r.at:
+			least = minf(least, at.distance_to(Vector2(p.x, p.z)))
+	return least
 
 
 static func folk_front(p: Townsperson, stop: Dictionary) -> Vector3:

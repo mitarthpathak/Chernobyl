@@ -25,7 +25,8 @@ all of it moves with the same wind and gets wet in the same rain.
 | Geese | High over the town, by day | In a V, going south. |
 | Coyotes, a fox, a horned owl, a raven | Far off | Only heard. |
 
-Their eyes shine back in the torch. Cars brake for them. None of them can be
+Their eyes shine back in the torch. Cars brake for them, and after a moment use
+the horn, which gets whoever dreams in the road out of it. None of them can be
 shot: a shot only frightens them.
 
 How it fits together:

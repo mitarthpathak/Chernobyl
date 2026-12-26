@@ -57,7 +57,7 @@ const PEOPLE := [
 		[5.0, []],
 		[12.0, [
 			{"at": Vector2(-1.55, 19.0), "face": 50.0, "do": ["idle_b", "wait", "look", "scratch", "look_b"], "stay": [90, 160]},
-			{"at": Vector2(-41.6, 8.9), "face": 60.0, "do": ["wait", "look", "stretch"], "stay": [30, 60]},
+			{"at": Vector2(-37.4, 8.8), "face": -60.0, "do": ["wait", "look", "stretch"], "stay": [30, 60]},
 		]],
 		[17.0, [{"at": Vector2(-1.55, 19.0), "face": 50.0, "do": ["idle_b", "wait", "look", "scratch", "look_b", "breathe"]}]],
 	]},

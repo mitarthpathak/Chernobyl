@@ -339,6 +339,17 @@ func _others_near(d: Drive, metres: float) -> bool:
 	return false
 
 
+## The horn gets whoever dreams in the road out of it: a rabbit, the dog, a neighbour.
+func _shoo(car: StreetCar) -> void:
+	var nose := car.global_transform * Vector3(0, 0, car.front)
+	for a in get_tree().get_nodes_in_group("animals"):
+		if a is Animal and a.visible and a.position.distance_to(nose) < 7.0:
+			a.startle(car.global_position)
+	for p in get_tree().get_nodes_in_group("townsfolk"):
+		if p is Townsperson and p.visible and p.position.distance_to(nose) < 3.5 and absf(car.to_local(p.position).x) < car.half + 0.5:
+			p.jump_aside(car)
+
+
 ## Somebody leans on the horn: those near by look up, and have something to say about it.
 func honked(car: StreetCar) -> void:
 	var folk := world.get_node_or_null("Townsfolk") as Townsfolk
@@ -499,6 +510,7 @@ func drive(d: Drive, delta: float) -> void:
 		d.stuck += delta
 		if d.stuck > d.next_honk:
 			d.car.honk()
+			_shoo(d.car)
 			d.next_honk = d.stuck + _rng.randf_range(4.0, 8.0)
 	elif d.v > 0.5:
 		d.stuck = 0.0

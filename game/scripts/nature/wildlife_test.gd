@@ -5,7 +5,9 @@ extends RefCounted
 ## The walk map still agrees with the town's collision; nobody stands in a wall
 ## or walks through one in some minutes of their day; deer run and are gone;
 ## the dog comes along when it has been patted; a cat purrs; pigeons go up and
-## come down; a squirrel climbs; owls are out by night and pigeons on the roofs.
+## come down; a squirrel climbs; owls are out by night and pigeons on the roofs;
+## the horn gets a rabbit out of the road, and the traffic comes round with all of
+## them about.
 
 const TICK := 1.0 / 30.0
 
@@ -35,6 +37,8 @@ static func run(world: Node3D) -> void:
 	_dog(w, player)
 	_deer(w, player)
 	_night(w, main)
+	_rabbit_in_the_road(w)
+	_traffic(w, player)
 	say(_shrunk < 0.01, "their bones keep their size (off by %.4f at most)" % _shrunk)
 	print("TEST wildlife-selftest passed: ", ok)
 	world.get_tree().quit(0 if ok else 1)
@@ -115,6 +119,60 @@ static func _a_while(w: Wildlife, hours: float, seconds: float) -> void:
 	say(bad.is_empty(), "%.0f seconds of their day, nobody in a wall or in the air %s" % [seconds, bad if bad else ""])
 	var walked := moved.values().filter(func(m: float) -> bool: return m > 0.4).size()
 	say(walked >= 5, "%d of them went somewhere" % walked)
+
+
+## One that dreams in front of a car: the horn wakes it.
+static func _rabbit_in_the_road(w: Wildlife) -> void:
+	var rabbit := w.animals.filter(func(a: Animal) -> bool: return a is Rabbit)[0] as Rabbit
+	var d := w.traffic.drives[0]
+	for o in w.traffic.drives:
+		o.leg = 0
+		o.v = 0.0
+		o.s = 20.0 + 14.0 * w.traffic.drives.find(o)
+		w.traffic._set_down(o)
+	d.s = w.traffic._where(w.traffic.routes[0], Vector2(-75.4, 0.0), 180.0) + 6.0
+	d.v = StreetTraffic.CRUISE
+	d.resting = false
+	w.traffic._set_down(d)
+	var home := rabbit.position
+	var ahead := w.traffic.routes[0].point(d.s + 22.0)
+	rabbit.stop()
+	rabbit.put(w.map.on_ground(ahead.x, ahead.z), 0.0)
+	rabbit.visible = true
+	var t := 0.0
+	while t < 12.0 and not rabbit.on_way():
+		w.traffic.drive(d, TICK)
+		t += TICK
+	say(d.v == 0.0 and rabbit.on_way(), "a car stops for a rabbit, and after %.0f s its horn gets it going" % t)
+	for i in int(5.0 / TICK):
+		rabbit._process(TICK)
+		w.traffic.drive(d, TICK)
+	say(d.v > 3.0, "then drives on (%.1f m/s, the rabbit %.0f m away)" % [d.v, rabbit.position.distance_to(ahead)])
+	rabbit.stop()
+	rabbit.put(home)
+
+
+## Three minutes of cars with the animals about, seen from the front door of number 14.
+static func _traffic(w: Wildlife, player: CharacterBody3D) -> void:
+	_set_time(w, 11.0)
+	player.global_position = Vector3(1.8, 0.05, -0.95)
+	w.traffic._clock(true)
+	var laps := w.traffic.laps
+	var still := {}
+	var worst := 0.0
+	var why := ""
+	for i in int(180.0 / TICK):
+		w._process(TICK)
+		for a in w.animals:
+			a._process(TICK)
+		for d in w.traffic.drives:
+			if not d.resting:
+				w.traffic.drive(d, TICK)
+				still[d] = 0.0 if d.v > 0.05 else float(still.get(d, 0.0)) + TICK
+				if still[d] > worst:
+					worst = still[d]
+					why = "%s at %.0f, %.0f, for a %s" % [d.car.kind, d.car.position.x, d.car.position.z, d.blocker]
+	say(w.traffic.laps - laps >= 5 and worst < 45.0, "in three minutes the cars came round %d times; the longest stop took %.0f s (%s)" % [w.traffic.laps - laps, worst, why])
 
 
 ## Let the animals live for so long, or until `done`; returns how long it took. The

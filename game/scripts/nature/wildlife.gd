@@ -22,7 +22,7 @@ const DEER := [
 	[Vector2(-36.0, 80.0), 8.0, [Vector2(-53.2, 84.0), Vector2(-62.0, 86.0), Vector2(-90.0, 92.0)]],                              # the high path
 	[Vector2(-24.0, 104.0), 8.0, [Vector2(-53.2, 104.0), Vector2(-62.0, 106.0), Vector2(-92.0, 108.0)]],
 ]
-const RABBITS := [Vector2(8.6, 5.6), Vector2(-15.8, -16.4), Vector2(-33.6, 14.0), Vector2(-62.0, -36.5), Vector2(-86.0, 22.5), Vector2(-3.4, 78.0), Vector2(-30.0, 66.5), Vector2(-26.0, 47.0)]
+const RABBITS := [Vector2(8.6, 5.6), Vector2(-15.8, -16.4), Vector2(-34.4, 5.6), Vector2(-62.0, -36.5), Vector2(-88.0, 22.0), Vector2(-3.4, 78.0), Vector2(-30.0, 66.5), Vector2(-26.0, 47.0)]
 ## Trees that have a squirrel: names in town.gltf.
 const SQUIRRELS := ["tree_0", "tree_2", "tree_4", "edgetree_2", "edgetree_0", "tree_9"]
 ## coat, size, and the places it has: x, z, degrees, and 1 for the top of what stands there (a bonnet, a crate).
