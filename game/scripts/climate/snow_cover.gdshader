@@ -13,6 +13,10 @@ uniform sampler2D depth_tex : hint_depth_texture, repeat_disable, filter_nearest
 uniform sampler2D heights : filter_linear, repeat_disable;
 uniform vec4 heights_rect = vec4(0.0, 0.0, 1.0, 1.0);
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
+// where somebody has trodden or driven (snow_tracks.gd): sixteen sheets of the ground round the camera
+uniform sampler2DArray tracks : filter_linear_mipmap, repeat_disable;
+uniform vec4 sheets[16];               // the place of each (x, z in sheets), and 1 if there is anything on it
+const float SHEET = 10.24;
 
 void vertex() {
 	POSITION = vec4(VERTEX.xy, 1.0, 1.0);
@@ -26,6 +30,17 @@ vec3 view_at(vec2 uv, mat4 inverse_projection) {
 	vec4 v = inverse_projection * vec4(uv * 2.0 - 1.0, d, 1.0);
 #endif
 	return v.xyz / v.w;
+}
+
+float trodden(vec2 p, float lod) {
+	vec2 t = p / SHEET;
+	vec2 cell = floor(t);
+	int k = int(mod(cell.x, 4.0) + 4.0 * mod(cell.y, 4.0));
+	vec4 s = sheets[k];
+	if (s.z < 0.5 || abs(s.x - cell.x) + abs(s.y - cell.y) > 0.5) {
+		return 0.0;
+	}
+	return textureLod(tracks, vec3(t - cell, float(k)), lod).r;
 }
 
 void fragment() {
@@ -59,15 +74,29 @@ void fragment() {
 	// tarmac holds its warmth: it whitens last
 	float amount = climate_snow * mix(1.25, 1.02, top.g) - 0.18 * top.g * (1.0 - climate_snow);
 	float cover = smoothstep(0.86 - amount * 0.92, 1.10 - amount * 0.92, grain * 0.6 + 0.42);
-	cover *= slope * open_sky * mix(1.0, 0.45, above) * smoothstep(0.6, 1.4, length(c));
+	float away = length(c);
+	// a print: the snow in it is pressed thin, and gone from what is hard underneath
+	float print = 0.0;
+	vec2 edge = vec2(0.0);
+	if (away < 36.0 && above < 0.5) {
+		float grain_wide = away * 2.0 / (PROJECTION_MATRIX[1][1] * VIEWPORT_SIZE.y) / sqrt(max(abs(dot(n, c)) / away, 0.05));
+		float lod = clamp(log2(grain_wide / 0.02), 0.0, 6.0);
+		float reach = 0.02 * exp2(lod);
+		float near = 1.0 - smoothstep(24.0, 36.0, away);
+		print = trodden(p.xz, lod) * near;
+		edge = vec2(trodden(p.xz + vec2(reach, 0.0), lod) - trodden(p.xz - vec2(reach, 0.0), lod),
+			trodden(p.xz + vec2(0.0, reach), lod) - trodden(p.xz - vec2(0.0, reach), lod)) * near / (1.0 + lod);
+	}
+	cover *= slope * open_sky * mix(1.0, 0.45, above) * smoothstep(0.6, 1.4, away);
+	cover *= 1.0 - print * mix(0.50, 0.97, top.g);
 	if (cover < 0.01) {
 		discard;
 	}
 	vec2 bump = vec2(textureLod(noise_tex, p.xz * 0.61 + vec2(0.375, 0.37), 0.0).r, textureLod(noise_tex, p.xz * 0.61 + vec2(0.37, 0.375), 0.0).r) - fine;
-	wn = normalize(wn + vec3(-bump.x, 0.0, -bump.y) * 2.2);
+	wn = normalize(wn + vec3(-bump.x, 0.0, -bump.y) * 2.2 + vec3(edge.x, 0.0, edge.y) * 1.9);
 	LIGHT_VERTEX = c;
 	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
-	ALBEDO = mix(vec3(0.62, 0.66, 0.72), vec3(0.86, 0.89, 0.93), smoothstep(0.2, 0.8, cover));
+	ALBEDO = mix(vec3(0.62, 0.66, 0.72), vec3(0.86, 0.89, 0.93), smoothstep(0.2, 0.8, cover)) * (1.0 - 0.42 * print);
 	ROUGHNESS = 0.82;
 	SPECULAR = 0.25;
 	ALPHA = cover * 0.97;

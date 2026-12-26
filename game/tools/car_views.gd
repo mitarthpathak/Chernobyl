@@ -12,6 +12,8 @@ extends SceneTree
 ##   seat@x,z,degrees,v     the player's own car there, seen from the seat, at v m/s; instead of place
 ##   behind@x,z,degrees,v   and target give where they look: yaw:pitch:0 (radians); behind is the other view
 ##   mine@x,z,degrees,v     the same car, seen from place
+##   walk@x,z,x2,z2,s       s seconds pass first (undrawn, so they pass quickly), and the player walks
+##                          from one place to the other: for tracks in the snow
 
 var main: Node
 var traffic: StreetTraffic
@@ -90,6 +92,8 @@ func _run() -> void:
 			if scene != "mine":
 				player.set_physics_process(false)
 				player.global_position = cam.global_position - Vector3(0, 1.6, 0)
+		if scene == "walk":
+			await _walk(data)
 		if player.get("flashlight"):
 			(player.get("flashlight") as Light3D).visible = "--torch" in OS.get_cmdline_user_args()
 		if scene == "four":
@@ -106,6 +110,27 @@ func _run() -> void:
 		root.get_viewport().get_texture().get_image().save_png(path)
 		print("VIEW ", path, " ", climate.call("describe"), "   draws %d" % RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
 	quit()
+
+
+func _walk(data: PackedFloat64Array) -> void:
+	var from := Vector2(data[0], data[1])
+	var way := Vector2(data[2], data[3]) - from
+	var stays := player.global_position
+	root.disable_3d = true
+	traffic.set_physics_process(true)
+	Engine.time_scale = 4.0
+	Engine.max_physics_steps_per_frame = 32
+	var gone := 0.0
+	while gone < data[4]:
+		await physics_frame
+		gone += 1.0 / Engine.physics_ticks_per_second
+		var at := from + way * minf(gone / data[4] * 1.1, 1.0)
+		player.global_position = Vector3(at.x, Climate.current.heights.at(at.x, at.y), at.y)
+		Climate.current.tracks._walk(player, "boot", 0.72, 0.10)
+	Engine.time_scale = 1.0
+	root.disable_3d = false
+	traffic.set_physics_process(false)
+	player.global_position = stays
 
 
 func _four(data: PackedFloat64Array) -> void:

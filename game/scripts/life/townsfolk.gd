@@ -352,10 +352,12 @@ func _aim(player: Node3D) -> void:
 func footstep(speaker: AudioStreamPlayer3D, at: Vector3, rng: RandomNumberGenerator) -> void:
 	var kind := map.kind(at.x, at.z)
 	var on := "grass" if kind == WalkMap.SOFT else ("wood" if kind == WalkMap.BOARDS else "concrete")
+	var weather := Climate.current.underfoot(at) if Climate.current else ""
+	on = weather if weather != "" else on
 	if not _steps.has(on):
 		_steps[on] = []
 		for i in 4:
-			_steps[on].append(load("res://assets/feel/audio/step_%s_%d.wav" % [on, i]))
+			_steps[on].append(load("res://assets/feel/audio/step_%s_%d.wav" % [on, i] if weather == "" else "res://assets/climate/step_%s_%d.ogg" % [on, i]))
 	speaker.stream = _steps[on][rng.randi() % 4]
 	speaker.pitch_scale = rng.randf_range(0.9, 1.08)
 	speaker.play()

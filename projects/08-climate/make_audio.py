@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The sounds of the weather (game/assets/climate/): rain in the open and on a
-roof, water dripping off the eaves, wind low and high, dry leaves blowing, and
-thunder near and far.
+roof, water dripping off the eaves, wind low and high, dry leaves blowing,
+thunder near and far, and steps in the snow and on streaming tarmac.
 
     python3 projects/08-climate/make_audio.py            # all of them, about 20 seconds
     python3 projects/08-climate/make_audio.py thunder    # only names that contain this
@@ -242,9 +242,67 @@ def thunder():
         save(f"thunder_far_{k}", soft(roll / np.std(roll) * env / env.max(), 3.2), 0.72, 4)
 
 
+def filtered(x, low, high, steep=1.5):
+    return np.fft.irfft(np.fft.rfft(x) * band(low, high, steep)(np.maximum(np.fft.rfftfreq(len(x), 1 / RATE), 1.0)), len(x))
+
+
+def humps(t, *parts):
+    """A foot comes down in pieces: (when, how fast it rises, how slowly it goes, how loud)."""
+    e = np.zeros_like(t)
+    for at, rise, fall, loud in parts:
+        s = t - at
+        e += loud * np.where(s < 0, np.exp(s / rise), np.exp(-s / fall))
+    return e
+
+
+def steps_snow():
+    """Snow packs under the heel, then under the ball of the foot: thousands of crystals
+    breaking, and the creak of the packed layer as it slips and holds and slips."""
+    for k in range(4):
+        rng = np.random.default_rng(70 + k)
+        n = int(RATE * 0.46)
+        t = np.arange(n) / RATE
+        toe = rng.uniform(0.15, 0.20)
+        e = humps(t, (0.035, 0.012, 0.045, 1.0), (toe, 0.030, 0.050, rng.uniform(0.65, 0.95)))
+        grit = np.zeros(n)
+        for at in np.flatnonzero(rng.random(n) < e * 7000 / RATE):
+            g = tick(rng, 800, 4600, rng.uniform(0.25, 1.1))[:n - at]
+            grit[at:at + len(g)] += g * rng.lognormal(0, 0.8)
+        creak = np.zeros(n)
+        at = 0.02
+        rate = rng.uniform(260, 330)
+        while at < toe + 0.10:
+            creak[int(at * RATE)] += rng.uniform(0.5, 1.0)
+            at += rng.normal(1, 0.10) / (rate * (1.0 - 0.9 * at))
+        ring = np.arange(int(RATE * 0.012)) / RATE
+        body = sum(a * np.sin(2 * np.pi * f * ring) * np.exp(-ring / d) for a, f, d in
+                   [(1.0, rng.uniform(780, 980), 0.0030), (0.6, rng.uniform(1700, 2200), 0.0016)])
+        creak = np.convolve(creak, body)[:n] * e
+        thud = np.sin(2 * np.pi * rng.uniform(75, 95) * t) * np.exp(-t / 0.035) * np.minimum(t / 0.003, 1)
+        x = grit / np.std(grit) + 0.55 * creak / np.std(creak) + 1.1 * thud / np.std(thud) * 0.35
+        x = filtered(x, 90, 5200, 1.2) * np.minimum((t[-1] - t) / 0.06, 1)
+        save(f"step_snow_{k}", soft(x, 4.0), 0.46, 4)
+
+
+def steps_wet():
+    """A sole slaps the film of water on the road and throws a little of it out."""
+    for k in range(4):
+        rng = np.random.default_rng(80 + k)
+        n = int(RATE * 0.42)
+        t = np.arange(n) / RATE
+        slap = filtered(rng.standard_normal(n), 220, 1900, 1.2) * humps(t, (0.012, 0.004, 0.016, 1.0), (rng.uniform(0.10, 0.13), 0.008, 0.018, 0.5))
+        fan = filtered(rng.standard_normal(n), 1400, 6500, 1.0) * humps(t, (0.030, 0.014, 0.050, 1.0), (0.14, 0.02, 0.05, 0.45))
+        drops = np.zeros(n)
+        for at in np.flatnonzero(rng.random(n) < humps(t, (0.07, 0.02, 0.09, 1.0)) * 170 / RATE):
+            g = plip(rng, 900, 3600, rng.uniform(3, 9))[:n - at]
+            drops[at:at + len(g)] += g * rng.lognormal(0, 0.6)
+        x = slap / np.std(slap) + 0.55 * fan / np.std(fan) + 0.35 * drops / max(np.std(drops), 1e-6)
+        save(f"step_wet_{k}", soft(x * np.minimum((t[-1] - t) / 0.06, 1), 4.0), 0.44, 4)
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    for make in [rain_light, rain_heavy, rain_roof, drips, wind_low, wind_high, leaves, thunder]:
+    for make in [rain_light, rain_heavy, rain_roof, drips, wind_low, wind_high, leaves, thunder, steps_snow, steps_wet]:
         if len(sys.argv) < 2 or any(a in make.__name__ for a in sys.argv[1:]):
             make()
             print(make.__name__)

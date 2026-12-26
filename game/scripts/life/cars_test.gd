@@ -38,6 +38,7 @@ static func run(world: Node3D) -> void:
 	await _key(traffic, player)
 	_road(traffic)
 	_weathers(traffic)
+	_tracks(traffic)
 	_walls(traffic)
 	_people(traffic, folk)
 	_queue(traffic)
@@ -232,6 +233,27 @@ static func _weathers(traffic: StreetTraffic) -> void:
 
 
 ## The others are at the far end of the town.
+## In snow a car leaves two tracks, four where the front wheels are turned.
+static func _tracks(traffic: StreetTraffic) -> void:
+	if Climate.current == null:
+		return
+	_weather("snow")
+	var t := Climate.current.tracks
+	t.wipe()
+	var car := traffic.mine
+	_put(car, -34.0, 14.0, 90.0)
+	t._roll(car)
+	for i in 30:
+		car.global_position.x += 0.2
+		t._roll(car)
+	var pressed := 0.0
+	for i in 20:
+		pressed += (t.depth(Vector2(-33.0 + 0.2 * i, 14.0 + car.track)) + t.depth(Vector2(-33.0 + 0.2 * i, 14.0 - car.track))) / 40.0
+	say(pressed > 0.7 and t.depth(Vector2(-31.0, 14.0)) == 0.0, "a car leaves two tracks in the snow, %.2f deep" % pressed)
+	_weather("normal")
+	t.wipe()
+
+
 static func _away(traffic: StreetTraffic) -> void:
 	for d in traffic.drives:
 		d.leg = 0

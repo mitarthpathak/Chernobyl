@@ -16,6 +16,7 @@ const NOISE := "res://assets/town/textures/gen/grime_mask.png"
 var heights: SkyHeights
 var stats := {}
 var flow := 0.0                      # how much still runs off the roofs
+var lying: ShaderMaterial            # the snow on the ground
 
 var _kept_out := 0.0
 var _drops: MultiMeshInstance3D
@@ -130,6 +131,7 @@ func _make_cover() -> void:
 	m.set_shader_parameter("noise_tex", load(NOISE))
 	m.render_priority = -100                       # under every other see-through thing
 	_cover.material_override = m
+	lying = m
 	_cover.extra_cull_margin = 16000.0
 	_cover.sorting_offset = -1000.0
 	_add(_cover, "snow_cover")

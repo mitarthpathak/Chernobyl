@@ -103,6 +103,13 @@ func at(x: float, z: float) -> float:
 	return heights[j * WIDE + i]
 
 
+## Is the topmost surface at x, z road, pavement or a roof, not grass or earth?
+func is_hard(x: float, z: float) -> bool:
+	var i := int((x - X0) / STEP)
+	var j := int((z - Z0) / STEP)
+	return x >= X0 and z >= Z0 and i < WIDE and j < DEEP and hard[j * WIDE + i] == 1
+
+
 ## Is there a roof over this point?
 func covered(p: Vector3) -> bool:
 	return at(p.x, p.z) > p.y + 0.6

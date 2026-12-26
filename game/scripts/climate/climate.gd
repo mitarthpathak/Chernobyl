@@ -70,6 +70,7 @@ var heights: SkyHeights
 var falling: Precipitation
 var lightning: Lightning
 var sound: ClimateSound
+var tracks: SnowTracks
 
 var kind := "normal"
 var auto := true
@@ -138,6 +139,9 @@ func _ready() -> void:
 	falling = Precipitation.new()
 	falling.setup(heights)
 	add_child(falling)
+	tracks = SnowTracks.new()
+	tracks.setup(self, falling.lying)
+	add_child(tracks)
 	lightning = Lightning.new()
 	add_child(lightning)
 	sound = ClimateSound.new()
@@ -430,6 +434,13 @@ func sheltered(at: Vector3) -> float:
 ## Would somebody standing here get wet?
 func rained_on(at: Vector3) -> bool:
 	return rain > 0.08 and not heights.covered(at)
+
+
+## What a foot comes down on out here: "snow", "wet" where water stands on something hard, or "" for neither.
+func underfoot(at: Vector3) -> String:
+	if (snow < 0.35 and wet < 0.6) or absf(heights.at(at.x, at.z) - at.y) > 0.4:
+		return ""
+	return "snow" if snow >= 0.35 else ("wet" if heights.is_hard(at.x, at.z) else "")
 
 
 ## Is it dark enough under this sky for a driver to have the lamps on?

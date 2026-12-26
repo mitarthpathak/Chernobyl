@@ -4,7 +4,7 @@ extends RefCounted
 ##
 ## Every kind has a look for every hour; the map knows the roofs; a storm wets
 ## the streets and a dry spell dries them back to what they were; snow comes with
-## frost and melts; left alone the weather visits every kind; a stroke of
+## frost and melts, and feet and tyres leave their marks in it; left alone the weather visits every kind; a stroke of
 ## lightning leaves the light as it found it; and in the other tests the air stands
 ## still.
 
@@ -28,6 +28,7 @@ static func run(climate: Climate) -> void:
 	_map(climate)
 	_storm(climate)
 	_snow(climate)
+	_tracks(climate)
 	_changes(climate)
 	await _flash(climate)
 	_menu(climate)
@@ -105,6 +106,48 @@ static func _snow(c: Climate) -> void:
 	c.choose("normal", true, false)
 	_pass_time(c, 160.0)
 	say(c.snow == 0.0 and c.snowing == 0.0, "it melts")
+
+
+## Feet and tyres leave their marks; more snow fills them; they go when it melts.
+static func _tracks(c: Climate) -> void:
+	var t := c.tracks
+	c.choose("snow", true, false)
+	_pass_time(c, 120.0)
+	var player: CharacterBody3D = c.main.get("player")
+	var home := player.global_position
+	var street := Vector3(-16.0, c.heights.at(-16.0, 13.0), 13.0)
+	say(c.underfoot(street) == "snow" and c.underfoot(home) == "", "it crunches underfoot in the street and not in the hall")
+	player.global_position = street
+	t._last.clear()
+	t.prints = 0
+	t._walk(player, "boot", 0.72, 0.10)
+	for i in 41:
+		player.global_position.x += 0.18
+		t._walk(player, "boot", 0.72, 0.10)
+	var left := 0
+	var right := 0
+	for i in 400:
+		var x := street.x + 0.02 * i
+		left += int(t.depth(Vector2(x, street.z - 0.10)) > 0.5)
+		right += int(t.depth(Vector2(x, street.z + 0.10)) > 0.5)
+	say(t.prints == 10 and left > 40 and left < 160 and right > 40 and right < 160, "7.4 m on foot leave %d prints, left and right" % t.prints)
+	player.global_position = home
+	t._last.clear()
+	t._walk(player, "boot", 0.72, 0.10)
+	for i in 20:
+		player.global_position.z -= 0.18
+		t._walk(player, "boot", 0.72, 0.10)
+	say(t.prints == 10, "and none under a roof")
+	player.global_position = home
+	var track := t.depth(Vector2(street.x + 0.72, street.z + 0.10))
+	for i in 6000:                                      # twenty minutes of snow
+		t._fill_up(0.2)
+	say(track > 0.5 and t.depth(Vector2(street.x + 0.72, street.z + 0.10)) < track * 0.3, "more snow fills them (%.2f to %.2f)" % [track,
+		t.depth(Vector2(street.x + 0.72, street.z + 0.10))])
+	c.choose("normal", true, false)
+	_pass_time(c, 160.0)
+	t._process(0.02)
+	say(t._sheets.is_empty() and t.depth(Vector2(street.x + 0.72, street.z + 0.10)) == 0.0, "they go with the snow")
 
 
 static func _changes(c: Climate) -> void:
