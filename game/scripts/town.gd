@@ -202,10 +202,10 @@ func _ready() -> void:
 	await LoadingScreen.step("Wind and leaves")
 	await MillInterior.attach(self)     # the way into the mill, and its inside (scripts/mill/)
 	await WorldPass.attach(self)        # detail, cars, the open Mill Road (scripts/world/)
-	_paving.dress(town)
 	for c: Array in _late_cylinders:
 		_cylinder_body(town, c[3], c[0], c[1], c[2])
 	stats["bodies"] += _late_cylinders.size()
+	_paving.dress(town)
 	print("mill road trees and clumps seated: ", seated)
 	print("town ready: %d collision bodies, %d meshes kept, %d instanced into %d multimeshes (%d of them culled chunks), %d street lights" % [
 		stats["bodies"], stats["meshes"], stats["instanced"], stats["multimeshes"], stats.get("chunks", 0), _street_lights.size()])
