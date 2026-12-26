@@ -16,6 +16,7 @@ under the applicable OpenAI terms. No third-party CC0 licence is claimed.
 | `oak.png`, `walnut.png`, `rosehip.png`, `pinstripe.png`, `porcelain.png`, `limewash.png` | Rubbed floor finish and veneer, faded printed papers, glazed bath tile and fine plaster. These 1254 × 1254 plates serve the original rooms and the streamed homes. |
 | `duck.png`, `selvedge.png`, `fisherman.png`, `buffalo.png`, `buckskin.png` | Worn cotton duck, denim, rib knit, brushed plaid and leather, 1254 × 1254 each. The game and packed Blender scene use the same originals. Metal fittings reuse `enamel.png`. |
 | `bark_oak_{n,orm}.png`, `tyre_rubber_{n,orm}.png` | Data maps derived from the existing [oak and rubber photographs](../game/assets/town/textures/gen/). The car shaders reuse the project’s `glass_dirty_nor.png` and the new `rainfall.png`. |
+| `dead_lawn_{n,orm}.png`, `mud_ground_{n,orm}.png`, `dead_leaves_atlas_{n,orm}.png` | Relief and surface response from the [existing ground plates](../game/assets/town/textures/gen/). The lawn, old leaf piles and clumps also reuse the original `dry_decay_leaves` set, `fallen_leaves_ground.png` and `weeds_atlas.png`. |
 
 For a surface called `name.png`, `name_n.png` contains tangent normals
 and `name_orm.png` packs cavities in red and roughness in green. The blue

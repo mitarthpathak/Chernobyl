@@ -7,6 +7,9 @@ extends SceneTree
 const PATH := "res://assets/finishes/"
 # Normal strength, dry roughness, roughness variation, cavity strength.
 const SETTINGS := {
+	"dead_lawn": [2.48, 0.87, 0.10, 1.35],
+	"mud_ground": [3.24, 0.76, 0.26, 2.03],
+	"dead_leaves_atlas": [1.48, 0.83, 0.13, 1.13],
 	"bark_oak": [3.6, 0.86, 0.12, 2.21],
 	"tyre_rubber": [3.24, 0.78, 0.14, 1.71],
 	"macadam": [2.4, 0.78, 0.17, 1.4],
@@ -70,7 +73,7 @@ func _clay_weight(src: Image, size: Vector2i) -> PackedByteArray:
 func _bake(key: String, settings: Array) -> bool:
 	var src := Image.new()
 	var file := PATH + key + ".png"
-	if key in ["bark_oak", "tyre_rubber"]:
+	if key in ["bark_oak", "tyre_rubber", "dead_lawn", "mud_ground", "dead_leaves_atlas"]:
 		file = "res://assets/town/textures/gen/" + key + ".png"
 	if src.load_png_from_buffer(FileAccess.get_file_as_bytes(file)) != OK:
 		return false

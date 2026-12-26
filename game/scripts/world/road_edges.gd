@@ -302,9 +302,8 @@ static func _leaf_mesh(cell: int) -> Mesh:
 
 static func _leaf_material() -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
-	m.albedo_texture = load(TEX + "leaf_sheet.png")
-	m.normal_enabled = true
-	m.normal_texture = load(TEX + "leaf_sheet_nor.png")
+	# These four creased meshes are laid out as a 2 x 2 sheet.
+	YardSurfaces.leaf_cards(m, Vector2(0.0, 0.5))
 	m.vertex_color_use_as_albedo = true
 	m.alpha_scissor_threshold = 0.5
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR

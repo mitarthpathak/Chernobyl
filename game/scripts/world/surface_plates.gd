@@ -90,10 +90,12 @@ static func architecture(m: BaseMaterial3D) -> bool:
 	return true
 
 
-static func bind_maps(m: BaseMaterial3D, key: String, depth: float) -> void:
+static func bind_maps(
+	m: BaseMaterial3D, key: String, depth: float, source := DIRECTORY
+) -> void:
 	var path := DIRECTORY + key
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	m.albedo_texture = load(path + ".png")
+	m.albedo_texture = load(source + key + ".png")
 	m.normal_enabled = true
 	m.normal_texture = load(path + "_n.png")
 	m.normal_scale = depth

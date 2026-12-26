@@ -153,6 +153,7 @@ var _quality := ""
 var _advanced_quality := false
 var _chunks: Array = []          # [GeometryInstance3D, fade distance on High, is grass]
 var _paving := WetPaving.new()
+var _yards := YardSurfaces.new()
 var _leaves: FallingLeaves       # scripts/falling_leaves.gd
 var _life: TownLife              # scripts/town_life.gd: moths at the lamps, crows by day
 var _shadow_timer := 0.0
@@ -206,6 +207,9 @@ func _ready() -> void:
 		_cylinder_body(town, c[3], c[0], c[1], c[2])
 	stats["bodies"] += _late_cylinders.size()
 	_paving.dress(town)
+	var land := get_node_or_null("WorldPass/WorldSurround/surround_land") as MeshInstance3D
+	if land and land.material_override is ShaderMaterial:
+		_yards.track(land.material_override)
 	print("mill road trees and clumps seated: ", seated)
 	print("town ready: %d collision bodies, %d meshes kept, %d instanced into %d multimeshes (%d of them culled chunks), %d street lights" % [
 		stats["bodies"], stats["meshes"], stats["instanced"], stats["multimeshes"], stats.get("chunks", 0), _street_lights.size()])
@@ -459,6 +463,7 @@ func _wet_ground(town: Node3D) -> void:
 func update_paving(preset: LightingPreset, detailed: bool) -> void:
 	var wetness := WetPaving.moisture(preset)
 	_paving.weather(wetness, detailed)
+	_yards.weather(wetness, detailed)
 	var detail := get_node_or_null("WorldPass/CarTreeDetail") as CarTreeDetail
 	if detail:
 		detail.weather(wetness, detailed)
@@ -619,7 +624,6 @@ func _starts(n: String, prefixes: Array) -> bool:
 
 
 func _setup_town(town: Node3D) -> Dictionary:
-	var lawn: ShaderMaterial
 	var stats := {"bodies": 0, "meshes": 0, "instanced": 0, "multimeshes": 0}
 	var groups := {}                     # Mesh -> Array of MeshInstance3D
 	var flicker_heads: Array[String] = []          # "street_sodium_P5_flicker" -> "streetlamp_P5"
@@ -675,9 +679,9 @@ func _setup_town(town: Node3D) -> Dictionary:
 					water.metallic_specular = 0.3
 					water.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 		if n.begins_with("ground_lawns"):
-			if lawn == null:
-				lawn = _lawn_shader()
-			_lawn_material(mi, lawn)
+			_yards.lawn(mi)
+		else:
+			_yards.dress(mi.mesh)
 		if n.begins_with("entry_"):
 			_entry_body(mi)
 			stats["bodies"] += 1
@@ -800,49 +804,6 @@ func _entry_body(leaf: MeshInstance3D) -> void:
 	leaf.add_child(body)
 	leaf.set_meta("closed_y", leaf.rotation.y)
 	leaf.add_to_group("town_entries")
-
-
-## The lawns: scripts/lawn.gdshader on every surface of ground_lawns, blending
-## dead grass, bare earth (where the mesh's vertex alpha says) and leaf litter.
-## The vacant lot (lawn_leafy) is mostly leaves.
-func _lawn_shader() -> ShaderMaterial:
-	var tex := func(set_id: String, part: String) -> Texture2D:
-		return load("res://assets/town/textures/%s_%s_2k.jpg" % [set_id, part]) as Texture2D
-	var noise := NoiseTexture2D.new()
-	noise.width = 256
-	noise.height = 256
-	noise.seamless = true
-	noise.generate_mipmaps = true
-	var fast := FastNoiseLite.new()
-	fast.frequency = 0.012
-	fast.fractal_octaves = 3
-	noise.noise = fast
-	var base := ShaderMaterial.new()
-	base.shader = load("res://scripts/lawn.gdshader")
-	for layer in [["grass", "withered_grass"], ["dirt", "park_dirt"], ["leaf", "dry_decay_leaves"]]:
-		base.set_shader_parameter(layer[0] + "_albedo", tex.call(layer[1], "diff"))
-		base.set_shader_parameter(layer[0] + "_normal", tex.call(layer[1], "nor_gl"))
-		base.set_shader_parameter(layer[0] + "_arm", tex.call(layer[1], "arm"))
-	base.set_shader_parameter("noise_tex", noise)
-	base.set_shader_parameter("rough_albedo", load("res://assets/town/textures/lawn_rough_diff.jpg"))
-	var lawn_photo := load("res://assets/town/textures/gen/dead_lawn.png") as Texture2D
-	var mud_photo := load("res://assets/town/textures/gen/mud_ground.png") as Texture2D
-	base.set_shader_parameter("grass_albedo", lawn_photo)   # the autumn lawn photo, and its own relief
-	base.set_shader_parameter("grass_normal", PhotoTextures.bump_normal(lawn_photo, 3.0))
-	base.set_shader_parameter("dirt_albedo", mud_photo)     # wet mud, ruts
-	base.set_shader_parameter("dirt_normal", PhotoTextures.bump_normal(mud_photo, 3.0))
-	return base
-
-
-func _lawn_material(mi: MeshInstance3D, base: ShaderMaterial) -> void:
-	for surface in mi.mesh.get_surface_count():
-		var old := mi.mesh.surface_get_material(surface)
-		var mat := base.duplicate() as ShaderMaterial
-		var kind: String = old.resource_name if old else ""
-		mat.set_shader_parameter("leaf_amount", 0.85 if kind.contains("leafy") else 0.45)
-		# the vertex tint is dark on the dead lawns (0.45) and light on the rest (0.77): even them out
-		mat.set_shader_parameter("tint_gain", 1.35 if kind.contains("dead") else 0.8)
-		mi.set_surface_override_material(surface, mat)
 
 
 func _add_cylinder(town: Node3D, mi: MeshInstance3D, radius: float, height: float) -> void:

@@ -161,6 +161,13 @@ func _check_weather() -> void:
 	var looks := town.get_parent().get_node("LightingPresets") as LightingPresets
 	var patch := town.get_node("Town/road_patches") as MeshInstance3D
 	var road := patch.get_active_material(0) as ShaderMaterial
+	var yards := town.get("_yards") as YardSurfaces
+	var plots := yards._lawns.size() >= 3 and yards._materials.has("leaves")
+	var cards := yards._materials.get("leaf_card") as StandardMaterial3D
+	plots = plots and cards != null and cards.uv1_scale == Vector3(0.5, 0.5, 1)
+	for turf in yards._lawns:
+		for slot in ["grass_arm", "grass_normal", "dirt_arm", "dirt_normal", "leaf_normal", "water"]:
+			plots = plots and turf.get_shader_parameter(slot) is Texture2D
 	var saved := looks.look_id()
 	var previous := 0.0
 	var synced := road != null
@@ -171,6 +178,8 @@ func _check_weather() -> void:
 		var wetness := WetPaving.moisture(looks.preset())
 		synced = synced and wetness > previous
 		synced = synced and is_equal_approx(road.get_shader_parameter("moisture"), wetness)
+		for plant in yards._wet:
+			plots = plots and is_equal_approx(plant.get_shader_parameter("wetness"), wetness)
 		for surface in detail._exposed:
 			var file := surface.shader.resource_path.get_file().get_basename()
 			names[file] = true
@@ -184,6 +193,7 @@ func _check_weather() -> void:
 		previous = wetness
 	looks.set_preset(saved, false)
 	_result("tree, leaf, car and street wetness follow both presets", synced and names.size() == 6)
+	_result("lawns, banks and leaf cutouts share relief and follow the rain", plots)
 	_result("bark and rubber relief, cavities and rain normals are resident", maps)
 
 
