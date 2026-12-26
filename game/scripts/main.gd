@@ -543,8 +543,12 @@ func set_quality(wanted: String) -> void:
 	env.sdfgi_energy = 1.0
 	env.ssr_enabled = high
 	env.ssao_enabled = true            # kept on Low: it is what seats objects on surfaces
-	env.ssao_radius = 1.2
-	env.ssao_intensity = 1.6
+	# Short contacts seat objects on the floor. Leave large-scale shade
+	# to GI so that a diffuse corner does not get darkened twice.
+	env.ssao_radius = 0.82 if high else 1.2
+	env.ssao_intensity = 1.46 if high else 1.6
+	env.ssao_detail = 0.68 if high else 0.5
+	env.ssao_light_affect = 0.14 if high else 0.0
 	env.ssil_enabled = high
 	env.glow_enabled = true
 	# Low keeps a little distance fog so the rooms do not go flat.

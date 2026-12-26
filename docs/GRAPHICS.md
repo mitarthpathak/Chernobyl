@@ -23,6 +23,9 @@ the menu, command-line overrides and recommended hardware.
 | Forward+ depth of field, SSR and SSIL | Off | Off | On | On |
 | Texture contrast recovery | Off | Off | On | On |
 | Compatibility edge filtering | Off | Off | On | On |
+| Compatibility contact shading | Off | Off | On | On |
+| Forward+ SSAO resolution | Half | Half | Half | Full |
+| Forward+ SSIL resolution | Off | Off | Half | Full |
 
 Forward+ uses FSR for the two reduced scales. The default is temporal
 anti-aliasing. Low and Medium also offer SMAA. High and Ultra use SDFGI
@@ -31,6 +34,16 @@ reduce memory use. Compatibility uses distance fog and bilinear scaling.
 It cannot use the Forward+ volumetric and screen-space effects. A wire
 thinner than a pixel widens as its opacity drops, so cables remain
 continuous on a long sightline without temporal filtering.
+
+## Contact shading
+
+The [Compatibility shader](../game/scripts/graphics/contact_shade.gdshader)
+reconstructs nearby surfaces from opaque depth. Two rings of six samples
+follow the field of view and screen scale. The effect fades out between
+12 and 23 metres. It runs before the glass and HUD on High and Ultra.
+Layer 19 keeps it out of room reflections. Use `--no-post` for an unfiltered
+Compatibility comparison. Forward+ uses Godot’s SSAO and indirect light
+instead. Ultra computes both at full resolution.
 
 ## Exterior light
 
