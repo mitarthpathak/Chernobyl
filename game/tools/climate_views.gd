@@ -29,6 +29,9 @@ func _run() -> void:
 	var presets: Node = main.get_node("LightingPresets")
 	for i in 5:
 		await process_frame
+	var toast := main.get_node("LightingPresets").get("_toast") as Label
+	if toast:
+		toast.self_modulate.a = 0.0                   # "03:00 Rain" across the picture
 	for n in ["_hud", "_prompt", "player"]:
 		var node = main.get(n)
 		if node:

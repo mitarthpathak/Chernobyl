@@ -22,6 +22,8 @@ const LIGHT := 1.5
 ## Rolling resistance, which Godot's physics leaves out: without it a can or a
 ## cone knocked over on the road rolled on for ever. kind: angular damp.
 const ROLL_DAMP := {"can": 2.2, "bottle": 2.2, "cone": 2.6, "bucket": 1.8, "drum": 1.4, "tyre": 0.9}
+## Half the ground each of them takes up; one steps over the rest.
+const WAY := {"cone": 0.15, "crate": 0.24, "box": 0.2, "tyre": 0.3, "bucket": 0.13, "drum": 0.28}
 ## name: [mass kg, friction, bounce, sound]
 const KINDS := {
 	"cone": [2.5, 0.7, 0.15, "impact_wood"], "bucket": [1.2, 0.5, 0.25, "impact_metal"],
@@ -151,6 +153,9 @@ func _drop(kind: String, from: Vector3, district := false) -> void:
 		body.body_entered.connect(_on_hit.bind(body, k[3]))
 	body.set_meta("from", hit["position"])
 	props.append(body)
+	var room: float = WAY.get(kind, 0.0)
+	if room > 0.0 and WalkMap.walk_map():                   # the neighbours walk round it
+		WalkMap.walk_map().block(Transform3D(Basis.IDENTITY, hit["position"]), Vector2(room, room))
 
 
 var _last_sound := {}

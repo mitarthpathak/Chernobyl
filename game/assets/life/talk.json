@@ -1,0 +1,435 @@
+{
+ "people": {
+  "walter": {
+   "name": "Walter Hale",
+   "first": ["You're the one from fourteen. Walter.|I fixed looms down there thirty-one years."],
+   "night": ["Can't sleep past three. The body still thinks there's a shift.", "I walk as far as the lamp and back. Keeps the knees honest."],
+   "day": ["You look like you could use a coffee. Dot's open. Dot's always open.", "My wife says I should take up fishing. I said, and do what with the fish?"],
+   "story": [
+    "You used to feel the looms through your shoes, standing right here.|First week after, I kept thinking I'd gone deaf.",
+    "Thirtieth of October I had a cold. Stayed home with a mustard plaster.|That's the only reason you and me are talking.",
+    "They blew that horn once at the change of shift. Once.|If you ever hear it go twice, you be somewhere else.",
+    "Row six. I had those looms in pieces on a bench and they'd still turn over at night."
+   ],
+   "rain": ["Good. Let it rain. Finish off what's left of that roof."],
+   "snow": ["It never settled round the mill. All that heat in the walls. Settles now."],
+   "fog": ["Can't see the stack tonight. I don't mind that. I don't mind it one bit."],
+   "cold": ["Feel that? That's an ache with the weather in it."],
+   "tone": ["Did you hear it? Tell me you didn't hear the horn.|There's no steam in that place. There hasn't been for three years."],
+   "log": ["You read his book? Then you know as much as the county does.|More. You went and looked."],
+   "bye": ["Mind how you go.", "Get some sleep. One of us should."],
+   "greet_night": ["Evening. Or whatever this is.", "You're up late."],
+   "greet_day": ["Morning, neighbour.", "Holding up?"]
+  },
+  "danny": {
+   "name": "Danny Pruitt",
+   "first": ["Hey. You're from fourteen, right? Danny.|I'm not doing anything. I'm just standing here."],
+   "night": ["That lamp up the road does nine seconds on, four off.|Then sometimes it holds for a whole minute, like somebody's walking under it.", "You got a smoke?|Nah. Me neither. I quit. Twice."],
+   "day": ["There's literally nothing to do here. I counted the bricks on the hospital. There's a lot.", "I'm saving up. Two hundred more and I've got a car. Well. Most of a car."],
+   "story": [
+    "My mom was on second shift. She was supposed to be home at ten.|So that's three years she's late.",
+    "The county says they all got on the last bus. A hundred and twelve people, one bus.|I can do math.",
+    "Mike Harmon went in there on a dare. Fifteen minutes.|Next day he sold me his bike for five dollars and his whole family was gone by Sunday.",
+    "I'm not scared of it. I just like it better from over here."
+   ],
+   "rain": ["I'm fine. It's only water.", "My hood's got a hole in it. Course it does."],
+   "snow": ["First one to walk on it owns it. That's the rule."],
+   "fog": ["In this stuff you hear people before you see them.|I heard you way before I saw you."],
+   "storm": ["You see that one? It hit up by the radio mast!"],
+   "tone": ["That was the horn. That was the end of the shift horn.|I'm staying right here. She'd come up this road."],
+   "log": ["Did it say anything about a Linda? Linda Pruitt?|...No. Okay. Thanks for looking."],
+   "bye": ["See you around.", "I'll be here."],
+   "greet_night": ["Hey.", "Watch the puddle."],
+   "greet_day": ["Hey.", "'Sup."]
+  },
+  "marcus": {
+   "name": "Marcus Bell",
+   "first": ["Didn't mean to come up behind you. Marcus Bell. I clean offices over in Ridge.|Bus stopped in ninety-five, so I walk it. Four miles."],
+   "night": ["This is my evening, you know. You're standing in my evening.", "Last stretch is the worst. All those windows and only the one lit."],
+   "day": ["I ought to be asleep. Kids next door got a drum.", "People look at you different when you walk in daylight."],
+   "story": [
+    "Four miles each way gives a man time to think. I don't recommend it.",
+    "Somebody comes the other way some nights. Down by the bend, on the mill side.|I say good evening. They never say it back.",
+    "I had an application in at the mill. Interview was the first of November.|I still got the letter."
+   ],
+   "rain": ["Four miles of this. My socks have given up."],
+   "snow": ["At least in snow you can see who's been by.|Tonight it's a deer, a cat, and one pair of boots that stops in the middle of the road."],
+   "fog": ["I keep a hand out in front. Found a mailbox that way."],
+   "storm": ["I count. Flash to bang. When it's under three, I pick a porch."],
+   "tone": ["Heard that from the top of the hill. I turned right round.|Then I thought, no. Home's that way. So here I am."],
+   "bye": ["Almost home.", "Good night to you."],
+   "greet_night": ["Good evening.", "Evening. Long day."],
+   "greet_day": ["Afternoon.", "How you doing."]
+  },
+  "ruth": {
+   "name": "Ruth Amsel",
+   "first": ["You came to the door in your socks when I brought the casserole. I'm Ruth.|I still want the dish back."],
+   "day": ["I taught at the school until there was nobody left to teach.", "That boy Danny stands on that corner like he's paid to."],
+   "night": ["I heard the gate. I hear every gate on this street."],
+   "story": [
+    "Half of that shift learned to read in my classroom.|I still have their spelling tests. I don't know who to give them to.",
+    "The Harmons put the tables out for their yard sale on the Saturday. By Sunday they were gone.|Left the lamp and everything.",
+    "Thirteen belonged to the Ashgroves. They owned the mill. They were the first to leave.|I think about that more than I should."
+   ],
+   "rain": ["My mother called this good weather for ducks and undertakers."],
+   "snow": ["School's cancelled. Well. It was cancelled anyway."],
+   "fog": ["You could lose a whole town in this. We're halfway there."],
+   "bye": ["Bring the dish back.", "Button that up, it's cold."],
+   "greet_day": ["Good morning, dear.", "Hello again."],
+   "greet_night": ["Good evening, dear."]
+  },
+  "carol": {
+   "name": "Carol Dunn",
+   "first": ["You haven't seen a cat, have you? Grey tabby, white paws. Toby.|I've put a poster on every pole in this town."],
+   "day": ["I leave the porch light on and a saucer out. Something eats it. I don't think it's him.", "He was never gone more than a night before."],
+   "night": ["I thought I heard him. It was only a gate."],
+   "story": [
+    "People tell me it's only a cat. My husband was on that shift. Toby was his.|So no. It isn't only a cat.",
+    "He was last seen down Mill Road. Of course he was. Everything's last seen down Mill Road."
+   ],
+   "toby": ["Where? By the market?|Oh. Oh, that little so-and-so. He's been living off Dot's rolls while I've been out of my mind.|Thank you. You have no idea. Thank you."],
+   "toby_after": ["I took him a bit of fish. He looked at me like I was late.", "He won't come home, you know. He's got a whole market now. I go and sit with him."],
+   "rain": ["He hates the wet. He'll be under something. He's clever like that."],
+   "snow": ["I looked for paw prints first thing. Isn't that silly."],
+   "bye": ["If you see him, don't chase him. Just sit down. He'll come.", "Thank you for asking."],
+   "greet_day": ["Hello, love.", "Morning."],
+   "greet_night": ["Oh. You startled me."]
+  },
+  "diane": {
+   "name": "Diane Kemper",
+   "first": ["If you're buying a house, we're selling. Diane Kemper. That's Ray.|Ray says we're not selling."],
+   "day": ["My sister has a spare room in Dayton. A spare room and a grocery store that opens on Sundays.", "He's fixing the gutters. On a house nobody will buy. In a town nobody will find."],
+   "story": [
+    "The woman from the county offered us six thousand dollars. For three bedrooms.|I said, does that include Ray?",
+    "I'm not frightened. I want that understood.|I just don't look down that road after dark."
+   ],
+   "rain": ["And now the gutters. Listen to that. He'll be thrilled."],
+   "snow": ["That's it. That's the last winter. I mean it this time."],
+   "bye": ["Think about it. It's a good kitchen.", "Don't tell Ray I said six."],
+   "greet_day": ["Hello there.", "Hi."],
+   "greet_night": ["Good night."]
+  },
+  "ray": {
+   "name": "Ray Kemper",
+   "first": ["Ray. I did the wiring in half these houses, yours too.|If your hall light buzzes, that's not me. That's the house."],
+   "day": ["Dayton. What would I do in Dayton?", "Good bones, this town. People forget that."],
+   "story": [
+    "I cut the power to that mill myself. Pulled the fuses, tagged them, signed for it.|So you tell me what's lighting that window.",
+    "My brother's card is still in the rack down there, I'd bet. Punched in. He never missed a day.|If we go, who's here when he gets off?"
+   ],
+   "rain": ["Gutters are holding. You hear that? Diane, you hear that?"],
+   "snow": ["Pretty, isn't it. I've always said it's pretty here."],
+   "tone": ["There's no power on that horn. I pulled it.|I pulled it."],
+   "bye": ["Watch your step on that corner, the flagstone's up.", "Take it easy."],
+   "greet_day": ["How's the house?", "Hey there."],
+   "greet_night": ["Evening."]
+  },
+  "frank": {
+   "name": "Frank Doyle",
+   "first": ["Frank Doyle, Local 114. What's left of it. You're looking at it.|You missed the meeting. So did everybody with an answer."],
+   "night": ["I do my thinking out here. The stalls don't argue.", "Thursday the hall was full. Friday the paper gave us one photograph and four inches."],
+   "day": ["You signed the sheet? There's a sheet. Sign the sheet.", "I've got eleven boxes of grievances in my garage and nobody left to file them with."],
+   "story": [
+    "I asked the county man one thing. Where's the driver?|You had a hundred and twelve people on a bus. Who drove it? He wrote that down like it was a new idea.",
+    "The payroll went out in November. Did you know that? Two weeks after.|A hundred and twelve envelopes. Every one of them was picked up.",
+    "I negotiated for a second break on nights. They gave us a second horn instead."
+   ],
+   "rain": ["The awning's shot. Stand on this side."],
+   "snow": ["Used to be a crew for this. I ran the crew for this."],
+   "fog": ["I like it. You can pretend they're all still out there."],
+   "tone": ["You heard that. Good. Then there's two of us.|Write down the time. Always write down the time."],
+   "log": ["You've got the foreman's log? Don't give it to the county. I mean it.|Things you give the county go into a drawer."],
+   "bye": ["Thursday. Seven o'clock. Grange Hall.", "Sign the sheet."],
+   "greet_night": ["Who's that? Oh, it's you.", "Evening."],
+   "greet_day": ["There's a sheet to sign.", "Morning, brother."]
+  },
+  "hank": {
+   "name": "Hank Lowery",
+   "first": ["That's my truck. I'm not driving it. I'm only standing next to it.|Hank."],
+   "night": ["What time is it? No. Don't tell me.", "I'm good. I'm good. You're the one that's leaning."],
+   "day": ["Bit bright, isn't it.", "I'm going in. Any minute, I'm going in."],
+   "story": [
+    "You met the dog? That's my dog. Biscuit.|BEWARE OF DOG. That was a joke. He's never bit a sandwich.",
+    "I lived at number three. Right on Mill Road. I had the chain on him and the bowl out, and that night he barked till ten past ten.|Then he quit. All at once. Like somebody asked him nicely.",
+    "I let him off the chain. I couldn't look after a cactus. He's better off. Give him a pat, would you."
+   ],
+   "biscuit": ["You patted him? Is he eating? He looks like he's eating?|Good. That's good. That's the best thing I heard all week."],
+   "rain": ["Is it raining? I thought that was me."],
+   "snow": ["It's snowing upward. No. No, I'm all right."],
+   "tone": ["No. No, no. That's ten past ten. It's not ten past ten.|Where's the dog? Somebody get the dog in."],
+   "bye": ["You're a good neighbour. You're my best neighbour.", "Don't let me sit down."],
+   "greet_night": ["Heyyy.", "Shh. They're sleeping."],
+   "greet_day": ["Not so loud."]
+  },
+  "erin": {
+   "name": "Erin",
+   "first": ["Do you mind? I'm on the phone.|...Sorry. Nobody's on the other end. Nobody's been on the other end all night."],
+   "night": ["This phone's been cut off for three years. It still has a dial tone. I've stopped asking.", "I call the county every night at three. The machine says my message is important."],
+   "day": ["I sleep in the daytime. In theory.", "I walk up and down and ask people the same four questions. You'd think I'd be thrown out by now."],
+   "story": [
+    "My name's Vale. Erin Vale. You've seen the notices, then.|Elian's my sister.",
+    "They've got her last seen in February, and they've got her last seen in October. Same file number.|I asked which one's wrong. He said neither.",
+    "She lived at fifteen. That's my lamp in the window. I've got the key.|I leave it on. You leave a light on for people, don't you?"
+   ],
+   "log": ["Say that again. She signed for a delivery?|Twenty-sixth of October, ninety-five. That's a year and a half after the first notice. That's four days before.|And it's her hand. You're sure it said that. ...Okay. Okay. Then she was in there."],
+   "log_after": ["I'm going down there. Not tonight. But I'm going.", "Four days before. She was right there, signing for wool."],
+   "rain": ["It drums on the canopy. Sounds like somebody typing."],
+   "snow": ["She loved this. She'd be out in it in her slippers."],
+   "fog": ["Every time somebody comes out of this I think it's her. Sorry. It's nothing against you."],
+   "tone": ["That's coming from the mill. That is coming from inside the mill.|You heard it. You're a witness. I want your name."],
+   "bye": ["If you remember anything. Anything. I'm always here.", "Go on. I've got a call to make."],
+   "greet_night": ["Sorry, are you waiting for the phone?", "Hi."],
+   "greet_day": ["Hi. Can I ask you something?"]
+  },
+  "grace": {
+   "name": "Grace Adeyemi",
+   "first": ["Grace. I was a nurse at seventeen, back when it had patients.|You had the stitches. Left hand. Let me see. That healed nicely."],
+   "day": ["I drive to Ridge now for work. Same beds, worse coffee.", "Put something warm on. I can hear that chest from here."],
+   "night": ["Old habit. I still do my rounds."],
+   "story": [
+    "You've seen the light upstairs? Ward three.|I was the last one out. I turned that lamp off. I have turned that lamp off four times.",
+    "The night of the thirtieth we had every bed made up. They called ahead, you see. Somebody at the mill called and said to expect them.|We waited till morning.",
+    "I kept the call sheet. It says ten past ten. It says a hundred and twelve."
+   ],
+   "rain": ["Rain and rust. That's a tetanus shot waiting to happen."],
+   "snow": ["Everybody falls over the first day. Nobody listens. Walk like a penguin."],
+   "bye": ["Look after yourself. There's nobody else here to do it.", "Eat something."],
+   "greet_day": ["Hello, how's the hand?", "Morning."],
+   "greet_night": ["You should be in bed."]
+  },
+  "beth": {
+   "name": "Beth Lang",
+   "first": ["Hi, neighbour. Beth, from sixteen. The pumpkins are ours.|Emma wanted one for every window. Do you know how many windows we have?"],
+   "day": ["I should take the ghost down. It's nearly Thanksgiving. Emma says he lives here now.", "I light them at five and blow out whatever's left at seven. It's nice having something to do at five."],
+   "night": ["Just checking the candles."],
+   "story": [
+    "That's Emma's window, with the light. She's eleven. She won't sleep with it off.|She says a tall man stands on the mill road and he doesn't like lamps.",
+    "I told her there's nobody on the mill road.|I told her that from inside, with the curtains shut."
+   ],
+   "pumpkin": ["Somebody put a hole through one of my pumpkins. With a gun. I'm not asking.|I'm just saying it out loud, and looking at you."],
+   "rain": ["There go my candles."],
+   "snow": ["Pumpkins in the snow. It looks like the calendar from the bank."],
+   "bye": ["Take a pumpkin if you like. Please. Take three.", "Say hi to Emma if she's at the window."],
+   "greet_day": ["Hi!", "Morning!"],
+   "greet_night": ["Oh, hi. Everything all right?"]
+  },
+  "peter": {
+   "name": "Peter Lang",
+   "first": ["Peter. We share the fence.|I rake them up, the wind brings them back. I think we've come to enjoy it."],
+   "day": ["You can't burn them any more. County rule. So I just move them around.", "I started boarding up number ten for the bank. They never sent the second cheque, so I never did the second half."],
+   "story": [
+    "I sold them the yarn. The mill. I was the yarn man. Drove up every other Tuesday.|After it shut they still sent an order. Same form, same signature. I've got it on the fridge.",
+    "Beth thinks we should go. I think if we go, that's sixteen dark too. Then it's you and Walter."
+   ],
+   "rain": ["Wet leaves. That's the advanced course."],
+   "snow": ["Well, that's the leaves taken care of."],
+   "wind": ["Look at that. Look at that! There goes the whole pile."],
+   "bye": ["If you've got a spare rake, I've got a spare afternoon.", "Back to it."],
+   "greet_day": ["Morning! Careful, they're slippery.", "Hey, fourteen."],
+   "greet_night": ["Late for raking."]
+  },
+  "nora": {
+   "name": "Nora Whitcomb",
+   "first": ["Good afternoon. Nora Whitcomb, county assessor's office.|I'm only counting houses. Nobody needs to sign anything. Yet."],
+   "day": ["Fourteen. That's you. Occupied. That puts you in a very short column.", "Could you stand out of the picture? Thank you. It's for the file."],
+   "story": [
+    "I have this street down as nine vacant, four occupied.|Last night I drove through and counted seven lit windows. I haven't written that down.",
+    "They want an answer by the first of the year. Buy it out, close the road, let the woods have it.|I don't decide. I only bring the numbers.",
+    "Between us? The mill isn't on my list. I asked why. They told me it isn't vacant."
+   ],
+   "rain": ["The ink's running. That's Garden Lane gone."],
+   "snow": ["Everything looks occupied under snow. Did you ever notice that?"],
+   "log": ["A log? From inside? I'd have to take that as evidence, and then I'd have to have been told it exists.|I'm going to look at this gutter for a minute. When I turn round, we were talking about the gutter."],
+   "bye": ["You'll get a letter.", "Mind the step. It's a violation."],
+   "greet_day": ["Afternoon. Don't mind me.", "Is this one yours?"],
+   "greet_night": ["The office is closed."]
+  },
+  "dot": {
+   "name": "Dot Marsh",
+   "first": ["You're letting the heat out. Dot. It's my bakery, what there is of it.|Rolls at five, rye at six. If you smell it, it's ready."],
+   "night": ["I start at two. Bread doesn't know the mill closed.", "Step back, tray's hot. No? Then help yourself. No, not that one."],
+   "day": ["I've sold eleven loaves today and given away nine. That's business.", "There's a grey cat that thinks he works here."],
+   "story": [
+    "I used to send a hundred and twelve rolls down at ten every night. For the break.|The boy came back that night with the trays. Empty. He says he never saw who took them.",
+    "I baked them the next night too. And the next. You do it so long, your hands just count."
+   ],
+   "rain": ["Rain's good for bread. Slow rise. Everything in a hurry is bad bread."],
+   "snow": ["Flour on the inside, flour on the outside."],
+   "bye": ["Come by at five.", "Go on, it's on the house. It's always on the house."],
+   "greet_night": ["Mind the tray.", "You're too early for rolls."],
+   "greet_day": ["Hungry?", "Hello, sweetheart."]
+  },
+  "andre": {
+   "name": "Andre Baptiste",
+   "first": ["Andre. I drive a rig. I'm not from here. I was passing through, a week ago Monday.|Then a tree came down behind me. That's the whole story."],
+   "night": ["Come in closer. Fire's free.", "Eleven days in the cab. Earl here says it's quiet. I said, Earl, that's not quiet, that's holding its breath."],
+   "day": ["They say they'll cut that tree on Friday. They didn't say which Friday.", "Nice town. I'd like to see it from the mirror."],
+   "story": [
+    "Dispatch had me down for a pickup here. A mill. Four tons of cloth, ready on the dock.|I said that place is shut. She said, well, somebody confirmed.",
+    "I went down and looked. The dock light was on. The bales were stacked and tagged.|I've been driving nineteen years. I know when to leave a load."
+   ],
+   "rain": ["Drum doesn't mind the rain. Hear it hiss?"],
+   "snow": ["In Port-au-Prince my mother has this on a postcard. She thinks I made it up."],
+   "tone": ["That. That's what I heard that Monday. That's why I backed up so fast.|That's the only reason I was anywhere near that tree."],
+   "bye": ["Stay warm.", "Come back if you find a chainsaw."],
+   "greet_night": ["Come and get warm.", "Hey, my friend."],
+   "greet_day": ["Hey, my friend."]
+  },
+  "earl": {
+   "name": "Earl Tibbs",
+   "first": ["Earl Tibbs. Pull up a crate.|Anything with a nail in it goes in the drum. Just not my crate."],
+   "night": ["Best seat in town. Warm front, frozen back. You turn round every ten minutes.", "I burned a piano leg Tuesday. That's how you know it's November."],
+   "day": ["I'm between things. Three years I've been between things.", "Garage is still open if you need a jack. Or a radio. Or eleven hubcaps."],
+   "story": [
+    "I hauled the wood for that boiler. Last load I brought was April.|So whatever they had it burning on in October, it wasn't mine.",
+    "Kessler sat right where you're standing and told me somebody was knocking. From the inside of a boiler.|I laughed. God forgive me. I laughed at him.",
+    "There's a stand up in the wood. Good view of the mill road. I don't go up it any more.|You sit there long enough, you start counting people. And then there's nobody there."
+   ],
+   "rain": ["Tin roof, a fire and a bit of rain. People pay for this."],
+   "snow": ["Snow's quiet. I'll take snow."],
+   "fog": ["You see the fire from the road? Good. Somebody ought to see something."],
+   "tone": ["Nobody say anything. Just put another plank on."],
+   "bye": ["Watch the third step up the hill, it's rotten.", "Take a coal for the road. That's a joke."],
+   "greet_night": ["Grab a crate.", "Evening."],
+   "greet_day": ["Hey."]
+  },
+  "tony": {
+   "name": "Tony Russo",
+   "first": ["She runs fine all day. Then she gets to this pump and dies. This exact pump.|Tony. Hold that torch a second? No? Fine."],
+   "night": ["Battery's good. Plugs are good. Fuel's good. I'm good. So explain it.", "I'm not staying. Ten minutes and I'm gone. That was at midnight."],
+   "day": ["Closed in ninety-five and it still smells of gas. I like it.", "My cousin's got a tow truck. My cousin's also got an attitude."],
+   "story": [
+    "I pushed her ten feet up the road and she started first time. I drove round the block. Came back past.|Dead. Same spot. The radio stays on, though. It was playing something slow.",
+    "My old man had this station. He used to say never fill up a car that comes from down there.|I thought he meant the mill trucks didn't pay."
+   ],
+   "rain": ["Under a roof, for once in my life."],
+   "snow": ["You know what cold does to a starter motor? Nothing. That's not what this is."],
+   "fog": ["You'd think there'd be nobody on the road in this. There's one car that keeps going by."],
+   "tone": ["She started! Did you hear that? The horn went and she started!|...I'm not getting in it."],
+   "bye": ["If you hear an engine, that's me, gone.", "Pass me that. No, the other one."],
+   "greet_night": ["You know anything about distributors?", "Hey."],
+   "greet_day": ["Hey."]
+  },
+  "sam": {
+   "name": "Sam Ortega",
+   "first": ["Can't stop. Well. Okay, I can stop. Sam.|Round the block, down Garden Lane, back past the market. Twelve minutes on a good day."],
+   "day": ["You should try it. You get used to the taste of blood.", "Every dog in the county used to chase me. Now it's one, and he only does it to be polite."],
+   "night": ["Not at night. I tried it at night."],
+   "story": [
+    "I used to do the mill loop. Down the hill, round the yard, back up. I had a guy who ran it with me.|I mean I heard him. Same pace. Right behind me. I never did get his name.",
+    "I'm training for the county marathon. They cancelled it. I'm still training for it."
+   ],
+   "rain": ["Skin's waterproof."],
+   "snow": ["Crunchy. I like it. It's like running on cereal."],
+   "bye": ["Right. Legs.", "Twelve minutes!"],
+   "greet_day": ["Morning!", "On your left!"],
+   "greet_night": ["Hey."]
+  },
+  "dale": {
+   "name": "Officer Novak",
+   "first": ["Evening. Officer Novak. You're number fourteen, aren't you.|Then you're my easiest call tonight. Lock your door and go to bed."],
+   "night": ["Somebody phoned in a light at the hospital. Somebody phones in that light every night.", "I try the door at twelve once an hour. It's always shut. I'd just like to hear it be shut."],
+   "day": ["Afternoon. Slow down on the corner. I know you're walking. Slow down anyway.", "County gave me this whole town and half a tank of gas."],
+   "story": [
+    "Elian Vale. File oh-seven-one. I've got two dates, eight months apart, and both of them have witnesses.|I interviewed them myself. Nobody was lying.",
+    "I was first through the gate on the thirty-first. The lights were on. The coffee was hot.|I wrote it up. They sent it back. They said, take out the part about the coffee.",
+    "Kessler's down at the bus stop again. Let him be. He's not hurting anybody.|I bring him a cup at four."
+   ],
+   "gun": ["Easy. Hands where I can see them. Put it away.|I'm going to drink my coffee, and when I look up it's gone."],
+   "shot": ["Was that you? That had better have been a tin can."],
+   "rain": ["Four inches of paperwork if I slip in this."],
+   "snow": ["Tracks. I love tracks. Tracks are the only witness I trust."],
+   "fog": ["I've got the lights on so nobody walks into me. Also so I can find the car."],
+   "storm": ["Get inside. That's not advice."],
+   "tone": ["You heard it too. What time do you have? Ten past what?|...I'm not writing that down."],
+   "log": ["You've been inside. I'm going to pretend you said library.|What did he put for the thirtieth? ...That's what I thought he put."],
+   "bye": ["Drive safe. Walk safe. You know what I mean.", "Lock that door."],
+   "greet_night": ["Evening. You all right?", "Keep to the pavement."],
+   "greet_day": ["Afternoon.", "Everything all right at fourteen?"]
+  },
+  "gus": {
+   "name": "Gus Petrov",
+   "first": ["Watch your feet, that's a pumpkin. That's also a pumpkin. Gus.|Take one. They're heavier than they look."],
+   "day": ["The deer come down at first light and eat them. So now I grow more. That's how you get along with deer.", "Compost is the only thing in this town that's working."],
+   "night": ["It's dark. Even the carrots are asleep."],
+   "story": [
+    "I made one scarecrow. That one, there. One.|You been up on the high path? You seen the other one? I'd like to know who dresses it.",
+    "And there's a lantern by its feet. Lit. Every evening somebody goes all the way up there with a match.|I'm sixty-eight. It isn't me.",
+    "Before the mill this was all orchard. My grandfather said the trees moved. Not far. But he'd measured."
+   ],
+   "rain": ["Good. Drink up. Not you. Them."],
+   "snow": ["A blanket. The ground likes a blanket."],
+   "pumpkin": ["Heard somebody's been shooting pumpkins. Fine.|Next year I plant you a row of your own."],
+   "bye": ["Take a pumpkin.", "Mind the rake."],
+   "greet_day": ["Ah, fourteen! Come, look at this one.", "Good, good. Mind the row."],
+   "greet_night": ["Who's there? I have a hoe."]
+  },
+  "lloyd": {
+   "name": "Lloyd Kessler",
+   "first": ["Is it the four? Did you see it come down the hill?|It's late. It does run late."],
+   "night": ["Mill to Depot. Line four. I have the right change.", "You don't have to wait with me. I don't mind waiting."],
+   "day": ["I missed it again. I must have dropped off.", "I like to read the paper. It's all in there except the one thing."],
+   "story": [
+    "I minded the boiler. Somebody knocked. Three knocks, then nothing. I said, it's cold, there's been no fire in it since spring.|They wrote that down and sent me back to work.",
+    "I didn't go back past that door. I got my coat, I got my case, and I came here.|The bus came. I'd left my hat. I said to him, hold on, one minute.",
+    "I saw them through the windows as it went by. All of them. Sitting very straight.|And nobody was driving. I haven't told anyone that. They'd think I was unwell."
+   ],
+   "log": ["You read the foreman's book. He wrote it down, then? About the door?|Then I'm not mad. ...Thank you. I'll just sit here a minute."],
+   "rain": ["There's a roof on the bus."],
+   "snow": ["They put chains on it for the hill. You can hear it a mile off. Listen."],
+   "fog": ["You see the lamps first. Two of them, quite far apart."],
+   "tone": ["That's one.|Don't count. Please don't count."],
+   "bye": ["You go on. I'll wait.", "If it comes while you're gone, I'll ask him to hold it."],
+   "greet_night": ["Are you for the four?", "Good evening."],
+   "greet_day": ["Good morning. Is it morning?"]
+  },
+  "lou": {
+   "name": "Lou Marchetti",
+   "first": ["Stay back of the cones, please. Lou, Valley Light and Power.|Third time this month on the same pole."],
+   "night": ["Lamp's good. Ballast's good. Line's good. So why's it flicker?", "They pay me double after midnight. It's not enough."],
+   "day": ["You lose your power last night? Everybody lost it at ten past ten. Eleven seconds.", "Don't touch that. I say that to everybody. Somebody always touches it."],
+   "story": [
+    "I put a meter on it. There's something pulling on this line. Downhill.|There's nothing downhill. That whole branch was cut in ninety-five. I've seen the tag. Ray Kemper signed it.",
+    "It's steady, too. Same draw as a hundred and forty looms and some lights.|I looked that up."
+   ],
+   "rain": ["Water and four thousand volts. My mother wanted me to be a dentist."],
+   "snow": ["Ice on the line next. I'll be here till March."],
+   "storm": ["I'm not going up there in this. I'm not even going to look up."],
+   "tone": ["Look at the needle. Look at that. Did you hear that? The needle's on the pin.|Get away from the pole."],
+   "bye": ["Mind the cones.", "Call the number. They'll send me."],
+   "greet_night": ["Evening. Mind the cable.", "Power's on. Sort of."],
+   "greet_day": ["Mind the cones."]
+  }
+ },
+ "any": {
+  "gun": ["Whoa. Whoa. Easy. I live here.", "Please don't point that at me.", "Okay. Okay. Hands are up. See?", "Put it down. Please. Just put it down."],
+  "shot": ["Was that you? What are you shooting at?", "There's nobody there. Is there?", "My ears are ringing."],
+  "in_way": ["Excuse me.", "Sorry, could I get by?", "After you. No? All right.", "Don't mind me."],
+  "greet_day": ["Hello.", "Morning."],
+  "greet_night": ["Evening."]
+ },
+ "pairs": {
+  "ruth carol": [
+   [["carol", "I put another poster up by the station."], ["ruth", "Carol, that's six on one pole."], ["carol", "Well, he might come at it from the other side."]],
+   [["ruth", "Did you see the lights at twelve?"], ["carol", "There's nobody at twelve."], ["ruth", "I didn't say there was somebody. I said there were lights."]],
+   [["carol", "Do you still set his place?"], ["ruth", "Only Sundays. You?"], ["carol", "...Only Sundays."]],
+   [["ruth", "That new one from fourteen is watching us."], ["carol", "They're not new, Ruth. They've been here for years."], ["ruth", "Have they? Good. That's nice."]]
+  ],
+  "diane ray": [
+   [["diane", "Dayton has a cinema, Ray. Eight screens."], ["ray", "How many films do you want to watch?"], ["diane", "One. I want to watch one."]],
+   [["ray", "I'll do the back gutter tomorrow."], ["diane", "You did the back gutter."], ["ray", "I'll do it better."]],
+   [["diane", "What if he's not coming, Ray?"], ["ray", "Then he'll be late."]]
+  ],
+  "earl andre": [
+   [["earl", "What do you carry, mostly?"], ["andre", "Whatever they tell me is in the box."], ["earl", "You ever look?"], ["andre", "Nineteen years. Never once."]],
+   [["andre", "That dog was here again."], ["earl", "He likes the drum."], ["andre", "He kept looking down the hill."], ["earl", "I wish you hadn't told me that."]],
+   [["andre", "How far to the next town?"], ["earl", "Ridge? Four miles. Marcus walks it."], ["andre", "At night?"], ["earl", "He says he's got company."]],
+   [["earl", "You know what I miss? The noise."], ["andre", "Turn on a radio."], ["earl", "I did. It was the same noise."]]
+  ],
+  "beth peter": [
+   [["beth", "You missed a bit."], ["peter", "I'm leaving that for the wind. It's a partnership."]],
+   [["peter", "Emma sleep?"], ["beth", "With the light on."], ["peter", "And you?"], ["beth", "With the light on."]],
+   [["beth", "That woman from the county took a picture of the house."], ["peter", "Did we look good?"], ["beth", "We looked like four hundred dollars a room."]]
+  ]
+ }
+}

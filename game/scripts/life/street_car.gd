@@ -195,12 +195,12 @@ func _box(size: Vector3, at: Vector3) -> void:
 # --- The driver -------------------------------------------------------------------
 
 func _seat(who: String, sex: String, model: Node3D) -> void:
-	driver = Townsperson.model(who)
+	driver = PersonBody.model(who)
 	driver.name = "Driver"
 	_body.add_child(driver)
 	var seat := model.find_child("at_seat", true, false) as Node3D
 	var wheel := model.find_child("at_hands", true, false) as Node3D
-	var clips := Townsperson.clip_player(driver, sex)
+	var clips := PersonBody.clip_player(driver, sex)
 	var bones := driver.get_node("Skeleton3D") as Skeleton3D
 	clips.play("sit")
 	clips.advance(0.0)

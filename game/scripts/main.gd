@@ -102,6 +102,9 @@ func _exit_tree() -> void:
 	TownTrees.standing.clear()
 	Animal.forget()
 	WalkMap.forget()
+	PersonBody.forget()
+	Things.forget()
+	Talk.forget()
 	if _catcher == null:
 		return
 	var errs := _catcher.taken()

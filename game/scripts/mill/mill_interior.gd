@@ -1057,6 +1057,8 @@ func open_note(n: Dictionary) -> void:
 		player.set_physics_process(false)
 		player.set_process_unhandled_input(false)
 	play_flat("chain", -30.0)
+	if String(n["title"]).begins_with("Foreman"):
+		Talk.learn("log")                       # some in town have waited three years for this
 	if horror:
 		horror.note_read(n["title"])
 

@@ -82,7 +82,7 @@ func _run() -> void:
 	kind = _ledges(kind, y)
 	kind = _reach(kind)
 	y = _fill(kind, y)
-	map.cells = kind
+	map.cells = WalkMap.tighten(kind)
 	map.levels.resize(n * 2)
 	for k in n:
 		map.levels.encode_s16(k * 2, clampi(roundi(y[k] * 100.0), -32000, 32000))

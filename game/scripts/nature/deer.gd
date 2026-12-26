@@ -157,7 +157,7 @@ func think(dt: float) -> void:
 
 func _run() -> void:
 	var first: Vector2 = _out[0]
-	var way := map.path(position, Vector3(first.x, 0, first.y), true)
+	var way := map.path(position, Vector3(first.x, 0, first.y), true, false)
 	if way.is_empty():
 		way = PackedVector3Array([position])
 	for i in range(1, _out.size()):

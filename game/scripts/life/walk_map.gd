@@ -14,6 +14,7 @@ extends Resource
 
 enum {BLOCKED, SOFT, PAVED, ROAD, BOARDS, FENCE}     # FENCE: something low that a deer or a cat goes over
 const COVER := 16                    # added to the kind where there is a roof
+const TIGHT := 32                    # added where something solid is less than a quarter metre away
 
 const FILE := "res://assets/life/walk_map.res"
 const X0 := -96.0
@@ -84,16 +85,44 @@ func on_ground(x: float, z: float) -> Vector3:
 	return Vector3(x, height(x, z), z)
 
 
-## Can one walk straight from a to b? `over` lets low things pass.
-func clear(a: Vector3, b: Vector3, over := false) -> bool:
-	var d := Vector2(b.x - a.x, b.z - a.z)
-	var n := ceili(d.length() / (STEP * 0.7))
+## Can one walk straight from a to b? `over` lets low things pass, `roomy`
+## wants room for the elbows as well.
+func clear(a: Vector3, b: Vector3, over := false, roomy := false) -> bool:
+	var x := (a.x - X0) / STEP
+	var z := (a.z - Z0) / STEP
+	var dx := (b.x - a.x) / STEP
+	var dz := (b.z - a.z) / STEP
+	var n := maxi(ceili(sqrt(dx * dx + dz * dz) / 0.7), 1)
+	dx /= n
+	dz /= n
 	for i in n + 1:
-		var t := float(i) / maxi(n, 1)
-		var k := kind(a.x + d.x * t, a.z + d.y * t)
-		if k == BLOCKED or (k == FENCE and not over):
+		var at_x := floori(x)
+		var at_z := floori(z)
+		if at_x < 0 or at_z < 0 or at_x >= WIDE or at_z >= DEEP:
 			return false
+		var c := cells[at_z * WIDE + at_x]
+		var k := c & 15
+		if k == BLOCKED or (k == FENCE and not over) or (roomy and c & TIGHT):
+			return false
+		x += dx
+		z += dz
 	return true
+
+
+## Mark the open cells beside closed ones, in a part of the map.
+static func tighten(of: PackedByteArray, i0 := 0, j0 := 0, i1 := WIDE, j1 := DEEP) -> PackedByteArray:
+	for j in range(maxi(j0, 1), mini(j1, DEEP - 1)):
+		for i in range(maxi(i0, 1), mini(i1, WIDE - 1)):
+			var k := j * WIDE + i
+			var c := of[k] & 15
+			if c == BLOCKED or c == FENCE:
+				continue
+			for n: int in [k - 1, k + 1, k - WIDE, k + WIDE, k - WIDE - 1, k - WIDE + 1, k + WIDE - 1, k + WIDE + 1]:
+				var o := of[n] & 15
+				if o == BLOCKED or o == FENCE:
+					of[k] = of[k] | TIGHT
+					break
+	return of
 
 
 # --- Ways -----------------------------------------------------------------------
@@ -111,8 +140,10 @@ func _build(hooves: bool) -> AStarGrid2D:
 			var k := (j * WIDE + i) * COARSE
 			var worst := 0
 			var shut := false
+			var tight := false
 			for n: int in [k, k + 1, k + WIDE, k + WIDE + 1]:
 				var c := cells[n] & 15
+				tight = tight or cells[n] & TIGHT
 				if c == BLOCKED:
 					shut = true
 					break
@@ -126,6 +157,8 @@ func _build(hooves: bool) -> AStarGrid2D:
 			g.set_point_solid(id, false)
 			if worst == FENCE:
 				g.set_point_weight_scale(id, 6.0)
+			elif tight and not hooves:
+				g.set_point_weight_scale(id, 2.6)          # nobody walks along a wall with a shoulder on it
 			elif worst == ROAD:
 				g.set_point_weight_scale(id, 1.5)
 	return g
@@ -156,6 +189,12 @@ func block(xf: Transform3D, half: Vector2) -> void:
 				for g: AStarGrid2D in [_feet, _hooves]:
 					if g:
 						g.set_point_solid(Vector2i(i / COARSE, j / COARSE), true)
+	cells = tighten(cells, i0 - 1, j0 - 1, i0 + n + 1, j0 + n + 1)
+	if _feet:
+		for j in range(maxi(j0 - 1, 0), mini(j0 + n + 1, DEEP)):
+			for i in range(maxi(i0 - 1, 0), mini(i0 + n + 1, WIDE)):
+				if cells[j * WIDE + i] & TIGHT:
+					_feet.set_point_weight_scale(Vector2i(i / COARSE, j / COARSE), 2.6)
 
 
 func _cell(p: Vector3) -> Vector2i:
@@ -188,8 +227,9 @@ func _middle(id: Vector2i) -> Vector3:
 
 
 ## A way from one place to another round everything solid, as few straight
-## pieces as it takes, on the ground. Empty if there is none.
-func path(from: Vector3, to: Vector3, hooves := false) -> PackedVector3Array:
+## pieces as it takes, on the ground. Empty if there is none. `roomy` keeps
+## the shoulders off walls and fences; an animal brushes past.
+func path(from: Vector3, to: Vector3, hooves := false, roomy := true) -> PackedVector3Array:
 	var out := PackedVector3Array()
 	var g := _grid(hooves)
 	var a := _free(g, from)
@@ -211,7 +251,7 @@ func path(from: Vector3, to: Vector3, hooves := false) -> PackedVector3Array:
 		var far := at + 1
 		var hop := 16
 		while hop > 0:
-			while far + hop < raw.size() and clear(raw[at], raw[far + hop], hooves):
+			while far + hop < raw.size() and clear(raw[at], raw[far + hop], hooves, roomy):
 				far += hop
 			hop /= 2
 		at = far

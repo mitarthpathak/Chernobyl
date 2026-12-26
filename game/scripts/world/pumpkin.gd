@@ -129,6 +129,7 @@ func _on_touch(_other: Node) -> void:
 
 ## A bullet (feel_weapon.gd).
 func shot(at: Vector3, along: Vector3) -> void:
+	Talk.learn("pumpkin")
 	smash.call_deferred(at, along)
 
 

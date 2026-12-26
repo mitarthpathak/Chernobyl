@@ -245,6 +245,7 @@ func _blink_lamps(seconds: float) -> void:
 # --- The second tone ----------------------------------------------------------------
 
 func _lamp_sequence() -> void:
+	Talk.learn("tone")
 	mi.play_flat("horn", -10.0)
 	var lamps := mi.aisle_lamps
 	for i in lamps.size():

@@ -167,6 +167,8 @@ func _place() -> void:
 			add_child(b)
 			b.reset_physics_interpolation()
 			pumpkins.append(b)
+			if map:
+				map.block(b.transform, Vector2.ONE * float(Pumpkin.SIZES[kind][1]) * 0.7)
 			placed += 1
 		else:
 			_stand(kind, Transform3D(turn, at))

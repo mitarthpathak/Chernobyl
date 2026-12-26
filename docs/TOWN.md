@@ -164,6 +164,25 @@ roof rack on the wagon and a ticket and tow notice on the sedan.
 | 4 Mill Road | The vacant lot: a station wagon on blocks, tyres, pallets, a mattress. |
 | 10 Ashgrove | The boarding-up was never finished: spare plywood leaning on the front wall, a sawhorse still out, a ladder in the grass, a paint can on its side. |
 
+## What the neighbours know
+
+It is Friday 13 November 1998, three years after the last shift. The people in
+the streets ([TOWNSFOLK.md](TOWNSFOLK.md)) each have a piece of it, and some
+want to hear what the player finds:
+
+- **Toby**, the grey tabby with white paws on the posters, lives round the market
+  square on the baker's rolls. Stroke him, then tell Carol Dunn on the corner of
+  Mill Road. From then on she sits on a bench there by day, and he comes.
+- **Biscuit**, the stray that sniffs along Ashgrove, was Hank Lowery's; the chain
+  and the bowl are still at 3 Mill Road.
+- **The foreman's log** lies in the mill office. Erin Vale wants to know what it
+  says about her sister Elian, the woman on the county's two notices. Lloyd
+  Kessler, who waits for the bus, is in it too, and so is his knock.
+- **The horn** sounds at ten past ten, the hour at which the mill's time clock
+  stopped. Several people have an opinion about it.
+- **The pumpkins** at number 16 are Emma Lang's. Her mother notices when one is
+  shot.
+
 ## Where the player walks
 
 Walk from the hall at 14, through the open entrance and down the

@@ -265,6 +265,7 @@ func use_at() -> Vector3:
 
 
 func use(_player: Node3D) -> void:
+	Talk.learn("biscuit")
 	var first := _friend <= 0.0
 	_friend = 210.0
 	_still = 0.0

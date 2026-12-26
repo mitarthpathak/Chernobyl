@@ -1,6 +1,6 @@
 # 06 · Townsfolk
 
-The people of Chernobyl: nine in the streets, three behind the wheel. They are
+The people of Chernobyl: twenty-three in the streets, three behind the wheel. They are
 [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) avatars
 (MIT, see [the licence](../../game/assets/people/LICENSE-Rocketbox.md)), made by
 artists from photographs of people and clothes, with motion for the same skeleton.
@@ -13,8 +13,8 @@ blender -b --python projects/06-townsfolk/build.py -- ruth hank  # only these
 ```
 
 `cast.json` says which avatar plays whom and which clips are used. To add
-somebody: a line there, the three commands, and a place or a path in
-`game/scripts/life/townsfolk.gd`.
+somebody: a line there, the three commands, and a day in
+`game/scripts/life/town_cast.gd`.
 
 What the build changes:
 
@@ -23,5 +23,13 @@ What the build changes:
 - Hair cards take the normal of the head they lie on. With their own, crossing
   cards turned black.
 - Clips are stored as the turn of each bone against its parent, in place, 15
-  keys a second, with the walking speed in `motion.json` so feet do not slide.
+  keys a second, with the walking speed in `motion.json` so feet do not slide,
+  and for sitting down, getting up and turning how far the body has moved at
+  every key.
   Face bones get no keys: the game moves the eyes, lids and jaw.
+
+Eleven things nobody was filmed doing are made in `gestures.py` on top of a
+filmed clip: raking, sweeping, warming the hands at a fire, carrying a tray or a
+parcel, holding a torch, smoking, reading a newspaper, hands in the pockets,
+hands up, a shopping bag. The arms are solved so that both hands stay on the
+handle; where the thing sits in the fist goes into `grips.json` for the game.

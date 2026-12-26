@@ -76,11 +76,11 @@ func _people(stage: Node3D, cam: Camera3D, wanted: PackedStringArray, close: boo
 	for w in wanted:
 		var p := w.split(":")
 		var sex := "f" if p[0] in ["ruth", "carol", "diane", "joan"] else "m"
-		var body := Townsperson.model(p[0])
+		var body := PersonBody.model(p[0])
 		stage.add_child(body)
 		body.position.x = x
 		x += 0.75
-		var clips := Townsperson.clip_player(body, sex)
+		var clips := PersonBody.clip_player(body, sex)
 		clips.play(p[1] if p.size() > 1 else "idle")
 		clips.advance(float(p[2]) if p.size() > 2 else 1.0)
 		row.append(body)

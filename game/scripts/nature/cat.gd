@@ -8,7 +8,10 @@ extends Animal
 
 const TALK := ["cat_meow_0", "cat_meow_1", "cat_meow_2"]
 
+const CAROL := Vector2(-55.55, 7.05)     # beside her bench on the market square
+
 var spots: Array = []                # [Vector3, yaw, dry]
+var _found := false
 var _at := 0
 var _next := 0
 var _t := 0.0
@@ -92,8 +95,11 @@ func think(dt: float) -> void:
 
 
 func _wander() -> void:
+	if name == &"CatGrey" and not _found and Talk.has_told("carol", "toby"):
+		_found = true                       # she sits there every day now, with something in a paper bag
+		spots.append([map.on_ground(CAROL.x, CAROL.y), deg_to_rad(118.0), false])
 	for i in 6:
-		_next = rng.randi() % spots.size()
+		_next = rng.randi() % spots.size() if not _found or rng.randf() < 0.45 else spots.size() - 1
 		if _next != _at and (wild.rain < 0.1 or spots[_next][2]):
 			break
 	if _next == _at or (wild.rain >= 0.1 and not spots[_next][2]):
@@ -161,6 +167,8 @@ func use_at() -> Vector3:
 
 
 func use(_player: Node3D) -> void:
+	if name == &"CatGrey":                 # white paws, a tabby: there is a poster of him on every other pole
+		Talk.learn("toby")
 	_happy = 16.0
 	rest = "sit"
 	_t = 20.0

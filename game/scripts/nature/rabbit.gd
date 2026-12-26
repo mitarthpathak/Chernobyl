@@ -53,7 +53,7 @@ func _bolt(from: Vector3) -> void:
 	var to := away_from(from, 9.0, 17.0)
 	if to == Vector3.INF:
 		return
-	var way := map.path(position, to)
+	var way := map.path(position, to, false, false)
 	if way.size() < 2:
 		return
 	var zigzag := PackedVector3Array([way[0]])

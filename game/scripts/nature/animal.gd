@@ -180,7 +180,7 @@ func startle(_at: Vector3) -> void:
 
 
 func go(to: Vector3, clip := "walk", metres_a_second := 0.0) -> bool:
-	var way := map.path(position, to, hooves)
+	var way := map.path(position, to, hooves, false)
 	if way.size() < 2:
 		return false
 	return follow(way, clip, metres_a_second)

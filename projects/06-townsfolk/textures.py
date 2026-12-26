@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Write the townspeople's image maps into the game.
 
-    python3 projects/06-townsfolk/textures.py
+    python3 projects/06-townsfolk/textures.py             # everybody
+    python3 projects/06-townsfolk/textures.py dale gus    # only these
 
 Colour stays at 2K (faces are seen from a metre away), normals and surface go
 to 1K. The sources carry a specular map; the game wants roughness:
@@ -10,16 +11,21 @@ to 1K. The sources carry a specular map; the game wants roughness:
   <name>_<part>_nor.jpg     the source normal map (green up)
   <name>_<part>_rough.jpg   roughness from the specular map; eyes are wet
   <name>_hair.png           hair cards: colour and coverage
+  <name>_glasses.png        lenses and frame
+
+What a uniform adds (belt, helmet) has a sheet of its own, at 1K.
 
 Also writes the .import files, so Godot compresses and mipmaps them at once.
 """
 
 import json
 import os
+import re
+import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -99,19 +105,97 @@ def hair(card):
     return Image.merge("RGBA", [c.resize((1024, 512), Image.LANCZOS) for c in full.split()])
 
 
+def lettering(size):
+    for name in ("DejaVuSans-Bold.ttf", "LiberationSans-Bold.ttf", "FreeSansBold.ttf", "arialbd.ttf"):
+        try:
+            return ImageFont.truetype(name, size)
+        except OSError:
+            continue
+    raise SystemExit("no bold sans-serif font for the officer's patches")
+
+
+def round_the_edge(patch, text, radius, font, colour, top):
+    """Letters on a circle, upright at its top or at its bottom."""
+    middle = patch.width / 2
+    wide = [font.getlength(c) + font.size * 0.10 for c in text]
+    turn = -sum(wide) / 2 / radius
+    for c, w in zip(text, wide):
+        a = turn + w / 2 / radius
+        turn += w / radius
+        cell = Image.new("RGBA", (font.size * 2, font.size * 2))
+        ImageDraw.Draw(cell).text((font.size, font.size), c, font=font, fill=colour, anchor="mm")
+        cell = cell.rotate(-np.degrees(a) if top else np.degrees(a), Image.BICUBIC)
+        x, y = middle + np.sin(a) * radius, middle - np.cos(a) * radius * (1 if top else -1)
+        patch.alpha_composite(cell, (int(x - font.size), int(y - font.size)))
+
+
+def star(draw, x, y, r, colour, points=5, inner=0.40):
+    draw.polygon([(x + np.sin(i * np.pi / points) * r * (1 if i % 2 == 0 else inner),
+                   y - np.cos(i * np.pi / points) * r * (1 if i % 2 == 0 else inner)) for i in range(points * 2)], fill=colour)
+
+
+def town_police(sheet):
+    """The source is a security guard: give him the town's shoulder patches, a badge and a name."""
+    n = 4                                            # drawn four times as large
+    navy, gold, silver = (24, 30, 48, 255), (176, 146, 78, 255), (176, 178, 182, 255)
+    patch = Image.new("RGBA", (116 * n, 116 * n))
+    d = ImageDraw.Draw(patch)
+    d.ellipse((0, 0, 116 * n - 1, 116 * n - 1), fill=gold)
+    d.ellipse((4 * n, 4 * n, 112 * n, 112 * n), fill=navy)
+    d.ellipse((27 * n, 27 * n, 89 * n, 89 * n), outline=gold, width=2 * n)
+    star(d, 58 * n, 58 * n, 25 * n, gold)
+    star(d, 58 * n, 58 * n, 17 * n, navy)
+    round_the_edge(patch, "CHERNOBYL", 41 * n, lettering(15 * n), gold, True)
+    round_the_edge(patch, "POLICE", 42 * n, lettering(15 * n), gold, False)
+    plate = Image.new("RGBA", (84 * n, 22 * n), silver)
+    d = ImageDraw.Draw(plate)
+    d.rectangle((0, 0, 84 * n - 1, 22 * n - 1), outline=(96, 98, 104, 255), width=2 * n)
+    d.text((42 * n, 11 * n), "D. NOVAK", font=lettering(13 * n), fill=(26, 26, 30, 255), anchor="mm")
+    badge = Image.new("RGBA", (60 * n, 76 * n))
+    d = ImageDraw.Draw(badge)
+
+    def shield(m, colour):
+        d.polygon([(x * n, y * n) for x, y in ((30, m), (42, 8 + m * 0.4), (58 - m, 9 + m), (56 - m, 42), (46 - m * 0.5, 60 - m * 0.6), (30, 75 - m * 1.6),
+                                                (14 + m * 0.5, 60 - m * 0.6), (4 + m, 42), (2 + m, 9 + m), (18, 8 + m * 0.4))], fill=colour)
+    shield(0, (92, 94, 100, 255))
+    shield(3, (196, 198, 203, 255))
+    shield(7, (150, 152, 158, 255))
+    d.ellipse((16 * n, 21 * n, 44 * n, 49 * n), fill=(54, 60, 84, 255), outline=(206, 208, 212, 255), width=2 * n)
+    star(d, 30 * n, 35 * n, 11 * n, (206, 208, 212, 255))
+    d.text((30 * n, 15 * n), "POLICE", font=lettering(9 * n), fill=(30, 32, 40, 255), anchor="mm")
+    d.text((30 * n, 56 * n), "7", font=lettering(12 * n), fill=(30, 32, 40, 255), anchor="mm")
+    out = sheet.convert("RGBA")
+    cloth = out.crop((850, 922, 962, 966)).transpose(Image.FLIP_LEFT_RIGHT)      # the other side's shirt over the old name strip
+    soft = Image.new("L", cloth.size)
+    ImageDraw.Draw(soft).rectangle((6, 6, 105, 37), fill=255)
+    out.paste(cloth, (1088, 922), soft.filter(ImageFilter.GaussianBlur(3)))
+    for art, x, y in ((patch, 313, 1069), (patch, 1757, 1069), (plate, 897, 948), (badge, 1146, 914)):
+        small = art.resize((art.width // n, art.height // n), Image.LANCZOS)
+        out.alpha_composite(small, (x - small.width // 2, y - small.height // 2))
+    return out.convert("RGB")
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     for key, who in json.loads((HERE / "cast.json").read_text())["people"].items():
-        maps = {p.stem.split("_", 1)[1]: p for p in (SOURCE / who["avatar"] / "Textures").glob("*.tga")}
+        if sys.argv[1:] and key not in sys.argv[1:]:
+            continue
+        maps = {re.sub("_a$", "", p.stem.split("_", 1)[1]): p for p in (SOURCE / who["avatar"] / "Textures").glob("*.tga")}
         small = who.get("small")                         # drivers are seen through a windshield
-        for part in ("head", "body"):
+        for part in ("head", "body", "equipment", "helmet"):
+            if f"{part}_color" not in maps:
+                continue
             colour = Image.open(maps[f"{part}_color"]).convert("RGB")
-            save(colour.resize((1024, 1024), Image.LANCZOS) if small else colour, f"{key}_{part}_diff.jpg", quality=90)
+            if key == "dale" and part == "body":
+                colour = town_police(colour)
+            save(colour.resize((1024, 1024), Image.LANCZOS) if small or part in ("equipment", "helmet") else colour, f"{key}_{part}_diff.jpg", quality=90)
             nor = Image.open(maps[f"{part}_normal"]).convert("RGB").resize((1024, 1024), Image.LANCZOS)
             save(nor, f"{key}_{part}_nor.jpg", normal=1, quality=92)
             save(roughness(Image.open(maps[f"{part}_specular"]), part), f"{key}_{part}_rough.jpg", quality=88)
         if "opacity_color" in maps:
             save(hair(Image.open(maps["opacity_color"]).convert("RGBA")), f"{key}_hair.png", optimize=True)
+        if "glasses_opacity_color" in maps:
+            save(Image.open(maps["glasses_opacity_color"]).convert("RGBA"), f"{key}_glasses.png", optimize=True)
         print(key, sorted(maps))
     total = sum(p.stat().st_size for p in OUT.iterdir() if p.suffix in (".jpg", ".png"))
     print(f"{total / 1e6:.1f} MB")
