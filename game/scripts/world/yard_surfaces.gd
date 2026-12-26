@@ -20,6 +20,11 @@ static func leaf_cards(m: BaseMaterial3D, offset: Vector2) -> void:
 	SurfacePlates.bind_maps(m, "dead_leaves_atlas", 0.47, PhotoTextures.GEN)
 	m.uv1_scale = Vector3(0.5, 0.5, 1)
 	m.uv1_offset = Vector3(offset.x, offset.y, 0)
+	m.vertex_color_use_as_albedo = true
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.backlight_enabled = true
+	m.backlight = Color(0.30, 0.22, 0.10)
 
 
 func track(surface: ShaderMaterial) -> void:
@@ -72,10 +77,7 @@ func _foliage(key: String) -> Material:
 	if key == "leaf_card":
 		var leaf := StandardMaterial3D.new()
 		leaf_cards(leaf, Vector2(0.5, 0.25))
-		leaf.vertex_color_use_as_albedo = true
-		leaf.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 		leaf.alpha_scissor_threshold = 0.46
-		leaf.cull_mode = BaseMaterial3D.CULL_DISABLED
 		return leaf
 	var m := ShaderMaterial.new()
 	m.resource_name = key

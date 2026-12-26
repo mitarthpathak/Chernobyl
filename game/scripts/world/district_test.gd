@@ -165,6 +165,9 @@ func _check_weather() -> void:
 	var plots := yards._lawns.size() >= 3 and yards._materials.has("leaves")
 	var cards := yards._materials.get("leaf_card") as StandardMaterial3D
 	plots = plots and cards != null and cards.uv1_scale == Vector3(0.5, 0.5, 1)
+	plots = plots and cards.backlight_enabled
+	var lawn_filter := BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	plots = plots and cards.texture_filter == lawn_filter
 	for turf in yards._lawns:
 		for slot in ["grass_arm", "grass_normal", "dirt_arm", "dirt_normal", "leaf_normal", "water"]:
 			plots = plots and turf.get_shader_parameter(slot) is Texture2D

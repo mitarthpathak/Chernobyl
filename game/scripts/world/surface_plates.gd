@@ -90,6 +90,14 @@ static func architecture(m: BaseMaterial3D) -> bool:
 	return true
 
 
+## Most imported surfaces use Godot's default trilinear sampler. The
+## level sets the maximum anisotropy. Opt in here so long oblique strokes
+## on old surfaces resolve at the same level as the new finishes.
+static func match_filter(m: BaseMaterial3D) -> void:
+	if m.texture_filter == BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS:
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+
+
 static func bind_maps(
 	m: BaseMaterial3D, key: String, depth: float, source := DIRECTORY
 ) -> void:

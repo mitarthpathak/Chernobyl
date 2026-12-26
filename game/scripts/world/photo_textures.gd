@@ -99,7 +99,8 @@ static func atlas_card(file: String, grid: int, cell: int, cutout: bool) -> Stan
 
 ## Finish each shared material once, before building trim and window cards.
 static func apply_town(town: Node3D) -> Dictionary:
-	var done := {}
+	var seen := {}
+	var changes := 0
 	var asphalt := tex("asphalt_wet.png")
 	for mi in town.find_children("*", "MeshInstance3D", true, false):
 		var mesh := (mi as MeshInstance3D).mesh
@@ -107,22 +108,24 @@ static func apply_town(town: Node3D) -> Dictionary:
 			continue
 		for s in mesh.get_surface_count():
 			var m := mesh.surface_get_material(s) as BaseMaterial3D
-			if m == null or done.has(m):
+			if m == null or seen.has(m):
 				continue
+			seen[m] = true
+			SurfacePlates.match_filter(m)
 			if SurfacePlates.architecture(m):
-				done[m] = m.resource_name
+				changes += 1
 				continue
 			match m.resource_name:
 				"road":
 					m.albedo_texture = asphalt
 					m.normal_texture = bump_normal(asphalt, 3.0)
-					done[m] = "road"
+					changes += 1
 				_:
 					if TOWN_SWAPS.has(m.resource_name):
 						var sw: Array = TOWN_SWAPS[m.resource_name]
 						swap(m, sw[0], sw[1])
-						done[m] = m.resource_name
-	return {"materials": done.size()}
+						changes += 1
+	return {"materials": changes}
 
 
 ## Town materials taking a photo: material -> [photo, roughness].
@@ -157,7 +160,8 @@ static func swap(m: BaseMaterial3D, file: String, roughness: float) -> void:
 
 
 static func apply_house(house: Node) -> int:
-	var done := {}
+	var seen := {}
+	var changes := 0
 	if house == null:
 		return 0
 	for mi in house.find_children("*", "MeshInstance3D", true, false):
@@ -166,17 +170,19 @@ static func apply_house(house: Node) -> int:
 			continue
 		for s in mesh.get_surface_count():
 			var m := (mi as MeshInstance3D).get_active_material(s) as BaseMaterial3D
-			if m == null or done.has(m):
+			if m == null or seen.has(m):
 				continue
+			seen[m] = true
+			SurfacePlates.match_filter(m)
 			if SurfacePlates.architecture(m) or SurfacePlates.interior(m):
-				done[m] = true
+				changes += 1
 				continue
 			if not HOUSE_SWAPS.has(m.resource_name):
 				continue
 			var sw: Array = HOUSE_SWAPS[m.resource_name]
 			swap(m, sw[0], sw[1])
-			done[m] = true
-	return done.size()
+			changes += 1
+	return changes
 
 
 ## A photo (or one cell of an atlas) on a flat card, facing +z of `basis`.
