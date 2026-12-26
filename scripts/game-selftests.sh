@@ -36,6 +36,7 @@ tests=(
   "feel|--world=town --feel-selftest"
   "life|--world=town --life-selftest"
   "climate|--world=town --climate-selftest"
+  "wildlife|--world=town --wildlife-selftest"
   "gfx|--world=town --gfx-selftest"
   "look|--world=town --look-selftest"
   "stability|--world=town --stability-selftest"

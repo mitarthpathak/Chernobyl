@@ -1,0 +1,88 @@
+{
+	"barn_owl": {
+		"triangles": 3199,
+		"speeds": {},
+		"clips": [
+			"sit"
+		]
+	},
+	"cat": {
+		"triangles": 5999,
+		"speeds": {
+			"walk": 0.479,
+			"stalk": 0.312,
+			"run": 4.167
+		},
+		"clips": [
+			"sit",
+			"wash",
+			"loaf",
+			"walk",
+			"stalk",
+			"run"
+		]
+	},
+	"deer": {
+		"triangles": 7600,
+		"speeds": {
+			"walk": 0.75,
+			"bound": 6.803
+		},
+		"clips": [
+			"stand",
+			"graze",
+			"walk",
+			"bound"
+		]
+	},
+	"dog": {
+		"triangles": 8199,
+		"speeds": {
+			"walk": 0.675,
+			"sniff": 0.331,
+			"trot": 1.976,
+			"run": 6.739
+		},
+		"clips": [
+			"stand",
+			"sit",
+			"lie",
+			"walk",
+			"sniff",
+			"trot",
+			"run",
+			"bark",
+			"shake"
+		]
+	},
+	"rabbit": {
+		"triangles": 3600,
+		"speeds": {
+			"hop": 1.154,
+			"run": 4.706
+		},
+		"clips": [
+			"sit",
+			"alert",
+			"hop",
+			"run"
+		]
+	},
+	"screech_owl": {
+		"triangles": 3000,
+		"speeds": {},
+		"clips": [
+			"sit"
+		]
+	},
+	"squirrel": {
+		"triangles": 2600,
+		"speeds": {
+			"run": 2.6
+		},
+		"clips": [
+			"eat",
+			"run"
+		]
+	}
+}

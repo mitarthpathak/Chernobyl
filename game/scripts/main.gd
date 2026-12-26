@@ -99,6 +99,9 @@ func _exit_tree() -> void:
 	PhotoTextures._weed_mesh = null
 	NatureKit.forget()
 	Undergrowth.forget()
+	TownTrees.standing.clear()
+	Animal.forget()
+	WalkMap.forget()
 	if _catcher == null:
 		return
 	var errs := _catcher.taken()
@@ -242,6 +245,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		var door := _nearest_door()
 		if door:
 			toggle_door(door)
+		else:
+			Usable.use(player)          # an animal to pat, a neighbour, a car (scripts/life/usable.gd)
 	elif event.is_action_pressed("toggle_fps"):
 		_fps.visible = not _fps.visible
 	elif event.is_action_pressed("toggle_quality"):
@@ -679,7 +684,7 @@ func _update_prompt() -> void:
 	if door:
 		_prompt.text = "%s  %s door" % [interact_key, "close" if _door_open[door] else "open"]
 	else:
-		_prompt.text = ""
+		_prompt.text = Usable.hint(player, interact_key)
 
 
 # --- Screenshots and self-test -------------------------------------------------

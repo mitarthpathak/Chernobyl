@@ -31,6 +31,9 @@ const NEAR := 72.0
 const FALLEN := {"maple_red": Color(1.15, 0.62, 0.42), "maple_gold": Color(1.25, 0.98, 0.50),
 	"oak": Color(0.92, 0.72, 0.52), "birch": Color(1.20, 1.05, 0.55)}
 
+## The trees of the gardens as they stand: [kind, Transform3D, name] (Wildlife looks for branches and trunks).
+static var standing: Array = []
+
 var stats := {"garden": 0, "wild": 0}
 var _kinds := WoodKinds.new()
 var _taken: Array = []          # [kind, Transform3D]
@@ -59,6 +62,8 @@ func takes(mi: MeshInstance3D) -> bool:
 		stats["wild"] += 1
 	var turn := mi.rotation.y
 	_taken.append([kind, Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * size), mi.position)])
+	if GARDENS.has(n):
+		standing.append([kind, _taken[-1][1], n])
 	mi.queue_free()
 	return true
 

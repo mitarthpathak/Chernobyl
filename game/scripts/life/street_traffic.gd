@@ -328,6 +328,9 @@ func _clear_ahead(d: Drive) -> float:
 	for p: Node3D in get_tree().get_nodes_in_group("townsfolk"):
 		if p.visible:
 			things.append(Vector4(p.global_position.x, p.global_position.z, 0.3, 0.0))
+	for a: Node3D in get_tree().get_nodes_in_group("animals"):
+		if a.visible and a.global_position.y < 0.0:
+			things.append(Vector4(a.global_position.x, a.global_position.z, 0.3, 0.0))
 	for o in drives:
 		if o == d or o.resting:
 			continue

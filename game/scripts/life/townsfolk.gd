@@ -41,7 +41,7 @@ static func wanted() -> bool:
 	for arg in OS.get_cmdline_user_args():
 		if arg == "--no-life":
 			return false
-		if arg.ends_with("-selftest") and arg != "--life-selftest":
+		if arg.ends_with("-selftest") and not arg in ["--life-selftest", "--wildlife-selftest"]:
 			return false
 	return true
 
@@ -54,6 +54,11 @@ static func come_out(world_root: Node3D) -> void:
 	await LoadingScreen.step("Cars on the road")
 	attach(world_root)
 	await LoadingScreen.step("The neighbours")
+	if Wildlife.wanted():
+		Wildlife.attach(world_root)                      # deer, a dog, cats, birds (scripts/nature/)
+		await LoadingScreen.step("Animals")
+	if "--wildlife-selftest" in OS.get_cmdline_user_args():
+		WildlifeTest.run(world_root)
 	if "--life-selftest" in OS.get_cmdline_user_args():
 		LifeTest.run(world_root)
 

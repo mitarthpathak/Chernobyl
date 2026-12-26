@@ -59,6 +59,17 @@ func _build(town: Node3D) -> Dictionary:
 	return stats
 
 
+## Give the rows on the wires to someone else to look after (Birds, whose crows fly up): their places.
+func hand_over() -> Array:
+	var places: Array = []
+	if _sit:
+		for i in _sit.instance_count:
+			places.append(_sit.get_instance_transform(i))
+		get_node("crows_perched").queue_free()
+		_sit = null
+	return places
+
+
 func _perch(at: Vector3, yaw: float) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * rng.randf_range(0.9, 1.12)), at)
 

@@ -16,6 +16,7 @@ static var _meshes := {}
 static var _info := {}
 static var _sheet := Vector2i.ONE
 static var _far_mesh: ArrayMesh
+static var _leaf: Material               # what the leaves of all of them are drawn with
 
 
 static func _load() -> void:
@@ -25,6 +26,7 @@ static func _load() -> void:
 	_info = data["trees"]
 	_sheet = Vector2i(int(data["columns"]), int(data["rows"]))
 	var foliage := _material("foliage", "foliage.gdshader", {"leaf_tex": "foliage.png", "leaf_nrm": "foliage_nor.png"})
+	_leaf = foliage
 	var birch := _material("birch", "stem.gdshader", {"bark_tex": "birch_bark.png", "bark_nrm": "birch_bark_nor.png"})
 	var bark := _material("bark", "stem.gdshader", {})
 	bark.set_shader_parameter("bark_tex", load("res://assets/town/textures/gen/bark_oak.png"))
@@ -146,7 +148,73 @@ static func _cards() -> ArrayMesh:
 
 
 ## Let everything go (the game is quitting).
+## The trunk of a kind, from the ground up: [height, middle x, middle z, radius]
+## every quarter of a metre, in the model's own metres (Squirrel climbs it).
+static func trunk(kind: String, top := 7.0) -> Array:
+	var out: Array = []
+	var shape := mesh(kind) as ArrayMesh
+	if shape == null:
+		return out
+	var points := PackedVector3Array()
+	for s in shape.get_surface_count():
+		if shape.surface_get_material(s) != _leaf:
+			points.append_array(shape.surface_get_arrays(s)[Mesh.ARRAY_VERTEX])
+	var middle := Vector2.ZERO
+	var wide := 0.45
+	var y := 0.3
+	while y < top:
+		var sum := Vector2.ZERO
+		var n := 0
+		for p in points:
+			if absf(p.y - y) < 0.30 and Vector2(p.x, p.z).distance_to(middle) < wide * 1.5:
+				sum += Vector2(p.x, p.z)
+				n += 1
+		if n >= 4:
+			middle = sum / n
+			var r := 0.0
+			for p in points:
+				if absf(p.y - y) < 0.30 and Vector2(p.x, p.z).distance_to(middle) < wide * 1.5:
+					r += Vector2(p.x, p.z).distance_to(middle) / n
+			wide = clampf(r, 0.05, 0.6)
+			out.append([y, middle.x, middle.y, wide])
+		y += 0.25
+	return out
+
+
+## A place to perch: on top of a branch about `high` metres up, not too thin,
+## off the trunk. In the model's own metres; INF if the tree has none.
+static func branch(kind: String, high: float, least := 0.7, most := 2.4) -> Vector3:
+	var shape := mesh(kind) as ArrayMesh
+	var best := Vector3.INF
+	var score := INF
+	if shape == null:
+		return best
+	for s in shape.get_surface_count():
+		if shape.surface_get_material(s) == _leaf:
+			continue
+		var a := shape.surface_get_arrays(s)
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+		for i in v.size():
+			var p := v[i]
+			var from_stem := Vector2(p.x, p.z).length()
+			if n[i].y < 0.80 or from_stem < least or from_stem > most or absf(p.y - high) > 1.6:
+				continue
+			var under := INF                             # the other side of the same branch
+			for k in v.size():
+				if n[k].y < -0.5 and Vector2(v[k].x - p.x, v[k].z - p.z).length() < 0.12 and v[k].y < p.y:
+					under = minf(under, p.y - v[k].y)
+			if under < 0.045 or under > 0.30:
+				continue
+			var mark := absf(p.y - high) + absf(under - 0.10) * 6.0
+			if mark < score:
+				score = mark
+				best = p
+	return best
+
+
 static func forget() -> void:
 	_meshes.clear()
 	_info.clear()
 	_far_mesh = null
+	_leaf = null
