@@ -43,10 +43,12 @@ static func run(world: Node3D) -> void:
 		_ways(folk)
 		_route(traffic)
 		_ten_minutes(traffic)
+		_one_at_a_time(traffic)
 		for d in traffic.drives:
 			d.v = 0.0                             # (they stand still while people are watched: nobody waits for them)
 		_two_minutes(folk)
 		_player_in_the_road(traffic, player)
+		_round_a_car(folk, traffic)
 	_player_on_the_pavement(folk, player)
 	await _faces(folk, player)
 	_seat(folk)
@@ -253,6 +255,48 @@ static func _ten_minutes(traffic: StreetTraffic) -> void:
 	say(worst < 45.0, "nobody stood longer than %.0f s (%s)" % [worst, "; ".join(where.values())])
 
 
+## One comes from the sign, one from Mill Road: only one of them drives into the narrow stretch, however close it is.
+static func _one_at_a_time(traffic: StreetTraffic) -> void:
+	var r := traffic.routes[0]
+	var a := traffic.drives[0]
+	var b := traffic.drives[1]
+	var met := PackedStringArray()
+	var late := PackedStringArray()
+	for n in 16:
+		var ahead := n * 0.25
+		for o in traffic.drives:
+			o.leg = 0
+			o.v = 0.0
+			o.s = float(traffic.zones["west"][2]) + 60.0
+			o.halted = false
+		a.s = traffic.stop_sign - 0.2
+		a.looked = 0.8
+		b.s = 22.0
+		while ahead > 0.0 and b.s > 1.0:               # back to where it was that many seconds before
+			ahead -= StreetTraffic.STEP / maxf(r.pace[int(b.s / StreetTraffic.STEP)], 1.0)
+			b.s -= StreetTraffic.STEP
+		b.v = r.pace[int(b.s / StreetTraffic.STEP)]
+		for o in traffic.drives:
+			traffic._set_down(o)
+		var both := false
+		var a_through := false
+		var b_through := false
+		var t := 0.0
+		while t < 45.0 and not (a_through and b_through):
+			traffic.drive(a, TICK)
+			traffic.drive(b, TICK)
+			t += TICK
+			both = both or (traffic._in_zone(a, "east") and traffic._in_zone(b, "west"))
+			a_through = a_through or a.s >= float(traffic.zones["east"][2])
+			b_through = b_through or b.s >= float(traffic.zones["west"][2])
+		if both:
+			met.append("%.2f s" % (n * 0.25))
+		if t >= 45.0:
+			late.append("%.2f s" % (n * 0.25))
+	say(met.is_empty() and late.is_empty(), "past the car left on Ashgrove one at a time %s%s" % [
+			"(together, from %s)" % ", ".join(met) if met else "", " (stuck, from %s)" % ", ".join(late) if late else ""])
+
+
 ## One tick in somebody's life, body and all.
 static func live(p: Townsperson, dt := TICK) -> void:
 	p.step(dt)
@@ -335,6 +379,54 @@ static func _player_in_the_road(traffic: StreetTraffic, player: CharacterBody3D)
 		least = minf(least, Vector2(nose.x - player.global_position.x, nose.z - player.global_position.z).length())
 	say(least > 0.35, "even when they step out 5.5 m ahead (%.1f m left)" % least)
 	player.global_position = HOME
+
+
+## A car stands across somebody's way: they go round it. And far off, where nobody is drawn, they go on with their day.
+static func _round_a_car(folk: Townsfolk, traffic: StreetTraffic) -> void:
+	for o in traffic.drives:
+		o.leg = 0
+		o.v = 0.0
+		o.s = 20.0 + 14.0 * traffic.drives.find(o)
+		traffic._set_down(o)
+	var d := traffic.drives[0]
+	d.s = traffic._where(traffic.routes[0], Vector2(-41.1, -8.0), 0.0)
+	traffic._set_down(d)
+	var p := folk.person("walter")
+	p.look_at_clock(8.0, true)
+	var car := d.car
+	var middle := car.global_transform * Vector3(0, 0, (car.front - car.back) / 2.0)
+	var across := car.global_basis.x
+	for way: float in [1.0, -1.0]:
+		var from := middle + across * way * 3.4 + car.global_basis.z * 0.7
+		var to := middle - across * way * 3.4 - car.global_basis.z * 0.4
+		p.position = folk.map.on_ground(from.x, from.z)
+		p.state = "stand"
+		p._speed = 0.0
+		p._set_stop({"at": Vector2(to.x, to.z), "face": 0.0, "do": ["idle"]})
+		p._path = PackedVector3Array([p.position, folk.map.on_ground(to.x, to.z)])
+		p._next = 1
+		p.state = "walk"
+		var inside := 0
+		var t := 0.0
+		while t < 20.0 and p.state != "stand":
+			live(p)
+			t += TICK
+			var off := car.global_transform.affine_inverse() * p.position
+			inside += 1 if StreetTraffic.outline(car).grow(0.1).has_point(Vector2(off.x, off.z)) else 0
+		say(inside == 0 and p.position.distance_to(folk.map.on_ground(to.x, to.z)) < 0.3, "round a car that stands in the way in %.0f s" % t)
+	var far := folk.person("sam")
+	far.look_at_clock(8.0, true)
+	far.position = folk.map.on_ground(-75.0, 9.4)
+	far.state = "stand"
+	far._speed = 0.0
+	far._turn_to(far._yaw + PI, "walk")
+	var turning := far.state
+	for i in 4:
+		far.step(TICK)
+	say(turning == "turn" and far.state != "turn" and folk.eye.distance_to(far.position) > PersonBody.DRAWN, "somebody %.0f m away does not stop in a turn" % folk.eye.distance_to(far.position))
+	folk._hours(true)
+	p.look_at_clock(13.0, true)
+	far.look_at_clock(13.0, true)
 
 
 static func _player_on_the_pavement(folk: Townsfolk, player: CharacterBody3D) -> void:
@@ -587,6 +679,12 @@ static func _rain(folk: Townsfolk) -> void:
 		elif not p.spec.get("wet", false):
 			wet.append("%s (%s)" % [p.who, p.state])
 	say(up.size() >= 3 and roof >= 3 and wet.size() <= 1, "in the rain %d have an umbrella up (%s), %d a roof; caught out: %s" % [up.size(), " ".join(up), roof, wet])
+	var close := PackedStringArray()
+	for p in folk.people:
+		for o in folk.people:
+			if p.visible and o.visible and p.who < o.who and p.position.distance_to(o.position) < 0.55 and p.state == "stand" and o.state == "stand":
+				close.append("%s and %s" % [p.who, o.who])
+	say(close.is_empty(), "and nobody shares a dry spot with somebody else %s" % ", ".join(close))
 	var tilt := 0.0
 	for p in folk.people:
 		var h := p.body.holding("umbrella")

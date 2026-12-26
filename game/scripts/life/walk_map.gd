@@ -296,8 +296,8 @@ func near(at: Vector3, radius: float, kinds: Array, rng: RandomNumberGenerator, 
 	return Vector3.INF
 
 
-## The nearest dry place: under a roof, open to walk to.
-func shelter(at: Vector3, radius := 30.0) -> Vector3:
+## The nearest dry place: under a roof, open to walk to, and an arm's length from those in `taken`.
+func shelter(at: Vector3, radius := 30.0, taken := PackedVector3Array()) -> Vector3:
 	var best := Vector3.INF
 	var gap := radius
 	var n := int(radius / 0.75)
@@ -307,6 +307,10 @@ func shelter(at: Vector3, radius := 30.0) -> Vector3:
 			var z := at.z + j * 0.75
 			var d := Vector2(i, j).length() * 0.75
 			if d < gap and covered(x, z) and open(x, z) and covered(x + 0.5, z) and covered(x - 0.5, z) and covered(x, z + 0.5) and covered(x, z - 0.5):
-				gap = d
-				best = on_ground(x, z)
+				var free := true
+				for t in taken:
+					free = free and Vector2(t.x - x, t.z - z).length() > 0.95
+				if free:
+					gap = d
+					best = on_ground(x, z)
 	return best

@@ -76,8 +76,9 @@ Somebody whose hours end walks home, and is gone once nobody is looking.
   Walter's flat cap and striped scarf, Grace's bobble hat, Diane's plum set. On a
   mild afternoon they leave them at home. Nobody changes while somebody looks.
   Lying snow stays on caps and shoulders, not on hands, laps and shoes.
-- **Manners.** They wait at the kerb for a car, keep to the right, and step
-  round a player who stands in the way after a moment.
+- **Manners.** They wait at the kerb for a car, keep to the right, walk round
+  one that has stopped across their way, and step round a player who stands
+  there after a moment. Under a roof each has a dry spot of their own.
 - **A gun** held up to somebody puts their hands up. At a shot within 45 m some
   run and the others get down; it passes. Officer Novak comes to his feet, and
   Lloyd does not look round. Shots pass through people: nobody can be hurt.
@@ -113,7 +114,8 @@ twice each time. Three cars drive by day and two at night.
 ![The sedan on Ashgrove at three in the morning](../game/screenshots/life/sedan_night.png)
 
 - Drivers signal, slow for bends, stop at the end of School Street, and take
-  turns past the car abandoned on Ashgrove and in the mouth of Mill Road.
+  turns past the car abandoned on Ashgrove and in the mouth of Mill Road: who
+  sets out first has the narrow stretch until they are through.
 - They brake for the player, for people and for each other, and honk at anyone
   who stays in the road. In rain and snow they go slower and need more room.
 - Lamps come on from 17:30 to 7:00 and in haze, fog, rain and snow. Wipers go as

@@ -169,6 +169,41 @@ func seen(at: Vector3) -> bool:
 	return eye.distance_to(at) < 5.0 or _camera.is_position_in_frustum(at + Vector3.UP)
 
 
+## The car that is in the way of the next steps, if any.
+func car_across(at: Vector3, ahead: Vector3, reach: float) -> StreetTraffic.Drive:
+	var traffic := _traffic()
+	return traffic.across(at, at + ahead * reach) if traffic else null
+
+
+## Where the others stand, or are about to stand out of the rain.
+func places_taken(but: Townsperson) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for p in people:
+		if p != but and p.visible:
+			out.append(p.position if p._roof == Vector3.INF else p._roof)
+	return out
+
+
+## Is this bit of a way round one car free of all the others?
+func free_of_cars(from: Vector3, to: Vector3, but: StreetCar) -> bool:
+	var traffic := _traffic()
+	return traffic == null or traffic.across(from, to, 0.15, but) == null
+
+
+## Nobody is ever inside a car that drives.
+func beside_cars(at: Vector3) -> Vector3:
+	var traffic := _traffic()
+	return traffic.beside(at) if traffic else at
+
+
+func _traffic() -> StreetTraffic:
+	if not is_instance_valid(_cars):
+		_cars = world.get_node_or_null("StreetTraffic") as StreetTraffic
+	return _cars
+
+var _cars: StreetTraffic
+
+
 func is_road_ahead(at: Vector3, ahead: Vector3) -> bool:
 	var next := at + ahead * 0.9
 	return map.kind(next.x, next.z) == WalkMap.ROAD and map.kind(at.x, at.z) != WalkMap.ROAD
@@ -176,7 +211,7 @@ func is_road_ahead(at: Vector3, ahead: Vector3) -> bool:
 
 ## A car that will be at this point of the road in a moment.
 func car_coming(at: Vector3) -> Node3D:
-	var traffic := world.get_node_or_null("StreetTraffic") as StreetTraffic
+	var traffic := _traffic()
 	return traffic.coming(at) if traffic else null
 
 

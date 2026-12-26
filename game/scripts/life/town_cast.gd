@@ -32,6 +32,7 @@ const NUMBER_15 := Vector2(-8.6, 24.1)
 const REPAIR_BAY := Vector2(-61.3, 52.2)
 const BAKERY := Vector2(-63.6, -9.55)
 const OUT_WEST := Vector2(-79.6, 13.6)           # the road out of town
+const ABREAST: Array[Vector2] = [Vector2(0, 0), Vector2(-1.5, -1.1), Vector2(-2.6, 0.2), Vector2(-4.2, -1.2), Vector2(-1.2, 1.0), Vector2(-5.0, 0.2)]      # who leaves by it, beside each other
 const OUT_SOUTH := Vector2(-74.4, 42.4)
 
 const PEOPLE := [

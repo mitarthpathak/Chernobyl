@@ -82,6 +82,7 @@ class Drive:
 	var night := false
 	var resting := false
 	var blocker := ""
+	var claim := ""                  # the narrow stretch it has set out for: nobody else drives in from the other end
 
 var world: Node3D
 var routes: Array[Route] = []
@@ -370,6 +371,76 @@ func coming(at: Vector3) -> StreetCar:
 	return null
 
 
+## The car that somebody runs into on the way from one place to the other, `room` metres round it included.
+func across(from: Vector3, to: Vector3, room := 0.3, but: StreetCar = null) -> Drive:
+	for d in everyone:
+		if d.resting or not d.car.visible or d.car == but:
+			continue
+		var c := d.car
+		var near := c.front + c.back + 2.0
+		if Geometry3D.get_closest_point_to_segment(c.global_position, from, to).distance_squared_to(c.global_position) > near * near:
+			continue
+		var back := c.global_transform.affine_inverse()
+		var a := back * from
+		var b := back * to
+		var body := outline(c)
+		var here := Vector2(a.x, a.z)
+		if body.has_point(here):
+			continue                                 # too late: beside() puts them out
+		if not span(here, Vector2(b.x, b.z), body.grow(room if not body.grow(room).has_point(here) else 0.05)).is_empty():
+			return d
+	return null
+
+
+## What a car covers, in its own axes: x across, y along.
+static func outline(c: StreetCar) -> Rect2:
+	return Rect2(-c.half, -c.back, c.half * 2.0, c.front + c.back)
+
+
+## From where to where (0 to 1) the way from a to b lies in the box; empty if it misses it.
+static func span(a: Vector2, b: Vector2, box: Rect2) -> PackedFloat32Array:
+	var from := 0.0
+	var to := 1.0
+	var d := b - a
+	for i in 2:
+		if absf(d[i]) < 0.0001:
+			if a[i] < box.position[i] or a[i] > box.end[i]:
+				return PackedFloat32Array()
+			continue
+		var u := (box.position[i] - a[i]) / d[i]
+		var w := (box.end[i] - a[i]) / d[i]
+		from = maxf(from, minf(u, w))
+		to = minf(to, maxf(u, w))
+		if from > to:
+			return PackedFloat32Array()
+	return PackedFloat32Array([from, to])
+
+
+## The same place, or the nearest one beside the car that is there.
+func beside(at: Vector3, room := 0.15) -> Vector3:
+	for d in everyone:
+		if d.resting or not d.car.visible:
+			continue
+		var c := d.car
+		var near := c.front + c.back
+		if at.distance_squared_to(c.global_position) > near * near or absf(at.y - c.global_position.y) > 1.2:
+			continue
+		var off := c.global_transform.affine_inverse() * at
+		var box := outline(c).grow(room)
+		if not box.has_point(Vector2(off.x, off.z)):
+			continue
+		var aside := box.end.x - absf(off.x)
+		var fore := box.end.y - off.z
+		var aft := off.z - box.position.y
+		if aside <= minf(fore, aft):
+			off.x = box.end.x * (1.0 if off.x >= 0.0 else -1.0)
+		else:
+			off.z = box.end.y if fore < aft else box.position.y
+		var out := c.global_transform * off
+		return Vector3(out.x, at.y, out.z)
+	return at
+
+
 # --- Driving --------------------------------------------------------------------------
 
 func _in_zone(d: Drive, zone: String) -> bool:
@@ -387,15 +458,22 @@ func _taken(d: Drive, zone: String) -> bool:
 	if turn_taken and zone != "east":
 		return true
 	for o in drives:
-		if o != d and _in_zone(o, zone):
+		if o != d and (_in_zone(o, zone) or _claims(o, zone)):
 			return true
 	return false
+
+
+## About to drive into that stretch, and too near to stop before it.
+func _claims(d: Drive, zone: String) -> bool:
+	var z: Array = zones[zone]
+	return d.claim == zone and not d.resting and d.leg == z[0] and d.s > z[1] - 25.0 and d.s < z[2]
 
 
 ## Metres the car may still go before it must stand, 1000 when nothing is in its way.
 func _room(d: Drive, delta: float) -> float:
 	var r := routes[d.leg]
 	var room := r.length() - d.s
+	var claim := ""
 	d.blocker = ""
 	if d.leg == 0:
 		# the sign at the foot of School Street: stop, look, go
@@ -408,14 +486,21 @@ func _room(d: Drive, delta: float) -> float:
 			if not d.halted or _taken(d, "west"):
 				room = minf(room, to_sign)
 				d.blocker = "sign"
+			else:
+				claim = "east"
 		else:
 			d.halted = false
 			d.looked = 0.0
 		for pair: Array in [["west", "east"], ["turn", "turn"]]:
 			var gap: float = zones[pair[0]][1] - d.s
-			if gap >= -0.05 and gap < 40.0 and _taken(d, pair[1]):
+			if gap < -0.05 or gap > 40.0:
+				continue
+			if _taken(d, pair[1]):
 				room = minf(room, gap)
 				d.blocker = "one at a time"
+			elif pair[0] == "west" and gap < d.v * d.v / (1.7 * BRAKE * grip) + 1.5:
+				claim = "west"
+	d.claim = claim
 	var free := _clear_ahead(d)
 	return minf(room, free)
 

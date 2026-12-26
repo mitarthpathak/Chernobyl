@@ -64,6 +64,7 @@ var _tail: Array = []
 var _ahead := Vector3.BACK
 var _eye: StandardMaterial3D
 var _shone := -1.0
+var _against := 0.0                  # seconds of pushing against a car
 var _voice: AudioStreamPlayer3D
 var _off_screen := 0.0
 
@@ -310,6 +311,13 @@ func _move(delta: float) -> void:
 	speed = move_toward(speed, want, quick * (1.0 if want > speed else 1.6) * delta)
 	if speed > 0.01:
 		position += Vector3(sin(yaw), 0.0, cos(yaw)) * speed * delta
+		if wild.traffic and _leap < 0.0:                   # along a car, not through it; and not for long
+			var beside := wild.traffic.beside(position, 0.1)
+			_against = _against + delta if beside != position else 0.0
+			position = beside
+			if _against > 0.6:
+				_against = 0.0
+				stop()
 	_place(delta)
 
 

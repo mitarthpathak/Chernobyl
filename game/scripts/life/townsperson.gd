@@ -40,6 +40,7 @@ var _timer := 0.0                    # until they leave the stop
 var _clip_time := 0.0                # until they do something else there
 var _blocked := 0.0
 var _dodge := 0.0
+var _look := 0.0                      # until they look for a car in the way again
 var _car: Node3D                     # they wait for
 var _scare := 0.0
 var _fled := false                   # running to a place that is none of their stops
@@ -138,10 +139,14 @@ func look_at_clock(hour: float, at_once: bool) -> void:
 
 func _door() -> Vector3:
 	var d: Vector2 = spec.get("home", TownCast.OUT_WEST)
+	if d == TownCast.OUT_WEST:
+		d += TownCast.ABREAST[get_index() % TownCast.ABREAST.size()]
 	return Vector3(d.x, folk.level(d.x, d.y), d.y)
 
 
 func _appear() -> void:
+	if folk.people.any(func(p: Townsperson) -> bool: return p != self and p.visible and p.position.distance_to(_door()) < 0.8):
+		return                                       # one after the other
 	position = _door()
 	_ground = position.y
 	_show_up(true)
@@ -409,6 +414,11 @@ func _physics_process(delta: float) -> void:
 	_late = 0.0
 
 
+## Too far off to be drawn: their clips stand still there, so nobody must wait for the end of one.
+func _undrawn() -> bool:
+	return folk.eye.distance_to(position) > PersonBody.DRAWN
+
+
 ## One step of their life, `delta` seconds long.
 func step(delta: float) -> void:
 	_scare = maxf(_scare - delta, 0.0)
@@ -496,6 +506,18 @@ func _walk(delta: float, to_guest: Vector3) -> void:
 			_car = car
 			_blocked = 0.0
 			return
+	_look -= delta
+	if _look <= 0.0:
+		_look = 0.2
+		var d := folk.car_across(position, ahead, minf(left, 1.6))
+		if d:
+			if absf(d.v) < 0.25 and _round_car(d.car):
+				return
+			if state == "walk":
+				state = "wait"
+				_car = d.car
+				_blocked = 0.0
+				return
 	_dodge = lerpf(_dodge, folk.dodge(self, ahead), 1.0 - exp(-4.0 * delta))
 	var turn := angle_difference(_yaw, _heading(to) + _dodge)
 	_yaw += clampf(turn, -TURN * delta, TURN * delta)
@@ -508,7 +530,7 @@ func _walk(delta: float, to_guest: Vector3) -> void:
 	if last and left < 0.5:
 		way = ahead                                          # the last steps go exactly there
 	var step_ := minf(_speed * delta, left)
-	position += way * step_
+	position = folk.beside_cars(position + way * step_)
 	_tread(step_)
 	var gait := "run" if state == "run" else String(spec.get("walk", "walk"))
 	if state == "walk" and hurry > 1.2:
@@ -529,14 +551,19 @@ func _wait(delta: float, to_guest: Vector3) -> void:
 	_speed = move_toward(_speed, 0.0, 4.0 * delta)
 	_blocked += delta
 	body.play("idle", 0.3)
-	if _car:
-		if _blocked > 9.0 or not is_instance_valid(_car) or folk.car_coming(position + Vector3(sin(_yaw), 0, cos(_yaw)) * 1.2) == null:
-			state = "walk"
-			_car = null
-		return
 	var ahead := (_path[mini(_next, _path.size() - 1)] - position)
 	ahead.y = 0.0
 	var left := ahead.length()
+	if _car:
+		var on := ahead / maxf(left, 0.01)
+		var d := folk.car_across(position, on, minf(left, 1.6))
+		if d and absf(d.v) < 0.25 and _blocked > 0.7 and _round_car(d.car):
+			state = "walk"
+			_car = null
+		elif _blocked > 9.0 or not is_instance_valid(_car) or (d == null and folk.car_coming(position + on * 1.2) == null):
+			state = "walk"
+			_car = null
+		return
 	_yaw = _toward(_yaw, _heading(to_guest), 1.4 * delta)
 	if chatting:
 		state = "chat"
@@ -579,6 +606,68 @@ func _step_round(to_guest: Vector3) -> bool:
 	return false
 
 
+## Round a car that stands in the way, by its corners, on the shorter side of it; and on where they were going.
+func _round_car(car: StreetCar) -> bool:
+	var back := car.global_transform.affine_inverse()
+	var box := StreetTraffic.outline(car).grow(0.3)
+	var here := _flat(back * position)
+	var k := _next                                            # the first corner of their way that is past the car
+	while k < _path.size() - 1 and box.has_point(_flat(back * Vector3(_path[k].x, car.global_position.y, _path[k].z))):
+		k += 1
+	var goal := _flat(back * Vector3(_path[k].x, car.global_position.y, _path[k].z))
+	if box.has_point(goal):
+		return false                                      # it stands where they want to stand
+	var through := StreetTraffic.span(here, goal, box)
+	if through.is_empty():
+		return false
+	var again := here.lerp(goal, through[1])
+	again += (goal - again).limit_length(0.4)
+	var solid := StreetTraffic.outline(car).grow(0.1)
+	var ring := StreetTraffic.outline(car).grow(0.55)
+	var corners := [ring.end, Vector2(ring.position.x, ring.end.y), ring.position, Vector2(ring.end.x, ring.position.y)]
+	var best := INF
+	var round_ := PackedVector3Array()
+	for first in 4:
+		for turn: int in [1, -1]:
+			var from := here
+			var long := 0.0
+			var way := PackedVector3Array()
+			for n in 3:
+				var c: Vector2 = corners[posmod(first + turn * n, 4)]
+				if not StreetTraffic.span(from, c, solid).is_empty():
+					break
+				long += from.distance_to(c)
+				from = c
+				way.append(car.global_transform * Vector3(c.x, 0.0, c.y))
+				if StreetTraffic.span(c, again, solid).is_empty():
+					long += c.distance_to(again)
+					way.append(car.global_transform * Vector3(again.x, 0.0, again.y))
+					if long < best and _open_way(way, car):
+						best = long
+						round_ = way
+					break
+	if round_.is_empty():
+		return false
+	for i in k - _next:
+		_path.remove_at(_next)
+	for i in range(round_.size() - 1, -1, -1):
+		_path.insert(_next, round_[i])
+	return true
+
+
+static func _flat(p: Vector3) -> Vector2:
+	return Vector2(p.x, p.z)
+
+
+func _open_way(way: PackedVector3Array, round_what: StreetCar) -> bool:
+	var from := position
+	for p in way:
+		if not folk.map.clear(from, p) or not folk.free_of_cars(from, p, round_what):
+			return false
+		from = p
+	return true
+
+
 func _turn(_delta: float) -> void:
 	_speed = 0.0
 	var turned: Array = PersonBody.table(spec["sex"])[body.clip]
@@ -587,7 +676,7 @@ func _turn(_delta: float) -> void:
 	var now := lerpf(float(turned[i]), float(turned[mini(i + 1, turned.size() - 1)]), at - i)
 	var share := clampf(now / float(turned[-1]), 0.0, 1.0)
 	_yaw = _turn_from + _turn_by * share
-	if share > 0.985 or body.over():
+	if share > 0.985 or body.over() or _undrawn():
 		_yaw = _turn_from + _turn_by
 		_set_state(_after)
 
@@ -666,14 +755,14 @@ func _sitting(_delta: float) -> void:
 	var at := clampf(body.time() * 15.0, 0.0, slide.size() - 1.0)
 	var i := int(at)
 	var now := lerpf(float(slide[i]), float(slide[mini(i + 1, slide.size() - 1)]), at - i)
-	var share := clampf(now / float(slide[-1]), 0.0, 1.0)
+	var share := clampf(now / float(slide[-1]), 0.0, 1.0) if not _undrawn() else 1.0
 	if state == "sit_up":
 		share = 1.0 - share
 	var p: Vector2 = stop["at"]
 	position = Vector3(lerpf(_stood.x, p.x, share), _ground - _sink() * share, lerpf(_stood.z, p.y, share))
 	if state == "sit_down":
 		_yaw = _toward(_yaw, _facing(), 0.05)
-	if not body.over() and at < slide.size() - 4.0:
+	if not body.over() and at < slide.size() - 4.0 and not _undrawn():
 		return
 	if state == "sit_down":
 		state = "sit"
@@ -910,7 +999,7 @@ func feel_weather(climate: Climate) -> void:
 						h.wanted = false
 				body.hold("umbrella", spec["umbrella"])
 		elif not spec.get("wet", false) and _roof == Vector3.INF and rain > 0.2 and state in ["stand", "walk", "sit", "wait"] and not chatting:
-			var roof := folk.map.shelter(position, 34.0)
+			var roof := folk.map.shelter(position, 34.0, folk.places_taken(self))
 			if roof != Vector3.INF:
 				_roof = roof
 				_leave_seat(_set_off.bind(roof))
