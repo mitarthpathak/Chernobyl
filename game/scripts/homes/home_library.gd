@@ -23,11 +23,11 @@ const FIRST_VISIT := [
 	LOCAL + "stain_normal.png",
 	LOCAL + "peeling_normal.png",
 ]
+## SurfacePlates handles shared finishes from the original house.
 const MATERIALS := {
 	# Colour, detail set, roughness, metal, UV scale.
 	"home_oak": ["cabinet_diff.jpg", WOOD, 0.46, 0, 1.0],
 	"home_pine": ["wood_mid_diff.jpg", WOOD, 0.6, 0, 1.0],
-	"home_walnut": ["wood_dark_diff.jpg", WOOD, 0.4, 0, 1.0],
 	"home_tweed": ["woven_cloth", CLOTH, 0.93, 0, 1.0],
 	"home_check": ["fabric_pattern_05_diff_2k.jpg", CLOTH, 0.8, 0, 1.0],
 	"home_linen": ["fabric_curtain_diff.jpg", CLOTH, 0.89, 0, 1.0],
@@ -46,22 +46,15 @@ const MATERIALS := {
 	"vine": ["@vine", WOOL, 0.95, 0, 1.0],
 	"diamond": ["@diamond", WOOL, 0.91, 0, 1.0],
 	"runner": ["carpet_runner_diff.jpg", WOOL, 1.0, 0, 1.0],
-	"floor": ["hardwood_floor", "wood_floor_worn", 0.74, 0, 0.54],
 	"parquet": ["factory_floorboards", "wood_floor_worn", 0.7, 0, 0.42],
 	"carpet": ["carpet_worn", WOOL, 0.95, 0, 0.62],
 	"lino": ["kitchen_lino", WOOL, 0.6, 0, 0.56],
 	"rosette": ["@rosette", SHEET, 1.0, 0, 0.82],
 	"marble": ["@marble", SHEET, 1.0, 0, 0.82],
-	"ceramic": ["bathroom_tiles", "", 0.51, 0, 0.68],
 	"mint": ["tile_bathroom_diff.jpg", TILE, 1.0, 0, 0.65],
-	"ceiling": ["ceiling_plaster", "", 0.92, 0, 0.32],
-	"paper": ["wallpaper_floral", "", 0.82, 0, 0.72],
-	"stripe": ["wallpaper_stripes", "", 0.88, 0, 0.65],
-	"plaster": ["wall_plaster_cream", "", 0.84, 0, 0.5],
 	"paint": ["wall_paint_teal", "", 0.81, 0, 0.61],
 	"panels": ["panel_wood_diff.jpg", "dark_paneled_wood", 0.64, 0, 0.54],
 	"trim": ["wood_mid_diff.jpg", WOOD, 0.67, 0, 0.76],
-	"white": ["enamel_almond_diff.jpg", WOOD, 0.66, 0, 1.0],
 	"stain": ["ceiling_water_stains", DECAL, 0.87, 0, 1.0],
 	"peeling": ["peeling_paint", DECAL, 0.79, 0, 1.0],
 }
@@ -162,10 +155,12 @@ func furnish(key: String, serial: int) -> MeshInstance3D:
 
 
 func _material(key: String) -> StandardMaterial3D:
-	var spec: Array = MATERIALS[key]
 	var m := StandardMaterial3D.new()
 	m.resource_name = "dwelling_" + key
 	m.vertex_color_use_as_albedo = true
+	if SurfacePlates.interior(m):
+		return m
+	var spec: Array = MATERIALS[key]
 	m.albedo_texture = _texture(spec[0])
 	m.roughness = spec[2]
 	m.metallic = spec[3]

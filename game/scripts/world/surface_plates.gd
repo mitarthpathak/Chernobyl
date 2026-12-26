@@ -25,6 +25,59 @@ const ARCHITECTURE := {
 	"m_ground_path": ["aggregate", Vector2(0.53, 0.53), 0.84],
 	"m_metal_painted": ["enamel", Vector2(0.71, 0.71), 0.77],
 }
+# Metres in one image and relief strength. The same plates are already
+# resident when the player approaches a streamed house.
+const ROOM_PLATES := {
+	"rosehip": [1.36, 0.35],
+	"pinstripe": [1.16, 0.38],
+	"oak": [1.74, 0.72],
+	"porcelain": [0.86, 0.65],
+	"limewash": [2.0, 0.72],
+	"walnut": [0.94, 0.58],
+	"eggshell": [0.72, 0.48],
+}
+# Metres per original UV repeat. The Blender house and the other floors
+# use different mesh scales. Three MillKit keys use its own projection.
+const ROOMS := {
+	"m_wall_living": ["rosehip", 2.5],
+	"m_wall_hall": ["rosehip", 2.5],
+	"m_wall_landing": ["pinstripe", 2.5],
+	"m_wall_bedroom": ["pinstripe", 2.0],
+	"m_floor_living": ["oak", 2.03],
+	"m_floor_hall": ["oak", 1.99],
+	"m_tile_bathroom": ["porcelain", 0.86],
+	"m_tile_bathroom_wet": ["porcelain", 0.86],
+	"m_floor_bathroom": ["porcelain", 1.5],
+	"m_tile_kitchen": ["porcelain", 2.0],
+	"m_ceiling": ["limewash", 2.0],
+	"m_wall_utility": ["limewash", 2.0],
+	"m_wall_bathroom": ["limewash", 2.0],
+	"m_wood_stair": ["walnut", 1.0],
+	"m_wood_dark": ["walnut", 1.0],
+	"m_trim_paint": ["eggshell", 2.0],
+	"m_door_paint": ["eggshell", 2.0],
+	"dwelling_paper": ["rosehip", 1.0],
+	"dwelling_stripe": ["pinstripe", 1.0],
+	"dwelling_floor": ["oak", 5.0],
+	"dwelling_ceramic": ["porcelain", 1.0],
+	"dwelling_plaster": ["limewash", 2.5],
+	"dwelling_ceiling": ["limewash", 2.4],
+	"dwelling_home_walnut": ["walnut", 1.0],
+	"dwelling_white": ["eggshell", 1.0],
+}
+
+
+static func interior(m: BaseMaterial3D) -> bool:
+	if not ROOMS.has(m.resource_name):
+		return false
+	var entry: Array = ROOMS[m.resource_name]
+	var plate: Array = ROOM_PLATES[entry[0]]
+	var rate: float = entry[1] / plate[0]
+	m.uv1_scale = Vector3(rate, rate, 1.0)
+	bind_maps(m, entry[0], plate[1])
+	if m.resource_name == "m_tile_bathroom_wet":
+		m.roughness = 0.73
+	return true
 
 
 static func architecture(m: BaseMaterial3D) -> bool:

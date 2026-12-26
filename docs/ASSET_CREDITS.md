@@ -13,6 +13,7 @@ under the applicable OpenAI terms. No third-party CC0 licence is claimed.
 | `macadam.png`, `aggregate.png`, `rainfall.png` | Asphalt, eroded concrete and the water coverage mask, 1254 × 1254 each. |
 | `sill.png`, `eggshell.png`, `sheathing.png`, `shingle.png` | Nine courses of worn clapboard, chalked trim paint, decking and asphalt shingles. The lap tile uses 1254 × 1014 pixels of the original plate. |
 | `kiln.png`, `enamel.png` | Fired brick in a running bond (1254 × 1150), chipped industrial paint (1254 × 1254). |
+| `oak.png`, `walnut.png`, `rosehip.png`, `pinstripe.png`, `porcelain.png`, `limewash.png` | Rubbed floor finish and veneer, faded printed papers, glazed bath tile and fine plaster. These 1254 × 1254 plates serve the original rooms and the streamed homes. |
 
 For a surface called `name.png`, `name_n.png` contains tangent normals
 and `name_orm.png` packs cavities in red and roughness in green. The blue

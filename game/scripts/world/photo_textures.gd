@@ -132,12 +132,8 @@ const TOWN_SWAPS := {
 }
 ## The player's house, inside and out: material -> [photo, roughness].
 const HOUSE_SWAPS := {
-	"m_wall_living": ["wallpaper_floral.png", 0.9], "m_wall_hall": ["wallpaper_floral.png", 0.9],
-	"m_wall_bedroom": ["wallpaper_stripes.png", 0.9], "m_wall_landing": ["wallpaper_stripes.png", 0.9],
-	"m_floor_living": ["hardwood_floor.png", 0.5], "m_floor_hall": ["hardwood_floor.png", 0.5],
 	"m_floor_bedroom": ["carpet_worn.png", 0.95], "m_floor_landing": ["carpet_worn.png", 0.95],
-	"m_floor_kitchen": ["kitchen_lino.png", 0.45], "m_floor_bathroom": ["bathroom_tiles.png", 0.4],
-	"m_tile_bathroom": ["bathroom_tiles.png", 0.35], "m_ceiling": ["ceiling_plaster.png", 0.92],
+	"m_floor_kitchen": ["kitchen_lino.png", 0.45],
 	"m_ground_road": ["asphalt_wet.png", 0.6], "m_ground_dirt": ["mud_ground.png", 0.9],
 }
 
@@ -172,7 +168,7 @@ static func apply_house(house: Node) -> int:
 			var m := (mi as MeshInstance3D).get_active_material(s) as BaseMaterial3D
 			if m == null or done.has(m):
 				continue
-			if SurfacePlates.architecture(m):
+			if SurfacePlates.architecture(m) or SurfacePlates.interior(m):
 				done[m] = true
 				continue
 			if not HOUSE_SWAPS.has(m.resource_name):

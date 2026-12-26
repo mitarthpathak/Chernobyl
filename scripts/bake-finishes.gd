@@ -14,6 +14,12 @@ const SETTINGS := {
 	"kiln": [2.65, 0.84, 0.12, 1.8],
 	"shingle": [1.84, 0.81, 0.11, 1.5],
 	"eggshell": [1.76, 0.67, 0.22, 1.42],
+	"rosehip": [0.47, 0.86, 0.06, 0.13],
+	"pinstripe": [0.64, 0.85, 0.08, 0.18],
+	"oak": [2.15, 0.49, 0.32, 1.72],
+	"porcelain": [2.72, 0.31, 0.1, 1.42],
+	"limewash": [2.1, 0.88, 0.09, 1.24],
+	"walnut": [1.96, 0.42, 0.18, 1.02],
 	"enamel": [1.69, 0.43, 0.42, 1.39],
 }
 
@@ -81,6 +87,9 @@ func _bake(key: String, settings: Array) -> bool:
 		var cavity := clampf(-pores - 0.74 * joints, 0.0, 0.42)
 		var polish := clampf(2.9 * joints + 0.9 * pores, -1.0, 1.0)
 		var rough: float = settings[1] - settings[2] * polish
+		if key == "porcelain":
+			var grout := 1.0 - smoothstep(119.0, 173.0, float(grain[i]))
+			rough = lerpf(rough, 0.88, grout)
 		relief[i] = clampi(roundi(128 + 255 * (pores * 0.46 + joints * 0.88)), 0, 255)
 		surface[3 * i] = clampi(roundi(255.0 * (1.0 - settings[3] * cavity)), 0, 255)
 		surface[3 * i + 1] = clampi(roundi(255.0 * rough), 0, 255)
