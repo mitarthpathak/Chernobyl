@@ -148,6 +148,7 @@ var _flicker_emission := 1.0
 var _noise := FastNoiseLite.new()
 var _time := 0.0
 var _horizon: Array[MultiMeshInstance3D] = []
+var _leafy := TownTrees.new()
 var _alder_models := {}
 var _quality := ""
 var _advanced_quality := false
@@ -695,6 +696,8 @@ func _setup_town(town: Node3D) -> Dictionary:
 				mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 		if n in flicker_heads:
 			_make_flicker_lamp(mi)       # its own material, so only this lamp head flickers
+		elif _leafy.takes(mi):
+			continue                     # a pine, an oak or a birch now (scripts/nature/town_trees.gd)
 		elif _starts(n, INSTANCED_PREFIXES):
 			# Clutter that fades goes in by mesh and chunk; the rest by mesh alone.
 			var key: Variant = mi.mesh
@@ -746,6 +749,7 @@ func _setup_town(town: Node3D) -> Dictionary:
 			mi.queue_free()
 		stats["instanced"] += list.size()
 		stats["multimeshes"] += 1
+	_leafy.plant(town, _chunks, _horizon)
 	return stats
 
 

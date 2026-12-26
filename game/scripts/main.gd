@@ -97,6 +97,8 @@ func _exit_tree() -> void:
 	MillHallDetail._kits.clear()
 	MillBay._paint = null
 	PhotoTextures._weed_mesh = null
+	NatureKit.forget()
+	Undergrowth.forget()
 	if _catcher == null:
 		return
 	var errs := _catcher.taken()

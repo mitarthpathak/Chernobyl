@@ -166,7 +166,7 @@ func _uprooted(at: Vector3) -> void:
 func _nests_in_trees() -> void:
 	for xf: Transform3D in s.tree_xforms:
 		var o := xf.origin
-		if s.play_distance(Vector2(o.x, o.z)) > 60.0 or rng.randf() > 0.07:
+		if s.play_distance(Vector2(o.x, o.z)) > 60.0 or rng.randf() > 0.07 or s.kind_at(o) != WoodKinds.BARE:
 			continue
 		var at := xf * Vector3(rng.randf_range(-0.15, 0.15), rng.randf_range(5.0, 6.2), rng.randf_range(-0.15, 0.15))
 		var st := _st(_nests, at)

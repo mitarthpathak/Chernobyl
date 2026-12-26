@@ -68,6 +68,7 @@ var _quality := ""
 var _ground: TriangleMesh
 ## Every tree planted in the wood (WoodFloor puts leaves and roots round them).
 var tree_xforms: Array[Transform3D] = []
+var _tree_kinds := {}           # a tree's foot -> its kind (scripts/nature/wood_kinds.gd); the bare ones are not in it
 ## What WoodFloor laid on the ground, for what grows on it (WoodFungi):
 ## logs as [centre, along, up, length, thickness (the 1 m mesh's scale)],
 ## stumps as [transform, height of the 1-scale mesh].
@@ -127,6 +128,7 @@ func build() -> void:
 	stats["wire_fence"] = WireFence.new(self).build()   # an old barbed-wire fence round the wood's edge (wire_fence.gd)
 	stats["fly_tipping"] = FlyTipping.new(self).build()   # mattresses, a fridge, tyres dumped at the wood's edge (fly_tipping.gd)
 	stats["mist"] = WoodMist.new(self).build()   # low mist lying in the wood's hollows (wood_mist.gd)
+	stats["undergrowth"] = Undergrowth.new(self).build()   # young trees, thickets, bracken, ferns, reeds (scripts/nature/undergrowth.gd)
 	_apply_quality(_quality if _quality != "" else "high")
 	stats["ms"] = Time.get_ticks_msec() - t0
 
@@ -439,6 +441,11 @@ func _wood(ground: TriangleMesh) -> void:
 	rng.seed = 5150
 	var space := get_world_3d().direct_space_state
 	var groups := {}        # [chunk x, chunk z, variant] -> Array[Transform3D]
+	var kinds := WoodKinds.new()                 # the pines, oaks and birches among them (scripts/nature/)
+	var mixed := {}         # [chunk x, chunk z] -> Array of [kind, Transform3D]
+	var dice := RandomNumberGenerator.new()      # its own, so every tree stands where it always did
+	dice.seed = 9091
+	var all_bare := "--no-nature" in OS.get_cmdline_user_args()
 	var spacing := 6.5
 	var planted := 0
 	# Groves and clearings, not an even plantation: a slow noise thins the
@@ -491,6 +498,15 @@ func _wood(ground: TriangleMesh) -> void:
 				var cz := floori(at.y / CHUNK)
 				var variant := posmod(cx * 7 + cz * 13 + (1 if rng.randf() < 0.4 else 0), 3)
 				var key := Vector3i(cx, cz, variant)
+				var kind := kinds.at(at, dice.randf(), CHUNK)
+				if kind != WoodKinds.BARE and not all_bare:
+					var square := Vector2i(cx, cz)
+					if not mixed.has(square):
+						mixed[square] = []
+					mixed[square].append([kind, xf.scaled_local(Vector3.ONE * WoodKinds.fit(kind))])
+					_tree_kinds[xf.origin] = kind
+					planted += 1
+					continue
 				if not groups.has(key):
 					groups[key] = []
 				groups[key].append(xf)
@@ -512,9 +528,41 @@ func _wood(ground: TriangleMesh) -> void:
 		far_node.visibility_range_begin_margin = 6.0
 		far_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_far_nodes.append(far_node)
+	_mixed_wood(mixed)
 	_apply_quality("high")
 	stats["trees"] = planted
+	stats["leafy_trees"] = _tree_kinds.size()
 	stats["wood_chunks"] = groups.size()
+
+
+## The trees that kept their leaves or needles: near ones a batch for each
+## kind, far ones a single batch of pictures for the whole square.
+func _mixed_wood(squares: Dictionary) -> void:
+	for square: Vector2i in squares:
+		var centre := (Vector2(square) + Vector2(0.5, 0.5)) * CHUNK
+		var close: bool = _play_distance(centre) < NEAR_RANGE.high + CHUNK
+		if close:
+			var by_kind := {}
+			for t: Array in squares[square]:
+				if not by_kind.has(t[0]):
+					by_kind[t[0]] = []
+				by_kind[t[0]].append(t[1])
+			for kind: String in by_kind:
+				var near_node := NatureKit.batch(kind, by_kind[kind])
+				near_node.visibility_range_end_margin = 6.0
+				add_child(near_node)
+				_near_nodes.append(near_node)
+		var far_node := NatureKit.far_batch(squares[square])
+		if not close:
+			far_node.set_meta("distant", true)
+		far_node.visibility_range_begin_margin = 6.0
+		add_child(far_node)
+		_far_nodes.append(far_node)
+
+
+## What grows on this foot ("" for a bare tree).
+func kind_at(foot: Vector3) -> String:
+	return _tree_kinds.get(foot, "")
 
 
 ## Follows main.gd's quality setting (F1), as town.gd does.

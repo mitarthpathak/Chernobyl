@@ -116,7 +116,7 @@ func _boards() -> void:
 	for xf: Transform3D in s.tree_xforms:
 		var o := xf.origin
 		var d := s.play_distance(Vector2(o.x, o.z))
-		if d > 14.0 or rng.randf() > 0.16:
+		if d > 14.0 or rng.randf() > 0.16 or not WoodKinds.plain_trunk(s.kind_at(o)):
 			continue
 		var face := _facing(Vector2(o.x, o.z))
 		var yaw := atan2(face.x, face.z) + rng.randf_range(-0.2, 0.2)

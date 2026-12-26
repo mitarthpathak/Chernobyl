@@ -146,6 +146,8 @@ func _ready() -> void:
 	var leaves := town.get_node_or_null("FallingLeaves") as FallingLeaves
 	if leaves:
 		leaves.know(heights)
+	if town.has_node("Town"):
+		GrassField.sow(get_parent(), town.get_node("Town"), heights)      # blades of grass on the lawns (scripts/nature/)
 	_find_wettable(town)
 	_load_settings()
 	_build_menu()
