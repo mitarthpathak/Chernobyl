@@ -1,6 +1,6 @@
 """Rebuild the rigged worker for Godot from this game's skinned T pose.
 
-Run after workwear_maps.py with Blender 5.2 in background mode.
+Run with the checked-in material images and Blender 5.2 in background mode.
 No Mixamo upload or network access is required.
 """
 from pathlib import Path

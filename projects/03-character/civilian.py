@@ -262,7 +262,7 @@ def jeans(out, stock):
         def uv(u, v, p):
             return 8.6 * sum((k * t for k, t in zip(factors(u, v), tex)), Vector((0, 0)))
 
-        out.grid(2, 2, point, "canvas", lambda u, v, p: age(p), None, uv, weld="denim")
+        out.grid(2, 2, point, "denim", lambda u, v, p: age(p), None, uv, weld="denim")
 
 
     denim = out.wrap(start)
@@ -276,7 +276,7 @@ def jeans(out, stock):
             p.x += side * (.0014 + .001 * sin(pi * u))
             return p, w
 
-        out.grid(3, 60, seam, "canvas",
+        out.grid(3, 60, seam, "denim",
                  lambda u, v, p: blend(INDIGO, (149, 135, 105), abs(2 * u - 1) * .7),
                  None, lambda u, v, p: (u * .04, v * 3.4), side < 0)
 

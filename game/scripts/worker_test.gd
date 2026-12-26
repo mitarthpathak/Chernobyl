@@ -230,7 +230,7 @@ func _same_rig() -> bool:
 
 func _materials(worker: MeshInstance3D) -> bool:
 	var wanted := ["skin", "hair", "eyes", "lashes", "canvas", "rib", "hide",
-			"flannel", "boots", "hardware"]
+			"flannel", "boots", "hardware", "denim"]
 	var crest := false
 	for i in worker.mesh.get_surface_count():
 		var m := worker.get_active_material(i) as StandardMaterial3D
@@ -239,6 +239,16 @@ func _materials(worker: MeshInstance3D) -> bool:
 		wanted.erase(m.resource_name)
 		if m.resource_name not in ["eyes", "lashes"] and not m.normal_enabled:
 			return false
+		if m.resource_name in CharacterLook.WEAVES:
+			var plate: String = CharacterLook.WEAVES[m.resource_name][0]
+			var base := SurfacePlates.DIRECTORY + plate
+			if (
+				m.albedo_texture.resource_path != base + ".png"
+				or not m.normal_texture or m.normal_texture.resource_path != base + "_n.png"
+				or not m.roughness_texture or m.roughness_texture.resource_path != base + "_orm.png"
+				or m.roughness_texture != m.ao_texture
+			):
+				return false
 		var data := worker.mesh.surface_get_arrays(i)
 		if data[Mesh.ARRAY_TANGENT] == null or data[Mesh.ARRAY_COLOR] == null:
 			return false

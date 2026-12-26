@@ -12,7 +12,15 @@ const BASE := {
 	"hair": "character_4.png",
 	"boots": "character_7.png",
 }
-const WEAVES := {"canvas": 0.82, "rib": 0.91, "flannel": 0.65, "hide": 0.8, "hardware": 0.16}
+# Match worker_preview.py. Vertex colours carry dye, rubbed hems and shadow.
+const WEAVES := {
+	"canvas": ["duck", 0.74],
+	"denim": ["selvedge", 0.8],
+	"rib": ["fisherman", 0.85],
+	"flannel": ["buffalo", 0.47],
+	"hide": ["buckskin", 0.88],
+	"hardware": ["enamel", 0.28],
+}
 
 
 static func apply(model: Node, flat := false) -> int:
@@ -76,21 +84,16 @@ static func _finish(m: StandardMaterial3D, kind: String, flat: bool) -> bool:
 
 
 static func _weave(m: StandardMaterial3D, kind: String, flat: bool) -> bool:
-	var name := "workwear/" + ("hide" if kind == "hardware" else kind)
+	var weave: Array = WEAVES[kind]
 	m.vertex_color_use_as_albedo = true
 	m.vertex_color_is_srgb = true
-	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	if not _tex(m, "albedo_texture", name + ".png"):
-		return false
 	if flat:
-		return true
-	_maps(m, name + "_normal.png", "", WEAVES[kind])
-	m.roughness_texture = m.albedo_texture
-	m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_ALPHA
-	m.roughness = 1.0
+		m.albedo_texture = load(SurfacePlates.DIRECTORY + weave[0] + ".png")
+		return m.albedo_texture != null
+	SurfacePlates.bind_maps(m, weave[0], weave[1])
+	m.ao_light_affect = 0.17
 	if kind == "hardware":
 		m.metallic = 0.77
-		m.roughness = 0.73
 	elif kind == "rib":
 		m.rim_enabled = true
 		m.rim = 0.14

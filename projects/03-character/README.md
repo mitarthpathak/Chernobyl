@@ -11,7 +11,7 @@ From the repository root, with the Git LFS files present, Python with
 NumPy and Pillow, Blender 5.2.3 and Godot 4.7.2 installed, run
 
 ```bash
-python3 projects/03-character/workwear_maps.py
+godot --headless --path game --script ../scripts/bake-finishes.gd -- duck selvedge fisherman buffalo buckskin enamel
 blender -b --factory-startup --python-exit-code 1 -P projects/03-character/build.py
 godot --headless --path game --import
 scripts/game-selftests.sh worker
@@ -36,7 +36,8 @@ shared `character_*.png` set. A worker test inside that build checks both.
 | `civilian.py` | Recut the jeans, reshape the face, shorten the hair and build the cap and gloves around the existing finger chains. |
 | `outerwear.py`, `webbing.py` | Cut the coat and sleeves, fold the collar and fit the sling to the attachment on the spine. |
 | `worker_mesh.py` | Project weights onto the garment, keep up to four influences, author UVs and bake contact shade and wear into vertex colours. |
-| `workwear_maps.py` | Make 512 px tileable textiles and hide with roughness in alpha, tangent normals and a separate iris map. |
+| [Surface images](../../game/assets/finishes/) | The jacket, denim, flannel, wool and gloves use original photographic textures with separate tangent normals and roughness in green. |
+| `workwear_maps.py` | Legacy 512 px studies and the original iris map. Only the iris is still used by the playable worker. |
 | `worker_preview.py` | Pack the materials, studio lights and camera into `millworker.blend` for inspection. |
 
 `game/assets/character/millworker.glb` has 53,774 triangles on the body
@@ -44,6 +45,13 @@ and 1,314 on the separate strap, before Godot generates lower detail levels.
 It contains the mesh and material slots. [CharacterLook](../../game/scripts/character_look.gd)
 binds the shared texture files at runtime. The standalone GLB therefore
 looks different from the packed Blender scene and the game.
+
+The shared grey images take their colour from the existing garment dye.
+Only the shirt carries its coloured check directly in the image. The
+trousers have their own material slot so the same weights and UVs can
+show a diagonal twill without applying that weave to the coat. The
+[material register](../../docs/ASSET_CREDITS.md) lists the source images.
+The offline conversion above is optional when the data maps are present.
 
 For consistent photos of the actual Godot poses, run
 

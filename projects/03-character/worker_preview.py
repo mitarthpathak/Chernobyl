@@ -4,8 +4,16 @@ from mathutils import Vector
 
 from worker_mesh import linear
 
-# Keep in step with CharacterLook. Grey fabrics use alpha as roughness.
-FABRIC = {"canvas": .82, "rib": .91, "flannel": .65, "hide": .8, "hardware": .16}
+# Shared with CharacterLook. Use the same normal strength and linear
+# roughness channel in the packed Blender scene as in the game.
+FABRIC = {
+    "canvas": ("duck", .74),
+    "denim": ("selvedge", .8),
+    "rib": ("fisherman", .85),
+    "flannel": ("buffalo", .47),
+    "hide": ("buckskin", .88),
+    "hardware": ("enamel", .28),
+}
 DETAIL = {
     "skin": ("skin_face.png", "skin_nor.jpg", "skin_rough.jpg"),
     "eyes": ("workwear/hazel.png", "", ""),
@@ -36,9 +44,9 @@ def material_setup(mat, base):
 
     strength = {"hair": .45, "boots": .7}.get(name, 1.)
     if name in FABRIC:
-        weave = "workwear/" + ("hide" if name == "hardware" else name)
-        colour, normal, rough = weave + ".png", weave + "_normal.png", ""
-        strength = FABRIC[name]
+        key, strength = FABRIC[name]
+        source = base.parent / "finishes" / key
+        colour, normal, rough = source.with_suffix(".png"), str(source) + "_n.png", ""
     else:
         colour, normal, rough = DETAIL[name]
     texture_node = texture(colour, 170)
@@ -51,8 +59,10 @@ def material_setup(mat, base):
     link(texture_node.outputs["Color"], multiply.inputs[2])
     link(multiply.outputs["Color"], pbr.inputs["Base Color"])
     if name in FABRIC:
-        texture_node.image.alpha_mode = "CHANNEL_PACKED"
-        link(texture_node.outputs["Alpha"], pbr.inputs["Roughness"])
+        orm = texture(str(source) + "_orm.png", -115, True)
+        channels = node("SeparateColor", -698, -115)
+        link(orm.outputs["Color"], channels.inputs["Color"])
+        link(channels.outputs["Green"], pbr.inputs["Roughness"])
     if name in ("hair", "lashes"):
         link(texture_node.outputs["Alpha"], pbr.inputs["Alpha"])
     if name == "eyes":
