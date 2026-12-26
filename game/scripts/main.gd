@@ -722,16 +722,23 @@ func _test_porch() -> void:
 	var road := house.get_node("street_road").material_override as ShaderMaterial
 	var path := house.get_node("yard_paths").material_override as ShaderMaterial
 	var saved := looks.look_id()
+	var fixture := house.get_node("porch_light") as MeshInstance3D
+	var lamp := house.get_node("light_porch") as OmniLight3D
+	var off := GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var passes := fixture.cast_shadow == off and lamp.shadow_enabled
 	var ok := lawn != null and road != null and path != null
 	for id in ["1000_clear", "0300_foggy"]:
 		looks.set_preset(id, false)
 		var wet := WetPaving.moisture(looks.preset())
+		passes = passes and lamp.visible == looks.preset().porch_lights_on
+		passes = passes and (lamp.light_energy > 0.0) == lamp.visible
 		ok = ok and not lawn.get_shader_parameter("painted")
 		ok = ok and is_equal_approx(lawn.get_shader_parameter("wetness"), wet)
 		ok = ok and is_equal_approx(road.get_shader_parameter("moisture"), wet)
 		ok = ok and is_equal_approx(path.get_shader_parameter("moisture"), wet)
 	looks.set_preset(saved, false)
 	print("TEST porch ground follows the weather: ", "PASS" if ok else "FAIL")
+	print("TEST porch lamp clears its shade and follows the clock: ", "PASS" if passes else "FAIL")
 
 
 func _self_test() -> void:

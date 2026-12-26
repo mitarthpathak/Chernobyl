@@ -35,7 +35,11 @@ static func apply(root: Node) -> Dictionary:
 			elif mesh_name.begins_with("decals_") or mesh_name.begins_with("glass_") \
 					or mesh_name.begins_with("shade_") or mesh_name.begins_with("fog_"):
 				mesh.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-			if mesh_name.begins_with("clapboard_"):
+			if mesh_name == "porch_light":
+				# The emitter sits inside the frosting. Restore the fixture's
+				# Blender shadow setting, leaving the wall and people as casters.
+				mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			elif mesh_name.begins_with("clapboard_"):
 				# The boards' own shadow lines are finer than a shadow map can hold:
 				# left on, they speckle the wall. Their undersides stay dark anyway.
 				mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
