@@ -26,6 +26,11 @@ extends Node3D
 ##                     --stats: print frame time, draw calls and primitives per view]
 
 const LAYER := 1
+# The shadow side still receives cold light scattered by the roof glass.
+# Keep it below the foreground pool of a torch, even after adaptation.
+const NIGHT_FILL := Color(0.315, 0.366, 0.438)
+const NIGHT_ENERGY := 0.65
+const NIGHT_HAZE := Color(0.094, 0.123, 0.157)
 const CUT := AABB(Vector3(0.95, -2.62, 136.74), Vector3(4.1, 3.7, 0.24))   # the dock door, through the facade
 const FOOTPRINT := Rect2(-44.0, 138.32, 82.0, 45.0)                         # inside the mill, x and z
 const DEEP_Z := 143.0                                                       # past the receiving bay
@@ -66,6 +71,7 @@ const VIEWS := {
 	"wing_office": [Vector3(33.6, 2.95, 145.8), Vector3(36.9, 2.2, 139.4)],
 	"records": [Vector3(25.2, 2.95, 149.1), Vector3(25.2, 2.1, 156.2)],
 	"staff": [Vector3(27.4, 2.95, 149.3), Vector3(31.5, 1.9, 155.6)],
+	"foreman_desk": [Vector3(33.24, -1.10, 178.17), Vector3(34.08, -1.64, 179.53)],
 }
 
 var main: Node
@@ -79,6 +85,8 @@ var horror: MillHorror
 var notes: Array = []                # {pos, title, text}
 var doors: Array = []                # {pivot, closed, open_yaw, open, centre, label}
 var flickers: Array = []             # {light, mat, base, emit, seed, kind}
+# [OmniLight3D, night energy, day energy, daylight colour] from MillWing.
+var window_lights: Array = []
 var aisle_lamps: Array = []          # the hanging lamps down the weaving shed's main aisle
 var swingers: Array[Node3D] = []     # things hanging that sway: the crane hook
 var forms: Array[Node3D] = []        # the dress forms
@@ -93,6 +101,11 @@ var boiler_door := Vector3.ZERO
 var zone := "out"                    # out, a (receiving bay), deep (B and C)
 var inside_since := 0.0
 var _env: Environment
+var _base_exposure := 1.8
+var _sky_exposure := 1.8  # The eyes' adjustment in _process builds on this.
+var _last_sky: LightingPreset
+var _last_brightness := -1.0
+var _shaft_mat_cache := {}
 var _moon: DirectionalLight3D
 var _shafts: Array[MeshInstance3D] = []
 var _rain: GPUParticles3D
@@ -417,7 +430,7 @@ func add_form(parent: Node3D, xform: Transform3D, head: bool, seed: int) -> Node
 	return node
 
 
-## A shaft of light down through a hole in a roof, for Low quality.
+## A shaft of light down through a hole in a roof, without volumetric fog.
 func add_shaft(parent: Node3D, top: Vector3, size: Vector2, length: float) -> void:
 	var dir := _light_dir()
 	var beam := CylinderMesh.new()
@@ -441,7 +454,7 @@ func add_shaft(parent: Node3D, top: Vector3, size: Vector2, length: float) -> vo
 	_shafts.append(mi)
 
 
-## The light through one run of north glass, as a long slanting sheet (Low only).
+## The light through one run of north glass, as a long slanting sheet without volumetric fog.
 func add_glass_shaft(parent: Node3D, glass_z: float, x0: float, x1: float) -> void:
 	var dir := _light_dir()
 	var length := (MillBuild.C_PEAK - MillBuild.F) / -dir.y
@@ -461,22 +474,14 @@ func add_glass_shaft(parent: Node3D, glass_z: float, x0: float, x1: float) -> vo
 	_shafts.append(mi)
 
 
-var _shaft_mat_cache := {}
-
-
 func _shaft_material(strength: float) -> ShaderMaterial:
 	if _shaft_mat_cache.has(strength):
 		return _shaft_mat_cache[strength]
 	var m := ShaderMaterial.new()
 	m.shader = load("res://scripts/mill/shaft.gdshader")
-	var noise := NoiseTexture2D.new()
-	noise.seamless = true
-	noise.width = 128
-	noise.height = 128
-	var fn := FastNoiseLite.new()
-	fn.frequency = 0.05
-	noise.noise = fn
-	m.set_shader_parameter("noise_tex", noise)
+	# Share the greyscale plate already resident for the road. Drifting
+	# through it gives the shafts pockets of thinner and thicker dust.
+	m.set_shader_parameter("dust_tex", load("res://assets/finishes/rainfall.png"))
 	m.set_shader_parameter("strength", strength)
 	_shaft_mat_cache[strength] = m
 	return m
@@ -596,29 +601,29 @@ func _make_lighting() -> void:
 	_env.background_mode = Environment.BG_COLOR
 	_env.background_color = Color(0.008, 0.01, 0.014)
 	_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	_env.ambient_light_color = Color(0.13, 0.15, 0.2)
-	_env.ambient_light_energy = 0.4
+	_env.ambient_light_color = NIGHT_FILL
+	_env.ambient_light_energy = NIGHT_ENERGY
 	_env.reflected_light_source = Environment.REFLECTION_SOURCE_BG
 	_env.tonemap_mode = Environment.TONE_MAPPER_AGX
 	_env.tonemap_exposure = 1.6
 	_env.tonemap_white = 6.0
 	_env.glow_enabled = true
 	_env.glow_intensity = 0.6
-	_env.glow_bloom = 0.08
+	_env.glow_bloom = 0.043
 	_env.ssao_enabled = true
-	_env.ssao_radius = 1.4
-	_env.ssao_intensity = 2.0
+	_env.ssao_radius = 0.96
+	_env.ssao_intensity = 1.53
 	_env.adjustment_enabled = true
-	_env.adjustment_saturation = 0.82
-	_env.adjustment_contrast = 1.1
+	_env.adjustment_saturation = 0.86
+	_env.adjustment_contrast = 0.961
 	_env.volumetric_fog_density = 0.028
 	_env.volumetric_fog_albedo = Color(0.7, 0.68, 0.64)
-	_env.volumetric_fog_emission = Color(0.004, 0.0045, 0.006)
+	_env.volumetric_fog_emission = Color(0.0051, 0.0067, 0.0104)
 	_env.volumetric_fog_anisotropy = 0.62
 	_env.volumetric_fog_length = 64.0
 	_env.volumetric_fog_detail_spread = 1.5
 	_env.volumetric_fog_gi_inject = 0.4
-	_env.fog_light_color = Color(0.045, 0.05, 0.06)
+	_env.fog_light_color = NIGHT_HAZE
 	_env.fog_density = 0.03
 	_env.fog_sky_affect = 1.0
 	_env.sdfgi_use_occlusion = true
@@ -812,13 +817,10 @@ func _process(delta: float) -> void:
 		_drone.volume_db = move_toward(_drone.volume_db, -8.0 if zone == "deep" else -16.0, delta * 20.0)
 		_dust.global_position = cam.global_position
 		# the eyes adjust: a step inside is dim, three seconds later you can see
+		_follow_sky()
 		var adapt := smoothstep(0.0, 3.0, inside_since)
 		_env.tonemap_exposure = _sky_exposure * lerpf(1.0, 1.25, adapt)
 		_update_flickers()
-		_sky_timer -= delta
-		if _sky_timer <= 0.0:
-			_sky_timer = 0.25
-			_follow_sky()
 		for s in swingers:
 			s.rotation.x = sin(_time * 0.41) * 0.035
 			s.rotation.z = sin(_time * 0.29 + 1.0) * 0.025
@@ -881,7 +883,7 @@ func _apply_quality(q: String) -> void:
 	_env.ssr_enabled = high
 	_env.ssil_enabled = high
 	_base_exposure = 1.8 if high else 1.7
-	_sky_timer = 0.0
+	_last_sky = null
 	for s in _shafts:
 		s.visible = not high
 	_moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if high else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
@@ -900,33 +902,47 @@ func _apply_quality(q: String) -> void:
 		HouseLights.fade(l, 24.0 if high else 14.0, 5.0)
 
 
-var _base_exposure := 1.8
-var _sky_exposure := 1.8           # what _follow_sky asks for; _process adds the eyes' adjustment
-var window_lights: Array = []        # [OmniLight3D, night energy, day energy]: daylight through windows (MillWing)
-var _sky_timer := 0.0
-
-
 ## The light through the roof follows the time of day outside: cold moonlight
 ## at night, grey daylight on an overcast day, warm low sun at dawn and dusk.
 ## The ambient, the glow of the roof glass and the exposure (with the World
 ## menu's brightness) follow too. Before, it was moonlight at any hour.
 func _follow_sky() -> void:
-	var presets := main.get_node_or_null("LightingPresets") if main else null
+	var presets := main.get_node_or_null("LightingPresets") as LightingPresets
 	if presets == null:
 		_sky_exposure = _base_exposure
 		return
-	var p: LightingPreset = presets.call("preset")
-	var day := clampf(p.sky_sun_disc * 1.4, 0.0, 1.0)
-	var night_key := Color(0.55, 0.66, 1.0)
+	var p := presets.preset()
+	if p == _last_sky and is_equal_approx(_last_brightness, presets.brightness):
+		return
+	_last_sky = p
+	_last_brightness = presets.brightness
+	# A missing sun disc can mean overcast, even at noon. Let the clock
+	# drive the bounce and the disc drive only the directional fraction.
+	var day := presets.daylight_fraction
+	var direct := clampf(p.sky_sun_disc, 0.0, 1.0)
+	var night_key := Color(0.58, 0.7, 0.975)
 	_moon.light_color = night_key.lerp(p.key_color, day)
-	_moon.light_energy = lerpf(1.8, clampf(p.key_energy * 2.0, 1.2, 3.4), day)
-	_env.ambient_light_color = Color(0.13, 0.15, 0.2).lerp(p.ambient_color, day)
-	_env.ambient_light_energy = lerpf(0.4, 0.62, day)
+	# On overcast days most of the energy is indirect. Don't leave hard
+	# moonbeams hanging in a room lit by diffuse grey skylight.
+	var beam := lerpf(1.0, lerpf(0.19, 0.61, direct), day)
+	for strength: float in _shaft_mat_cache:
+		var shaft: ShaderMaterial = _shaft_mat_cache[strength]
+		shaft.set_shader_parameter("colour", Color(0.45, 0.55, 0.75).lerp(p.key_color, day))
+		shaft.set_shader_parameter("strength", strength * beam)
+	_moon.light_volumetric_fog_energy = 3.2 * beam
+	_moon.light_energy = lerpf(1.8, clampf(p.key_energy * 2.0, 0.85, 3.4), day)
+	_moon.shadow_blur = lerpf(1.54, 1.08, day * direct)
+	_moon.light_angular_distance = lerpf(0.58, p.key_angular_distance, day)
+	_env.ambient_light_color = NIGHT_FILL.lerp(p.ambient_color, day)
+	_env.ambient_light_energy = lerpf(NIGHT_ENERGY, lerpf(0.48, 0.56, direct), day)
 	_env.background_color = Color(0.008, 0.01, 0.014).lerp(p.sky_horizon_color * 0.35, day)
-	_env.fog_light_color = Color(0.045, 0.05, 0.06).lerp(p.outdoor_distance_fog_color * 0.45, day)
-	_sky_exposure = _base_exposure * lerpf(1.0, 0.85, day) * float(presets.get("brightness"))
+	_env.fog_light_color = NIGHT_HAZE.lerp(p.outdoor_distance_fog_color * 0.42, day)
+	_env.adjustment_contrast = lerpf(0.961, 0.984, day)
+	_sky_exposure = _base_exposure * lerpf(1.0, 0.79, day) * presets.brightness
 	for w in window_lights:
-		(w[0] as Light3D).light_energy = lerpf(w[1], w[2], day)
+		var lamp: OmniLight3D = w[0]
+		lamp.light_energy = lerpf(w[1], w[2], day)
+		lamp.light_color = night_key.lerp(w[3], day)
 	var glass := MillKit.material("glass") as StandardMaterial3D
 	glass.emission = Color(0.10, 0.13, 0.18).lerp(Color(0.55, 0.56, 0.54), day)
 	glass.emission_energy_multiplier = lerpf(0.55, 1.1, day)
@@ -1130,6 +1146,45 @@ func _check_caps() -> bool:
 	return true
 
 
+## Keep the lamp off the support and the brightest part of the beam below
+## the shade. A low sun-disc weight should still give daytime window light.
+func _check_light() -> bool:
+	var presets := main.get_node("LightingPresets") as LightingPresets
+	var previous := presets.look_id()
+	var desk := deep_root.find_child("ForemanDeskLight", true, false) as OmniLight3D
+	var ok := desk != null and desk.shadow_enabled and _moon.shadow_enabled
+	if desk:
+		var post := Vector3(33.55, MillBuild.F + 0.78, 179.8)
+		var offset := desk.global_position - post
+		ok = ok and Vector2(offset.x, offset.z).length() > 0.15
+		ok = ok and offset.y > 0.15 and offset.y < 0.25
+	ok = ok and window_lights.size() == MillWing.WINDOWS.size()
+	var wing := deep_root.get_node("EastWing")
+	var walls := wing.get_node_or_null("wing_ward_room_cream") as MeshInstance3D
+	ok = ok and walls != null and walls.get_aabb().size.z < 4.0
+	var panels := wing.find_children("wing_floor_*_tile", "MeshInstance3D", false, false)
+	var depth := 0.0
+	for panel: MeshInstance3D in panels:
+		depth += panel.get_aabb().size.z
+	ok = ok and panels.size() == 3 and is_equal_approx(depth, MillWing.Z1 - MillWing.Z0)
+	presets.set_preset("0300_foggy", false)
+	_follow_sky()
+	var night := _moon.light_volumetric_fog_energy
+	ok = ok and _env.ambient_light_color.is_equal_approx(NIGHT_FILL)
+	for w in window_lights:
+		ok = ok and w[0].shadow_enabled and is_equal_approx(w[0].light_energy, w[1])
+	presets.set_preset("1000_foggy", false)
+	_follow_sky()
+	ok = ok and _moon.light_volumetric_fog_energy < night * 0.5
+	ok = ok and _env.ambient_light_color.is_equal_approx(presets.preset().ambient_color)
+	for w in window_lights:
+		var lamp: OmniLight3D = w[0]
+		ok = ok and is_equal_approx(lamp.light_energy, w[2]) and lamp.light_color.is_equal_approx(w[3])
+	presets.set_preset(previous, false)
+	_follow_sky()
+	return ok
+
+
 ## `-- --world=town --mill-selftest`: from the yard up the dock steps, under the
 ## shutter, through the fire door and the spinning hall into the weaving shed,
 ## and back out. Prints TEST lines and quits; needs no rendering.
@@ -1139,6 +1194,10 @@ func _self_test() -> void:
 	player = main.get("player")
 	var ok := _check_caps()
 	print("TEST mill: end caps and normals after indexing: ", "PASS" if ok else "FAIL")
+	var lit := _check_light()
+	print("TEST mill: desk lamp, roof beams and wing window light at night and foggy day: ",
+		"PASS" if lit else "FAIL")
+	ok = ok and lit
 	await _place(Vector3(3.0, MillBuild.Y_YARD + 0.05, 130.5))
 	await _walk(PI, 9.0, func() -> bool: return player.global_position.z > 140.0)
 	var p := player.global_position

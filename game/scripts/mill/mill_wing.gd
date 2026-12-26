@@ -79,20 +79,30 @@ static func build(mi: MillInterior, parent: Node3D) -> void:
 	root.name = "EastWing"
 	parent.add_child(root)
 	var k := MillKit.new()
-	_shell(k)
-	_walls(k)
+	# GL limits how many lamps a single mesh can receive. Sharing the
+	# ward walls with reception left the tile and paint under a working
+	# tube completely black. Keep their bounds around the actual room.
+	var ward := MillKit.new()
+	var front := MillKit.new()
+	var back := MillKit.new()
+	_shell(k, ward, front, back)
+	_walls(k, ward, front, back)
 	_stairs(k, root)
 	var f := MillKit.new()
 	for w: Array in WINDOWS:
 		_window(mi, k, f, root, w[0], w[1], w[2], w[3])
 	_lobby(f)
 	_exam_rooms(f)
-	_ward(f)
+	_ward(ward)
 	_corridors(f)
-	_training_room(f)
-	_office(f)
-	_records(f)
-	_staff_room(f)
+	_training_room(front)
+	_upper_office(root)
+	_records(back)
+	_staff_room(back)
+	_ground_tiles(root)
+	ward.build(root, "wing_ward")
+	front.build(root, "wing_front")
+	back.build(root, "wing_back")
 	k.build(root, "wing")
 	f.build(root, "wing_things")
 	_fans.build(root, "wing_fans", false)
@@ -129,18 +139,49 @@ static func room_wall(k: MillKit, along_x: bool, a0: float, a1: float, t0: float
 	wall2(k, along_x, a0, a1, tm, t1, y0, y1, cut, not room_at_t0)
 
 
-static func _window_holes(floor_y: float, south: bool) -> Array:
+static func _window_holes(
+	floor_y: float, south: bool, start := -INF, end := INF
+) -> Array:
 	var out: Array = []
 	for w: Array in WINDOWS:
 		if float(w[2]) != floor_y or (float(w[0]) == 0.0) != south:
+			continue
+		if w[1] < start or w[1] >= end:
 			continue
 		var width: float = w[3]
 		out.append(Rect2(float(w[1]) - width * 0.5, floor_y + 1.0, width, 1.7))
 	return out
 
 
-static func _shell(k: MillKit) -> void:
-	k.box("tile", Vector3(X0, F - 0.3, Z0), Vector3(X1, F, Z1), Color.WHITE, true, "-y")
+## Keep one level collision slab and the original perimeter. Only split
+## its visible top, with continuous world-space UVs across the doorways.
+static func _ground_tiles(root: Node3D) -> void:
+	var ends := [Z0, 146.3, 153.1, Z1]
+	for i in ends.size() - 1:
+		var band := MillKit.new()
+		band.box("tile", Vector3(X0, F - 0.3, ends[i]), Vector3(X1, F, ends[i + 1]),
+			Color.WHITE, false, "-x+x-y-z+z")
+		band.build(root, "wing_floor_%d" % i)
+
+
+## The office has its own tube beyond the end of the training tables.
+## Its north and west edges follow the centres of the partition walls.
+static func _upper_office(root: Node3D) -> void:
+	var office := MillKit.new()
+	office.box("tile", Vector3(33.1, U - 0.03, Z0), Vector3(X1, U, 146.3),
+		Color.WHITE, false, "-x+x-y-z+z")
+	office.box("ceiling", Vector3(33.1, U_TOP, Z0), Vector3(X1, U_TOP + 0.25, 146.3),
+		Color.WHITE, false, "-x+z")
+	wall2(office, true, 33.1, X1 + 0.3, Z0 - 0.3, Z0, U, U_TOP,
+		_window_holes(U, true, 33.1, X1))
+	wall2(office, false, Z0, 146.3, X1, X1 + 0.3, U, U_TOP,
+		_window_holes(U, false, Z0, 146.3))
+	_office(office)
+	office.build(root, "wing_office")
+
+
+static func _shell(k: MillKit, ward: MillKit, front: MillKit, back: MillKit) -> void:
+	k.box("tile", Vector3(X0, F - 0.3, Z0), Vector3(X1, F, Z1), Color.WHITE, true, "-y+y")
 	# the floor through the two doors in from the mill: the halls' floors stop at
 	# their own walls and this one at the wing's, which left the depth of the wall
 	# (0.3 m at door B, 0.6 m at door C) open under each doorway, and the player
@@ -152,17 +193,26 @@ static func _shell(k: MillKit) -> void:
 	# the floor between, with the stairwell open over the flight
 	for r: Rect2 in [Rect2(X0, Z0, STAIR.position.x - X0, Z1 - Z0), Rect2(STAIR.position.x, Z0, X1 - STAIR.position.x, STAIR.position.y - Z0)]:
 		k.box("ceiling", Vector3(r.position.x, G_TOP, r.position.y), Vector3(r.end.x, U - 0.03, r.end.y), Color.WHITE, true, "+y")
-		k.box("tile", Vector3(r.position.x, U - 0.03, r.position.y), Vector3(r.end.x, U, r.end.y), Color.WHITE, true, "-y")
+		var origin := Vector3(r.position.x, U - 0.03, r.position.y)
+		var end := Vector3(r.end.x, U, r.end.y)
+		k.box("tile", origin, end, Color.WHITE, true, "-y+y")
+		back.box("tile", Vector3(origin.x, origin.y, 146.3), end, Color.WHITE, false, "-x+x-y-z+z")
+	front.box("tile", Vector3(X0, U - 0.03, Z0), Vector3(33.1, U, 146.3),
+		Color.WHITE, false, "-x+x-y-z+z")
 	# its top face too: from above, the bottom face alone is too thin a shadow and
 	# the sky leaked in as a bright line where every wall meets the ceiling
-	k.box("ceiling", Vector3(X0, U_TOP, Z0), Vector3(X1, U_TOP + 0.25, Z1), Color.WHITE, false)
+	front.box("ceiling", Vector3(X0, U_TOP, Z0), Vector3(33.1, U_TOP + 0.25, 146.3),
+		Color.WHITE, false, "+x+z")
+	back.box("ceiling", Vector3(X0, U_TOP, 146.3), Vector3(X1, U_TOP + 0.25, Z1),
+		Color.WHITE, false, "-z")
 	# outer walls: south (the facade side) and east, with their windows
 	# the ground floor's south and east walls face the reception office (the lobby)
 	room_wall(k, true, X0 - 0.3, X1 + 0.3, Z0 - 0.3, Z0, F, G_TOP, _window_holes(F, true), false)
 	room_wall(k, false, Z0, 146.2, X1, X1 + 0.3, F, G_TOP, _window_holes(F, false), true)
 	wall2(k, false, 146.2, Z1, X1, X1 + 0.3, F, G_TOP)
-	wall2(k, true, X0 - 0.3, X1 + 0.3, Z0 - 0.3, Z0, U, U_TOP, _window_holes(U, true))
-	wall2(k, false, Z0, Z1, X1, X1 + 0.3, U, U_TOP, _window_holes(U, false))
+	wall2(front, true, X0 - 0.3, 33.1, Z0 - 0.3, Z0, U, U_TOP,
+		_window_holes(U, true, X0, 33.1))
+	wall2(back, false, 146.3, Z1, X1, X1 + 0.3, U, U_TOP, _window_holes(U, false, 146.3, Z1))
 	for band: Array in [[G_TOP, U], [U_TOP, U_TOP + 0.25]]:
 		MillBuild.wall(k, true, X0 - 0.3, X1 + 0.3, Z0 - 0.3, Z0, band[0], band[1], [], "wall_cream", Color.WHITE, 0.0)
 		MillBuild.wall(k, false, Z0, Z1, X1, X1 + 0.3, band[0], band[1], [], "wall_cream", Color.WHITE, 0.0)
@@ -170,20 +220,21 @@ static func _shell(k: MillKit) -> void:
 	# brick with the door through it; north: a lining over the weaving shed's wall
 	room_wall(k, false, Z0, 142.7, X0 - 0.3, X0, F, G_TOP, [], false)
 	MillBuild.wall(k, false, Z0, 142.7, X0 - 0.3, X0, G_TOP, U, [], "wall_cream", Color.WHITE, 0.0)
-	wall2(k, false, Z0, 142.7, X0 - 0.3, X0, U, U_TOP)
+	wall2(front, false, Z0, 142.7, X0 - 0.3, X0, U, U_TOP)
 	var wb := MillGuide.WING_DOOR_B
 	wall2(k, false, 142.7, 146.2, X0, X0 + 0.06, F, G_TOP, [], true)
 	wall2(k, false, 146.2, Z1, X0, X0 + 0.06, F, G_TOP, [wb])
-	wall2(k, false, 142.7, Z1, X0, X0 + 0.06, U, U_TOP)
+	wall2(front, false, 142.7, 146.3, X0, X0 + 0.06, U, U_TOP)
+	wall2(back, false, 146.3, Z1, X0, X0 + 0.06, U, U_TOP)
 	var wc := MillGuide.WING_DOOR_C
 	# the north lining: its run along the ward in the ward's paint
 	wall2(k, true, X0, 24.2, Z1 - 0.06, Z1, F, G_TOP, [wc])
-	wall2(k, true, 24.2, 33.0, Z1 - 0.06, Z1, F, G_TOP, [], true)
+	wall2(ward, true, 24.2, 33.0, Z1 - 0.06, Z1, F, G_TOP, [], true)
 	wall2(k, true, 33.0, X1, Z1 - 0.06, Z1, F, G_TOP)
-	wall2(k, true, X0, X1, Z1 - 0.06, Z1, U, U_TOP)
+	wall2(back, true, X0, X1, Z1 - 0.06, Z1, U, U_TOP)
 
 
-static func _walls(k: MillKit) -> void:
+static func _walls(k: MillKit, ward: MillKit, front: MillKit, back: MillKit) -> void:
 	# ground floor
 	room_wall(k, true, X0, X1, 146.2, 146.4, F, G_TOP, [Rect2(25.2, F, 4.2, 2.8), Rect2(33.5, F, 1.4, DOOR_H)], true)
 	wall2(k, false, 146.4, 150.6, 25.0, 25.2, F, G_TOP)
@@ -192,17 +243,19 @@ static func _walls(k: MillKit) -> void:
 	wall2(k, true, 29.4, 33.0, 150.6, 150.8, F, G_TOP, [Rect2(31.0, F, 1.2, DOOR_H)])
 	wall2(k, false, 146.4, 153.2, 33.0, 33.2, F, G_TOP, [Rect2(151.1, F, 1.6, DOOR_H)])
 	# the ward's three inner walls
-	room_wall(k, false, 153.2, Z1, 33.0, 33.2, F, G_TOP, [], true)
-	room_wall(k, true, 24.2, 33.0, 153.0, 153.2, F, G_TOP, [Rect2(27.0, F, 1.4, DOOR_H)], false)
-	room_wall(k, false, 153.0, Z1, 24.0, 24.2, F, G_TOP, [], false)
+	room_wall(ward, false, 153.2, Z1, 33.0, 33.2, F, G_TOP, [], true)
+	room_wall(ward, true, 24.2, 33.0, 153.0, 153.2, F, G_TOP, [Rect2(27.0, F, 1.4, DOOR_H)], false)
+	room_wall(ward, false, 153.0, Z1, 24.0, 24.2, F, G_TOP, [], false)
 	# the stairwell: a wall along the flight, so nobody walks in under it
 	wall2(k, false, 146.4, STAIR.end.y, STAIR.position.x - 0.2, STAIR.position.x, F, G_TOP)
 	# upper floor
-	wall2(k, true, X0, X1, 146.2, 146.4, U, U_TOP, [Rect2(30.6, U, 1.2, DOOR_H), Rect2(34.6, U, 1.2, DOOR_H)])
-	wall2(k, false, Z0, 146.2, 33.0, 33.2, U, U_TOP)
-	wall2(k, true, X0, 33.2, 148.6, 148.8, U, U_TOP, [Rect2(24.6, U, 1.2, DOOR_H), Rect2(28.0, U, 1.2, DOOR_H)])
-	wall2(k, false, 148.8, Z1, 26.4, 26.6, U, U_TOP)
-	wall2(k, false, 148.8, Z1, 33.0, 33.2, U, U_TOP)
+	wall2(front, true, X0, X1, 146.2, 146.4, U, U_TOP,
+		[Rect2(30.6, U, 1.2, DOOR_H), Rect2(34.6, U, 1.2, DOOR_H)])
+	wall2(front, false, Z0, 146.2, 33.0, 33.2, U, U_TOP)
+	wall2(back, true, X0, 33.2, 148.6, 148.8, U, U_TOP,
+		[Rect2(24.6, U, 1.2, DOOR_H), Rect2(28.0, U, 1.2, DOOR_H)])
+	wall2(back, false, 148.8, Z1, 26.4, 26.6, U, U_TOP)
+	wall2(back, false, 148.8, Z1, 33.0, 33.2, U, U_TOP)
 
 
 ## One straight flight, rising south from the ground to the upper landing,
@@ -286,17 +339,19 @@ static func _window(mi: MillInterior, k: MillKit, f: MillKit, root: Node3D, yaw:
 		# low and close to the glass, so the sill and the radiator take it first
 		var cool := MillBuild.omni(root, c + b * Vector3(0, -0.75, 0.42), DAY_COOL, 0.3, 3.2, true)
 		cool.light_specular = 0.0          # no hot spot reflected in the glass
-		mi.window_lights.append([cool, 0.5, 2.6])
+		mi.window_lights.append([cool, 0.59, 2.6, DAY_COOL])
 		return
 	var light := MillBuild.omni(root, c + b * Vector3(0, 0.2, 1.1), DAY, 0.1, 6.5, true)   # shadowed: not through the walls
 	light.light_specular = 0.3
-	mi.window_lights.append([light, 0.08, 2.0])
+	mi.window_lights.append([light, 0.29, 2.0, DAY])
 
 
 # --- Furniture ----------------------------------------------------------------------------
 
 ## A school chair: black seat and back on chrome legs, facing +z turned by yaw.
-static func chair(f: MillKit, at: Vector3, yaw: float, tilt := 0.0) -> void:
+static func chair(
+	f: MillKit, at: Vector3, yaw: float, tilt := 0.0, collide := true
+) -> void:
 	var b := Basis(Vector3.UP, yaw) * Basis(Vector3.FORWARD, tilt)
 	var dark := Color(0.16, 0.16, 0.17)
 	# the seat: a moulded shell, thicker at its rim, its front edge rolled down
@@ -319,7 +374,7 @@ static func chair(f: MillKit, at: Vector3, yaw: float, tilt := 0.0) -> void:
 		# the seat's fixing plate where frame meets shell
 		f.obox("painted", Transform3D(b, at + b * Vector3(lx, 0.43, 0.0)), Vector3(0.03, 0.006, 0.12), dark)
 	f.rod("chrome", at + b * Vector3(-0.18, 0.16, 0.0), at + b * Vector3(0.18, 0.16, 0.0), 0.008, 5)
-	if tilt == 0.0:
+	if collide and tilt == 0.0:
 		f.collider_box(Transform3D(b, at + b * Vector3(0, 0.4, 0)), Vector3(0.44, 0.8, 0.44))
 
 

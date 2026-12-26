@@ -72,7 +72,7 @@ of the town (`scripts/town.gd` calls `MillInterior.attach(self)`):
 | `scripts/mill/mill_pigeons.gd` | Pigeons roosting in rows on the weaving shed's valley beams and the bay's trusses, turning their heads now and then; their droppings spattered on whatever is below and streaked down the beams; feathers on the floor; one dead in the bay. One MultiMesh of 30-triangle birds. |
 | `scripts/mill/mill_drips.gd` | Water falling through the roof: drops from the leaks over the spinning block's puddle, round the weaving shed's fallen corner and along the rotted valley gutters, each on its own beat, landing with a ring that spreads and fades in its puddle. Tops and floors are found by ray. 17 leaks, two small MultiMeshes moved only while the halls are shown. |
 | `scripts/mill/cloth.gdshader` | The hanging sheets: a slow sway with no wind, a shudder when something passes, a torn foot. |
-| `scripts/mill/shaft.gdshader` | Shafts of moonlight on Low, where there is no volumetric fog. |
+| `scripts/mill/shaft.gdshader` | Depth-faded light shafts on renderers and quality levels without volumetric fog. |
 | `projects/04-mill/make_assets.py` | Generates the mill's textures (painted writing, blood and drag marks, the cloth, the foreman's 1995 calendar) and all its sounds (room tone, looms, bangs, creaks, the horn, whispers, heartbeat, stingers), from fixed seeds. Nothing downloaded. |
 
 Materials reuse the town's Poly Haven sets (factory brick, worn concrete,
@@ -92,13 +92,35 @@ yard's south edge. `town.gltf` itself is not changed.
 | Camera | The mill's rooms B and C | Distant mill shell | Street, house | Outdoor moon | Inside moonlight | Environment |
 | --- | --- | --- | --- | --- | --- | --- |
 | outside | hidden | shown | shown | on | off | the presets' |
-| receiving bay | shown | hidden | shown (seen through the door) | on | off | the mill's |
+| receiving bay | visible through the open fire door | hidden | shown (seen through the door) | on | off | the mill's |
 | deeper | shown | hidden | hidden | off | on | the mill's |
 
 The mill's environment goes on the camera (`Camera3D.environment`), so the
-lighting presets carry on with the outdoor one untouched. It follows the
-graphics setting: on High volumetric fog, SDFGI, SSR and SSIL; on Low
-distance fog and drawn light shafts. The falling leaves stop inside.
+lighting presets carry on with the outdoor one untouched. The falling
+leaves stop inside.
+
+## Window and lamp light
+
+The clock blends an overcast morning into daylight even when there is
+no visible sun. The intensity of the sun disc controls the shafts through
+the roof. They share a tint with the key light. Forward+ High and Ultra
+use volumetric fog, SSR and SSIL, with SDFGI following the outdoor
+setting. Other settings use distance fog and shafts softened against
+scene depth. Those shafts share the water image already in memory for
+the street, sampled as drifting patches of thinner and thicker dust.
+
+Compatibility has a limited number of lights per mesh. The ward and
+both parts of the upper floor used to compete with reception for those
+slots. Smaller batches keep the floor, wall paint and furniture under
+their own tubes. Tile UVs continue through the doors and the ground
+floor still has one collision slab. The foreman’s desk has a separate
+batch as well. Its lamp now sits just below the shade, away from the
+post that used to block the bulb. The tabletop retains its collision
+bounds and the chair keeps the original approach clear.
+
+Use `--mill-shots --views=ward,training,wing_office,foreman_desk`
+with `--lock-exposure` to compare these lights with the eyes adapted.
+Add `--flashlight` for a second pass.
 
 ## Checks
 

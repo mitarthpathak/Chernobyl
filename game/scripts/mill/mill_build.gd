@@ -759,32 +759,33 @@ static func _room_c(mi: MillInterior, parent: Node3D) -> void:
 		if mx < door_gap.position.x or mx > door_gap.end.x:
 			ok.box("wood", Vector3(mx - 0.04, F + 1.1, o.position.y - 0.08), Vector3(mx + 0.04, oy - 0.1, o.position.y), Color(0.5, 0.44, 0.38))
 	# inside: the desk, a chair pushed back, filing cabinets, the radio, a lamp
+	# Keep this small pool of light local. Batching the desk with half
+	# the shed can exhaust the per-object lamp limit on Compatibility.
+	var desk := MillKit.new()
 	var dk := Vector3(34.2, F, 179.6)
-	ok.box("wood", dk + Vector3(-0.9, 0.72, -0.45), dk + Vector3(0.9, 0.78, 0.45), Color(0.5, 0.4, 0.32), true)
+	var lo := dk + Vector3(-0.9, 0.72, -0.45)
+	var hi := dk + Vector3(0.9, 0.78, 0.45)
+	MillWing.bevel_slab(desk, "laminate", lo, hi, 0.009,
+		Color(0.89, 0.86, 0.83), Color(0.95, 0.91, 0.86))
+	desk.collider_box(Transform3D(Basis.IDENTITY, (lo + hi) * 0.5), hi - lo)
 	for lx: float in [-0.85, 0.75]:
-		ok.box("wood", dk + Vector3(lx, 0.0, -0.4), dk + Vector3(lx + 0.1, 0.72, 0.4), Color(0.45, 0.37, 0.3))
-	ok.box("plaster", dk + Vector3(-0.4, 0.78, -0.2), dk + Vector3(0.2, 0.79, 0.15), Color(0.86, 0.82, 0.72))
-	ok.obox("wood", Transform3D(Basis(Vector3.UP, 0.5) * Basis(Vector3.RIGHT, 0.25), dk + Vector3(0.3, 0.45, -1.2)), Vector3(0.45, 0.06, 0.45), Color(0.45, 0.37, 0.3))
-	ok.obox("wood", Transform3D(Basis(Vector3.UP, 0.5) * Basis(Vector3.RIGHT, -0.1), dk + Vector3(0.42, 0.75, -1.45)), Vector3(0.45, 0.6, 0.05), Color(0.45, 0.37, 0.3))
+		desk.box("laminate", dk + Vector3(lx, 0.0, -0.4), dk + Vector3(lx + 0.1, 0.72, 0.4),
+			Color(0.74, 0.68, 0.6))
+	desk.box("plaster", dk + Vector3(-0.4, 0.78, -0.2), dk + Vector3(0.2, 0.79, 0.15),
+		Color(0.86, 0.82, 0.72))
+	# Use the wing's complete chair, preserving the old clear path to the log.
+	MillWing.chair(desk, dk + Vector3(0.3, 0, -1.2), -0.5, 0.0, false)
 	for i in 3:
 		var fz := 175.0 + i * 0.6
 		ok.box("painted", Vector3(o.end.x - 0.55, F, fz), Vector3(o.end.x - 0.02, F + 1.32, fz + 0.5), Color(0.4, 0.42, 0.4), true)
 		for dz in 4:
 			ok.box("dark", Vector3(o.end.x - 0.56, F + 0.3 + dz * 0.3, fz + 0.05), Vector3(o.end.x - 0.55, F + 0.32 + dz * 0.3, fz + 0.45))
-	ok.box("painted", dk + Vector3(0.45, 0.78, 0.1), dk + Vector3(0.8, 0.98, 0.3), Color(0.25, 0.2, 0.18))
-	ok.lathe("painted", dk + Vector3(-0.65, 0.78, 0.2), [Vector2(0.08, 0.0), Vector2(0.08, 0.02), Vector2(0.015, 0.03), Vector2(0.015, 0.3),
-		Vector2(0.03, 0.31), Vector2(0.14, 0.44), Vector2(0.12, 0.45)], 12, Color(0.2, 0.3, 0.24))
+	desk.box("room_metal", dk + Vector3(0.45, 0.78, 0.1), dk + Vector3(0.8, 0.98, 0.3),
+		Color(0.32, 0.28, 0.25))
+	_foreman_lamp(mi, parent, desk, dk)
+	desk.build(parent, "ForemanDesk")
 	note(mi, dk + Vector3(-0.1, 0.9, 0.0), "Foreman's log",
 		"3 Oct - Night shift says the looms on row six start by themselves after the second tone. Told them it is the line shaft.\n\n11 Oct - Counted the dress forms in stores. There are more than we bought.\n\n19 Oct - Kessler will not go past the boiler door. Says somebody knocks from the other side. The boiler has been cold since spring.\n\n26 Oct - Elian Vale signed for a delivery. I have seen the county notice. I have seen the signature. It is her hand.\n\n30 Oct - Nobody clocked out tonight. I can hear them working.\n\n31 Oct - Last shift. If you are reading this, do not wait for the second tone.\nGo home.")
-	mi.flickers.append({"light": omni(parent, dk + Vector3(-0.65, 1.08, 0.2), Color(1.0, 0.68, 0.38), 1.4, 5.5, true),
-		"mat": null, "base": 1.4, "emit": 0.0, "seed": 11.0, "kind": "lamp"})
-	var lamp_bulb := MeshInstance3D.new()
-	var lamp_mat := (MillKit.material("bulb") as StandardMaterial3D).duplicate() as StandardMaterial3D
-	lamp_bulb.mesh = MillProps.bulb_mesh(lamp_mat, 0.03)
-	lamp_bulb.position = dk + Vector3(-0.65, 1.12, 0.2)
-	parent.add_child(lamp_bulb)
-	mi.flickers[-1]["mat"] = lamp_mat
-	mi.flickers[-1]["emit"] = lamp_mat.emission_energy_multiplier
 	mi.sound_at("radio", dk + Vector3(0.6, 0.9, 0.2), -12.0, true, parent, 0.0, "radio")
 	mi.radio_pos = dk + Vector3(0.6, 0.9, 0.2)
 	decal(parent, "calendar_1995.png", Vector3(o.end.x - 0.04, F + 1.7, 180.5), Vector3(1, 0, 0), 0.5, 0.62, 0.15)
@@ -851,7 +852,7 @@ static func _room_c(mi: MillInterior, parent: Node3D) -> void:
 		spots.append(Vector3(3.2, C_WALL - 0.45, zz))
 	for p in spots:
 		mi.add_sheet(parent, p, rng.randf_range(4.8, 7.6), rng.randf_range(1.4, 2.2), rng.randf() * TAU)
-	# the moonlight shafts through the north glass (Low only), the lamps down the aisle
+	# the moonlight shafts through the north glass (fallback), the lamps down the aisle
 	for zl in glass_zs:
 		mi.add_glass_shaft(parent, zl, x0, x1)
 	for i in 5:
@@ -875,3 +876,36 @@ static func _room_c(mi: MillInterior, parent: Node3D) -> void:
 	mi.watcher_spots["between_looms"] = Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(-6.0, F, 173.7))
 	mi.watcher_spots["office"] = Transform3D(Basis(Vector3.UP, -PI / 2.0), Vector3(31.0, F, 176.0))
 	mi.watcher_spots["collapse"] = Transform3D(Basis(Vector3.UP, -PI / 2.0), Vector3(-30.0, F, 168.0))
+
+
+## The old point light sat inside its own narrow post. Offset the head
+## over the desktop and put the light just below the downturned shade.
+static func _foreman_lamp(mi: MillInterior, parent: Node3D, kit: MillKit, desk: Vector3) -> void:
+	var base := desk + Vector3(-0.65, 0.78, 0.20)
+	var paint := Color(0.48, 0.69, 0.52)
+	kit.lathe("room_metal", base, [
+		Vector2(0.092, 0.0), Vector2(0.092, 0.016), Vector2(0.071, 0.03),
+		Vector2(0.015, 0.039), Vector2(0.015, 0.377)
+	], 16, paint)
+	var crown := base + Vector3(0.156, 0.363, -0.135)
+	kit.rod("room_metal", base + 0.366 * Vector3.UP, crown, 0.012, 10, paint)
+	var rim := crown - Vector3.UP * 0.114
+	kit.lathe("room_metal", rim, [
+		Vector2(0.127, 0.0), Vector2(0.129, 0.01), Vector2(0.070, 0.096),
+		Vector2(0.023, 0.11), Vector2(0.02, 0.126), Vector2(0.001, 0.126)
+	], 18, paint)
+	var bulb := MeshInstance3D.new()
+	var mat := MillKit.material("bulb").duplicate() as StandardMaterial3D
+	bulb.mesh = MillProps.bulb_mesh(mat, 0.031)
+	bulb.position = rim + Vector3.UP * 0.008
+	bulb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(bulb)
+	var light := omni(parent, rim - Vector3.UP * 0.035, Color(1.0, 0.698, 0.411), 1.4, 5.5, true)
+	light.name = "ForemanDeskLight"
+	light.light_size = 0.048
+	light.light_specular = 0.47
+	light.shadow_normal_bias = 0.68
+	mi.flickers.append({
+		"light": light, "mat": mat, "base": light.light_energy,
+		"emit": mat.emission_energy_multiplier, "seed": 11.0, "kind": "lamp"
+	})
