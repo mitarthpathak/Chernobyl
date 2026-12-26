@@ -85,14 +85,19 @@ static func material(key: String) -> Material:
 		var s: Array = SETS[key]
 		var m := ORMMaterial3D.new()
 		m.resource_name = "mill_" + key
-		m.albedo_texture = load(TEX + s[0])
-		if key == "linen" and UserPhotos.enabled() and UserPhotos.photo("curtain_hospital.png") != null:
-			m.albedo_texture = UserPhotos.photo("curtain_hospital.png")   # the user's photo (world/user_photos.gd)
+		var source: String = TEX + s[0]
+		var path := UserPhotos.surface_path(source)
+		if key == "linen" and UserPhotos.enabled() and UserPhotos.has_photo("curtain_hospital.png"):
+			path = UserPhotos.USER + "curtain_hospital.png"
+		m.albedo_texture = load(path)
 		m.albedo_color = s[4]
 		m.normal_enabled = true
-		m.normal_texture = PhotoTextures.bump_normal(m.albedo_texture, 3.0) if s[1] == "@bump" else load(TEX + s[1])
+		if s[1] == "@bump" or path != source:
+			m.normal_texture = PhotoTextures.bump_normal(m.albedo_texture)
+		else:
+			m.normal_texture = load(TEX + s[1])
 		m.normal_scale = 1.0
-		if s[2] != "":
+		if s[2] != "" and path == source:
 			m.orm_texture = load(TEX + s[2])
 		m.vertex_color_use_as_albedo = true
 		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC

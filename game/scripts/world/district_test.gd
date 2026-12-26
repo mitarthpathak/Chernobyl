@@ -76,6 +76,7 @@ func _district() -> void:
 	var falls := int(player.get("falls"))
 	_check_street()
 	_check_weather()
+	_check_photo_selection()
 	_check_crowns()
 	await _route(
 		"streets, market, school, glasshouse and open garage", Vector3(-23, -0.51, 14.15), WEST
@@ -154,6 +155,22 @@ func _check_street() -> void:
 					reached += 1
 					break
 		_result("ground mist extends over five new outdoor areas", reached == 5)
+
+
+func _check_photo_selection() -> void:
+	var selected := true
+	for key in ["floor", "tile", "varnish", "shutter", "plaster", "brick"]:
+		var m := MillKit.material(key) as ORMMaterial3D
+		var file: String = MillKit.SETS[key][0]
+		var name := file.get_file()
+		var path := MillKit.TEX + file
+		if UserPhotos.enabled():
+			path = UserPhotos.USER + UserPhotos.REPLACE.get(name, name)
+		selected = selected and m.albedo_texture.resource_path == path
+		selected = selected and m.normal_texture != null
+	var absent := "res://no_matching_file.png"
+	selected = selected and UserPhotos.surface_path(absent) == absent
+	_result("mill photos match the selected library and keep their relief", selected)
 
 
 func _check_weather() -> void:

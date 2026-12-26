@@ -167,7 +167,21 @@ static func photo(file: String) -> Texture2D:
 static func _for(t: Texture2D) -> String:
 	if t == null or t.resource_path == "" or t.resource_path.begins_with(USER):
 		return ""
-	var name := t.resource_path.get_file()
+	return _match(t.resource_path.get_file())
+
+
+## When a surface is built here, resolve its photograph before loading
+## either image or deriving relief. Decals still use their small copies.
+static func surface_path(path: String) -> String:
+	if not enabled():
+		return path
+	var name := _match(path.get_file())
+	if name.is_empty() or name == PUDDLE:
+		return path
+	return USER + name
+
+
+static func _match(name: String) -> String:
 	if REPLACE.has(name):
 		name = REPLACE[name]
 	elif name in NOT_BY_NAME:

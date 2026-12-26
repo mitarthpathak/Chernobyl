@@ -101,7 +101,8 @@ static func atlas_card(file: String, grid: int, cell: int, cutout: bool) -> Stan
 static func apply_town(town: Node3D) -> Dictionary:
 	var seen := {}
 	var changes := 0
-	var asphalt := tex("asphalt_wet.png")
+	var road_file := GEN + "asphalt_wet.png"
+	var road_path := UserPhotos.surface_path(road_file)
 	for mi in town.find_children("*", "MeshInstance3D", true, false):
 		var mesh := (mi as MeshInstance3D).mesh
 		if mesh == null:
@@ -117,13 +118,15 @@ static func apply_town(town: Node3D) -> Dictionary:
 				continue
 			match m.resource_name:
 				"road":
-					m.albedo_texture = asphalt
-					m.normal_texture = bump_normal(asphalt, 3.0)
+					m.albedo_texture = load(road_path)
+					m.normal_texture = bump_normal(m.albedo_texture)
+					if road_path != road_file and m.normal_enabled:
+						m.roughness_texture = null
 					changes += 1
 				_:
 					if TOWN_SWAPS.has(m.resource_name):
 						var sw: Array = TOWN_SWAPS[m.resource_name]
-						swap(m, sw[0], sw[1])
+						swap(m, sw[0], sw[1], true)
 						changes += 1
 	return {"materials": changes}
 
@@ -143,8 +146,9 @@ const HOUSE_SWAPS := {
 
 ## A material's colour and relief from a photo; its old roughness map goes
 ## (its pattern would no longer match), a flat roughness instead.
-static func swap(m: BaseMaterial3D, file: String, roughness: float) -> void:
-	var t := tex(file)
+static func swap(m: BaseMaterial3D, file: String, roughness: float, town := false) -> void:
+	var path := UserPhotos.surface_path(GEN + file) if town else GEN + file
+	var t := load(path) as Texture2D
 	if t == null:
 		return
 	m.albedo_texture = t
