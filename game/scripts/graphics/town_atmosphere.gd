@@ -37,7 +37,10 @@ static func distance_fog(env: Environment, p: LightingPreset, inside: float) -> 
 	# through a doorway. Forward+ uses the existing fog volumes instead.
 	env.fog_height = 0.78
 	env.fog_height_density = 0.016 * bank * (1.0 - inside)
-	env.fog_sun_scatter = 0.14 * p.sky_sun_disc * (1.0 - inside)
+	# On GL, toggling sun scatter on the way out compiles another version of
+	# every visible material. The sky shader already draws the solar aureole.
+	var scatter := 0.14 * p.sky_sun_disc * (1.0 - inside)
+	env.fog_sun_scatter = scatter if GraphicsQuality.forward_plus() else 0.0
 
 
 static func light(env: Environment, p: LightingPreset) -> void:

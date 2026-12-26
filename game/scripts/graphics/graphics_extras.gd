@@ -75,6 +75,7 @@ static func attach(main_node: Node) -> GraphicsExtras:
 
 
 func _ready() -> void:
+	_room_reflections()
 	_make_post()
 	_attributes = CameraAttributesPractical.new()
 	_cookie = _flashlight_cookie()
@@ -95,6 +96,21 @@ func _house() -> Node3D:
 		if n is Node3D and n.has_node("House"):
 			return n.get_node("House")
 	return null
+
+
+## The house is built first, then the smaller items on counters and shelves.
+## Include both in the one-time captures. A room can light the player without
+## baking them into the glass or reflecting the kitchen across a street batch.
+func _room_reflections() -> void:
+	var home := _house()
+	if not home:
+		return
+	for piece: GeometryInstance3D in home.find_children("*", "GeometryInstance3D", true, false):
+		piece.layers |= HouseLights.HOME_LAYER
+	for probe in home.get_parent().get_children():
+		if probe is ReflectionProbe:
+			probe.cull_mask = HouseLights.HOME_LAYER
+			probe.reflection_mask = HouseLights.HOME_LAYER | HouseLights.ACTOR_LAYER
 
 
 # --- Post-processing ---------------------------------------------------------------------
@@ -121,8 +137,6 @@ func _make_post() -> void:
 ## scene lighting and reflections. The vertex shader places it in clip
 ## space so switching to the free camera needs no transform update.
 func _make_contact_shade() -> void:
-	for probe: ReflectionProbe in main.find_children("*", "ReflectionProbe", true, false):
-		probe.cull_mask &= ~CONTACT_LAYER
 	var quad := QuadMesh.new()
 	quad.size = Vector2(2.0, 2.0)
 	var mat := ShaderMaterial.new()
@@ -668,11 +682,13 @@ func _self_test() -> void:
 	var probes := rooms.size()
 	var gl := RenderingServer.get_current_rendering_method() == "gl_compatibility"
 	good = (_contact != null) == (gl and post.visible)
-	if _contact:
-		for probe: ReflectionProbe in rooms:
+	for probe: ReflectionProbe in rooms:
+		good = good and probe.cull_mask == HouseLights.HOME_LAYER
+		good = good and probe.reflection_mask == (HouseLights.HOME_LAYER | HouseLights.ACTOR_LAYER)
+		if _contact:
 			good = good and (probe.cull_mask & _contact.layers) == 0
 	ok = ok and good
-	print("TEST gfx: contact shade isolated from room probes: ", "PASS" if good else "FAIL")
+	print("TEST gfx: room captures exclude street, player and post: ", "PASS" if good else "FAIL")
 	var slots := int(ProjectSettings.get_setting_with_override(
 		"rendering/reflections/reflection_atlas/reflection_count"
 	))
