@@ -1,17 +1,16 @@
 // Bark on the bare trees (scripts/world/car_tree_detail.gd): moss on the damp
 // side, at the foot and along the tops of the limbs; pale lichen crusts on the
 // trunk; the foot and the crevices wet and dark; photo bark (gen/bark_oak.png)
-// with relief read from its brightness; and the wind, shared with the twigs
+// with baked relief and a dry roughness map; and the wind, shared with the twigs
 // and the last leaves.
 shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx;
 
 #include "res://scripts/world/shaders/detail.gdshaderinc"
 
-uniform sampler2D bark_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D bark_nrm : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D bark_arm : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D noise_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform sampler2D bark_orm : filter_linear_mipmap, repeat_enable;
+uniform sampler2D rain_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform sampler2D oak_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;     // gen/bark_oak.png
 uniform sampler2D moss_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;    // gen/moss.png
 uniform sampler2D lichen_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;  // gen/lichen.png (alpha)
@@ -40,11 +39,11 @@ void fragment() {
 	vec3 tex = texture(oak_tex, ouv).rgb;
 	// the trees keep their own tint from the vertex colour (darker, greener low down)
 	vec3 alb = tex * clamp(COLOR.rgb * 1.7, vec3(0.55), vec3(1.1));
-	float lum = dot(tex, vec3(0.333));
-	float rough = 0.94 - lum * 0.3;
-	float crev = 1.0 - smoothstep(0.05, 0.2, lum);
-	float big = tri_noise(noise_tex, wpos, n, 0.8);
-	float fine = tri_noise(noise_tex, wpos, n, 4.5);
+	vec2 dry = texture(bark_orm, ouv).rg;
+	float rough = dry.g;
+	float crev = 1.0 - smoothstep(0.65, 1.0, dry.r);
+	float big = weathering(rain_tex, wpos, n, 0.8);
+	float fine = weathering(rain_tex, wpos, n, 4.5);
 
 	float side = clamp(dot(n, normalize(damp_dir)) * 0.8 + 0.35, 0.0, 1.0);
 	float foot = 1.0 - smoothstep(0.2, 2.4, hgt);
@@ -55,22 +54,25 @@ void fragment() {
 
 	vec4 lt = tri_rgba(lichen_tex, wpos + vec3(13.0), n, 0.9);
 	float lichen = smoothstep(0.35, 0.65, lt.a) * (1.0 - moss) * smoothstep(0.4, 1.4, hgt) * (1.0 - smoothstep(4.0, 8.0, hgt));
-	vec3 lichen_col = lt.rgb * 0.75;
+	// The pale crust breaks on open furrows, letting the ridges read
+	// through instead of wrapping a white band around the tree.
+	lichen *= smoothstep(0.19, 0.72, big + fine * 0.23) * (1.0 - 0.86 * crev);
+	vec3 lichen_col = lt.rgb * 0.44 + alb * 0.44;
 
-	float wet = clamp(foot * 0.8 + crev * 0.35, 0.0, 1.0) * wetness;
+	float wet = clamp(0.11 + foot * 0.68 + crev * 0.39, 0.0, 1.0) * wetness;
 	alb *= mix(1.0, 0.62, wet);
 	rough = mix(rough, 0.4, wet * (1.0 - moss));
-	alb = mix(alb, lichen_col, lichen * 0.8);
-	alb = mix(alb, moss_col, moss);
+	alb = mix(alb, lichen_col, lichen * 0.57);
+	alb = mix(alb, moss_col * 0.77 + alb * 0.21, moss * 0.92);
 	rough = mix(rough, 0.95, max(moss, lichen));
 
-	vec3 nm = normal_from_photo(oak_tex, ouv, 5.0);
+	vec3 nm = texture(bark_nrm, ouv).rgb;
 	NORMAL_MAP = mix(nm, vec3(0.5, 0.5, 1.0), moss * 0.7 + lichen * 0.3);
-	NORMAL_MAP_DEPTH = 1.3;
+	NORMAL_MAP_DEPTH = 1.04;
 	ALBEDO = alb;
 	ROUGHNESS = rough;
 	METALLIC = 0.0;
 	SPECULAR = 0.35;
-	AO = mix(1.0, 0.65, crev * (1.0 - moss));
+	AO = dry.r;
 	AO_LIGHT_AFFECT = 0.25;
 }

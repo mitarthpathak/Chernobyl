@@ -10,12 +10,12 @@ render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_sc
 
 uniform sampler2D paint_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D paint_nrm : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D rust_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D rust_nrm : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D noise_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
-uniform sampler2D drops_tex : hint_default_black, filter_linear_mipmap, repeat_enable;
+uniform sampler2D rain_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform sampler2D drops_tex : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform sampler2D rust_photo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;  // gen/car_rust.png
-uniform sampler2D grime_tex : hint_default_white, filter_linear_mipmap, repeat_enable;   // gen/grime_mask.png (same sampler as noise_tex: both go through tri_noise)
+uniform sampler2D grime_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform bool detailed = true;
 uniform float wetness : hint_range(0.0, 1.0) = 0.6;
 
 instance uniform float ground_y = 0.0;    // the road under the car (world y)
@@ -35,10 +35,10 @@ void fragment() {
 	vec3 n = normalize(wnrm);
 	float h = wpos.y - ground_y;
 	float up = n.y;
-	float big = tri_noise(noise_tex, p, n, 0.45);
-	float mid = tri_noise(noise_tex, p, n, 1.7);
-	float fine = tri_noise(noise_tex, p, n, 6.0);
-	float streak = tri_noise(noise_tex, p * vec3(3.0, 0.25, 3.0), n, 1.0);
+	float big = weathering(rain_tex, p, n, 0.45);
+	float mid = weathering(rain_tex, p, n, 1.7);
+	float fine = weathering(rain_tex, p, n, 6.0);
+	float streak = weathering(rain_tex, p * vec3(3.0, 0.25, 3.0), n, 1.0);
 
 	vec3 paint = texture(paint_tex, UV).rgb * COLOR.rgb;
 	float fade = smoothstep(0.5, 0.95, up) * smoothstep(0.25, 0.75, big + age * 0.4);
@@ -53,7 +53,7 @@ void fragment() {
 	// mostly low down; up on the panels only where the noise peaks
 	// the rust photo shapes the edges: its rusty spots (red over blue) lead the way
 	vec3 rp = tri_rgba(rust_photo, p, n, 0.55).rgb;
-	float texr = clamp((rp.r - rp.b) * 2.5, 0.0, 1.0);
+	float texr = clamp((rp.r - rp.b) * 2.35, 0.0, 1.0);
 	float r = big * 0.35 + mid * 0.25 + texr * 0.4 + low * 0.32 + (age - 0.5) * 0.2;
 	float rust = smoothstep(0.73, 0.77, r);
 	float blister = smoothstep(0.67, 0.73, r) - rust;
@@ -65,11 +65,19 @@ void fragment() {
 	vec3 mcol = mix(vec3(0.33, 0.28, 0.21), vec3(0.13, 0.105, 0.08), smoothstep(0.3, 0.7, mid));
 
 	// dust and water-stain rings from the grime photo
-	float grime = tri_noise(grime_tex, p, n, 0.7);
-	float dust = smoothstep(0.6, 0.9, up) * smoothstep(0.2, 0.55, grime * 0.85 + big * 0.3) * 0.85;
+	float grime = tri_mask(grime_tex, p, n, 0.7);
+	float top = smoothstep(0.6, 0.92, up);
+	float dust = top * smoothstep(0.21, 0.64, grime * 0.85 + big * 0.24) * 0.67;
+	// Water lies across the bonnet, breaks up near the rolled edges
+	// and darkens dust before it reaches the rust along the sills.
+	float wash = top * wetness;
+	if (detailed) {
+		wash *= smoothstep(0.035, 0.29, texture(rain_tex, p.xz * 0.62).r);
+	}
+	dust *= 1.0 - 0.58 * wash;
 	float side_grime = (1.0 - smoothstep(0.3, 0.8, abs(up))) * smoothstep(0.25, 0.7, grime) * 0.4;
 	float runs = (1.0 - smoothstep(0.0, 0.5, abs(up))) * smoothstep(0.55, 0.78, streak) * 0.55;
-	vec3 dcol = vec3(0.47, 0.44, 0.39);
+	vec3 dcol = vec3(0.35, 0.32, 0.28);
 
 	vec3 alb = paint;
 	alb = mix(alb, alb * 0.55, blister * 0.7);
@@ -86,7 +94,12 @@ void fragment() {
 
 	vec4 bead = rain_beads(drops_tex, p, n, 2.6);
 	float wet = bead.w * wetness * (1.0 - rust) * (1.0 - mud * 0.8) * (1.0 - dust * 0.5);
-	// (the sky the beads reflect is the unfogged one: keep them soft or they glitter)
+	float intact = (1.0 - rust) * (1.0 - mud) * (1.0 - 0.55 * blister);
+	float film = clamp(wash * 0.93 + wetness * 0.15, 0.0, 1.0) * intact;
+	coat = mix(coat, 0.34, film);
+	rough = mix(rough, 0.21, film);
+	alb *= 1.0 - 0.23 * wash;
+	// Keep the bead highlight soft to avoid glitter at a distance.
 	rough = mix(rough, 0.2, wet);
 	alb *= mix(1.0, 0.8, wet);
 	NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(bead.xyz * wet * 0.45, 0.0)).xyz);
@@ -94,9 +107,9 @@ void fragment() {
 	ALBEDO = alb;
 	ROUGHNESS = rough;
 	METALLIC = metal;
-	SPECULAR = 0.22;
+	SPECULAR = 0.25 + 0.16 * film;
 	CLEARCOAT = coat;
-	CLEARCOAT_ROUGHNESS = mix(0.3, 0.6, fade);
+	CLEARCOAT_ROUGHNESS = mix(0.31 + 0.28 * fade, 0.16, film);
 	vec3 pn = texture(paint_nrm, UV * 2.0).rgb;
 	vec3 rn = texture(rust_nrm, ruv).rgb;
 	NORMAL_MAP = mix(mix(vec3(0.5, 0.5, 1.0), pn, 0.35 + blister * 0.5), rn, rust);

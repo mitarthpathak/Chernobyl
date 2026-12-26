@@ -75,6 +75,7 @@ func _district() -> void:
 	player.set_first_person(false)
 	var falls := int(player.get("falls"))
 	_check_street()
+	_check_weather()
 	_check_crowns()
 	await _route(
 		"streets, market, school, glasshouse and open garage", Vector3(-23, -0.51, 14.15), WEST
@@ -153,6 +154,37 @@ func _check_street() -> void:
 					reached += 1
 					break
 		_result("ground mist extends over five new outdoor areas", reached == 5)
+
+
+func _check_weather() -> void:
+	var detail := town.get_node("WorldPass/CarTreeDetail") as CarTreeDetail
+	var looks := town.get_parent().get_node("LightingPresets") as LightingPresets
+	var patch := town.get_node("Town/road_patches") as MeshInstance3D
+	var road := patch.get_active_material(0) as ShaderMaterial
+	var saved := looks.look_id()
+	var previous := 0.0
+	var synced := road != null
+	var maps := true
+	var names := {}
+	for look in ["1000_clear", "0300_foggy"]:
+		looks.set_preset(look, false)
+		var wetness := WetPaving.moisture(looks.preset())
+		synced = synced and wetness > previous
+		synced = synced and is_equal_approx(road.get_shader_parameter("moisture"), wetness)
+		for surface in detail._exposed:
+			var file := surface.shader.resource_path.get_file().get_basename()
+			names[file] = true
+			synced = synced and is_equal_approx(surface.get_shader_parameter("wetness"), wetness)
+			if file in ["bark", "car_tyre"]:
+				var prefix := "bark" if file == "bark" else "tyre"
+				for suffix in ["_nrm", "_orm"]:
+					maps = maps and surface.get_shader_parameter(prefix + suffix) is Texture2D
+			if file in ["car_paint", "car_glass"]:
+				maps = maps and surface.get_shader_parameter("drops_tex") is Texture2D
+		previous = wetness
+	looks.set_preset(saved, false)
+	_result("tree, leaf, car and street wetness follow both presets", synced and names.size() == 6)
+	_result("bark and rubber relief, cavities and rain normals are resident", maps)
 
 
 func _check_crowns() -> void:

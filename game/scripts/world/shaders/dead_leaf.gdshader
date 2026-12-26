@@ -9,6 +9,7 @@ render_mode blend_mix, depth_draw_opaque, cull_disabled, diffuse_burley, specula
 #include "res://scripts/world/shaders/detail.gdshaderinc"
 
 uniform sampler2D leaf_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float wetness : hint_range(0.0, 1.0) = 0.6;
 uniform float wind : hint_range(0.0, 3.0) = 1.0;
 
 varying vec2 cell_uv;
@@ -41,10 +42,10 @@ void vertex() {
 
 void fragment() {
 	vec4 t = texture(leaf_tex, cell_uv + UV * 0.25);
-	ALBEDO = t.rgb * shade;
+	ALBEDO = t.rgb * shade * (1.0 - 0.22 * wetness);
 	ALPHA = t.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
-	ROUGHNESS = 0.75;
+	ROUGHNESS = 0.86 - 0.24 * wetness;
 	SPECULAR = 0.3;
 	BACKLIGHT = vec3(0.45, 0.28, 0.1);
 }

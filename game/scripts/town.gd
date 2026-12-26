@@ -457,7 +457,11 @@ func _wet_ground(town: Node3D) -> void:
 
 
 func update_paving(preset: LightingPreset, detailed: bool) -> void:
-	_paving.weather(preset, detailed)
+	var wetness := WetPaving.moisture(preset)
+	_paving.weather(wetness, detailed)
+	var detail := get_node_or_null("WorldPass/CarTreeDetail") as CarTreeDetail
+	if detail:
+		detail.weather(wetness, detailed)
 
 
 func _apply_quality(high: bool) -> void:

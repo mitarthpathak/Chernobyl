@@ -1,8 +1,8 @@
 // Shared by the car and tree shaders (scripts/world/car_tree_detail.gd).
 
-// A seamless fbm noise texture (R) sampled three ways and blended by the
+// Greyscale coverage (R) sampled three ways and blended by the
 // surface normal, so patterns follow the surface without UV seams or stretch.
-float tri_noise(sampler2D tex, vec3 p, vec3 n, float scale) {
+float tri_mask(sampler2D tex, vec3 p, vec3 n, float scale) {
 	vec3 w = pow(abs(n), vec3(4.0));
 	w /= max(dot(w, vec3(1.0)), 1e-4);
 	return texture(tex, p.zy * scale).r * w.x
@@ -10,24 +10,25 @@ float tri_noise(sampler2D tex, vec3 p, vec3 n, float scale) {
 		+ texture(tex, p.xy * scale).r * w.z;
 }
 
-// Rain beads: the droplet texture holds a dome normal in RG and coverage in B.
-// On tops the beads are round; on upright faces they are drawn out downwards.
-// Returns the world-space tilt of the bead in xyz and its coverage in w.
+// The water photograph is mostly dark. Redistribute it around the middle
+// of the wear thresholds. The same exposure drives the sills and trunks.
+float weathering(sampler2D rain, vec3 p, vec3 n, float scale) {
+	return smoothstep(0.0, 0.44, tri_mask(rain, p, n, scale));
+}
+
+// Project the shipped glass normal onto the dominant face. Mip filtering
+// flattens the drops at a distance, taking their specular coverage with them.
 vec4 rain_beads(sampler2D drops, vec3 p, vec3 n, float scale) {
 	vec3 a = abs(n);
-	vec4 d;
+	vec2 uv = a.x > a.z ? p.zy : p.xy;
+	uv = (a.y > 0.6) ? p.xz : uv * vec2(1.0, 0.45);
+	vec2 t = (texture(drops, uv * scale).rg * 2.0 - 1.0) * 2.8;
+	float mask = smoothstep(0.04, 0.37, length(t));
+	vec3 tilt = a.x > a.z ? vec3(0.0, t.y, t.x) : vec3(t, 0.0);
 	if (a.y > 0.6) {
-		d = texture(drops, p.xz * scale);
-		vec2 t = d.rg * 2.0 - 1.0;
-		return vec4(t.x, 0.0, t.y, d.b);
-	} else if (a.x > a.z) {
-		d = texture(drops, vec2(p.z * scale, p.y * scale * 0.45));
-		vec2 t = d.rg * 2.0 - 1.0;
-		return vec4(0.0, t.y, t.x, d.b);
+		tilt = vec3(t.x, 0.0, t.y);
 	}
-	d = texture(drops, vec2(p.x * scale, p.y * scale * 0.45));
-	vec2 t = d.rg * 2.0 - 1.0;
-	return vec4(t.x, t.y, 0.0, d.b);
+	return vec4(tilt - dot(tilt, n) * n, mask);
 }
 
 // Wind in the bare trees: the whole crown leans and recovers with the gusts,
@@ -53,15 +54,4 @@ vec4 tri_rgba(sampler2D tex, vec3 p, vec3 n, float scale) {
 	vec3 w = pow(abs(n), vec3(4.0));
 	w /= max(dot(w, vec3(1.0)), 1e-4);
 	return texture(tex, p.zy * scale) * w.x + texture(tex, p.xz * scale) * w.y + texture(tex, p.xy * scale) * w.z;
-}
-
-// A normal-map value from a photo texture, reading brightness as height
-// (the light ridges of bark stand out of its dark furrows).
-vec3 normal_from_photo(sampler2D tex, vec2 uv, float strength) {
-	vec2 px = 1.5 / vec2(textureSize(tex, 0));
-	float l = dot(texture(tex, uv - vec2(px.x, 0.0)).rgb, vec3(0.333));
-	float r = dot(texture(tex, uv + vec2(px.x, 0.0)).rgb, vec3(0.333));
-	float d = dot(texture(tex, uv - vec2(0.0, px.y)).rgb, vec3(0.333));
-	float u = dot(texture(tex, uv + vec2(0.0, px.y)).rgb, vec3(0.333));
-	return vec3(clamp(vec2(l - r, u - d) * strength, -1.0, 1.0) * 0.5 + 0.5, 1.0);
 }

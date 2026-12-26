@@ -31,12 +31,15 @@ func dress(town: Node3D) -> void:
 			node.set_surface_override_material(i, _materials[key])
 
 
-func weather(preset: LightingPreset, detailed: bool) -> void:
+static func moisture(preset: LightingPreset) -> float:
 	# The afternoon sun dries the porous surface first. Use the same
 	# continuous values as the clouds so changing weather never pops.
-	var moisture := clampf(0.64 + 0.36 * preset.sky_clouds - 0.26 * preset.sky_sun_disc, 0.0, 1.0)
+	return clampf(0.64 + 0.36 * preset.sky_clouds - 0.26 * preset.sky_sun_disc, 0.0, 1.0)
+
+
+func weather(wetness: float, detailed: bool) -> void:
 	for surface in _materials.values():
-		surface.set_shader_parameter("moisture", moisture)
+		surface.set_shader_parameter("moisture", wetness)
 		surface.set_shader_parameter("detailed", detailed)
 
 

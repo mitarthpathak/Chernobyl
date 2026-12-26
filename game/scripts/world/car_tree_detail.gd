@@ -18,8 +18,8 @@ extends Node3D
 ## branches and a ring of leaf litter under each tree.
 ##
 ## Photo textures (bark, moss, lichen, rust, grime, mud spray, dead leaves,
-## twigs) are in assets/town/textures/gen/; the fbm noise and the rain-bead
-## normal map are generated here.
+## twigs) are in assets/town/textures/gen/. Wear follows the same water
+## plate as the streets. The cabin glass supplies fine droplet normals.
 
 const SH := "res://scripts/world/shaders/"
 const TEX := "res://assets/town/textures/"
@@ -35,9 +35,9 @@ const DAMP_DIR := Vector3(-0.35, 0.0, -1.0)
 var wp: WorldPass
 var town: Node3D
 var rng := RandomNumberGenerator.new()
-var noise: Texture2D
-var drops: Texture2D
 var stats := {}
+var _shadow_tex: Texture2D
+var _exposed: Array[ShaderMaterial] = []
 var _tree_info := {}                 # Mesh -> {tips, axis, radius}
 var _detail_ranges: Dictionary[MultiMeshInstance3D, float] = {}
 
@@ -55,8 +55,6 @@ static func attach(world_pass: WorldPass) -> CarTreeDetail:
 func build() -> void:
 	var t0 := Time.get_ticks_msec()
 	rng.seed = 5150
-	noise = _noise_texture()
-	drops = _drops_texture()
 	cars()
 	trees()
 	stats["ms"] = Time.get_ticks_msec() - t0
@@ -68,59 +66,22 @@ func _shader(file: String, params: Dictionary) -> ShaderMaterial:
 	m.shader = load(SH + file)
 	for k in params:
 		m.set_shader_parameter(k, params[k])
+	_exposed.append(m)
 	return m
 
 
-# --- Generated textures --------------------------------------------------------------------------
-
-## Seamless fbm noise, 512 px, one channel.
-func _noise_texture() -> Texture2D:
-	var fn := FastNoiseLite.new()
-	fn.seed = 77
-	fn.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-	fn.frequency = 0.012
-	fn.fractal_type = FastNoiseLite.FRACTAL_FBM
-	fn.fractal_octaves = 5
-	var img := fn.get_seamless_image(512, 512, false, false, 0.1, true)
-	img.generate_mipmaps()
-	return ImageTexture.create_from_image(img)
-
-
-## Rain beads: RG the slope of each dome, B how much of the pixel is water.
-## 256 px tiles at 2.6 to 3.2 tiles a metre: beads of 2 to 8 mm.
-func _drops_texture() -> Texture2D:
-	var s := 256
-	var data := PackedByteArray()
-	data.resize(s * s * 4)
-	for i in s * s:
-		data[i * 4] = 128
-		data[i * 4 + 1] = 128
-		data[i * 4 + 2] = 0
-		data[i * 4 + 3] = 255
-	var r := RandomNumberGenerator.new()
-	r.seed = 31
-	for k in 420:
-		var cx := r.randi_range(0, s - 1)
-		var cy := r.randi_range(0, s - 1)
-		var rad := r.randf_range(1.3, 5.5)
-		var reach := int(ceil(rad))
-		for dy in range(-reach, reach + 1):
-			for dx in range(-reach, reach + 1):
-				var d2 := float(dx * dx + dy * dy) / (rad * rad)
-				if d2 >= 1.0:
-					continue
-				var i := (wrapi(cy + dy, 0, s) * s + wrapi(cx + dx, 0, s)) * 4
-				data[i] = int(clampf(dx / rad * 0.5 + 0.5, 0.0, 1.0) * 255.0)
-				data[i + 1] = int(clampf(dy / rad * 0.5 + 0.5, 0.0, 1.0) * 255.0)
-				data[i + 2] = maxi(data[i + 2], int(clampf(sqrt(1.0 - d2) * 1.6, 0.0, 1.0) * 255.0))
-	var img := Image.create_from_data(s, s, false, Image.FORMAT_RGBA8, data)
-	img.generate_mipmaps()
-	return ImageTexture.create_from_image(img)
+func weather(wetness: float, detailed: bool) -> void:
+	for material in _exposed:
+		material.set_shader_parameter("wetness", wetness)
+		if material.shader.resource_path.ends_with("car_paint.gdshader"):
+			material.set_shader_parameter("detailed", detailed)
 
 
 # --- Cars ----------------------------------------------------------------------------------------
 
 func cars() -> void:
+	var rain := load(SurfacePlates.DIRECTORY + "rainfall.png")
+	var drops := load(TEX + "glass_dirty_nor.png")
 	var paint: ShaderMaterial
 	var glass: ShaderMaterial
 	var tyre: ShaderMaterial
@@ -135,19 +96,28 @@ func cars() -> void:
 			match m.resource_name:
 				"car_paint":
 					if paint == null:
-						paint = _shader("car_paint.gdshader", {"paint_tex": m.albedo_texture, "paint_nrm": m.normal_texture,
-							"rust_tex": load(TEX + "rusty_metal_02_diff_1k.jpg"), "rust_nrm": load(TEX + "rusty_metal_02_nor_gl_1k.jpg"),
-							"noise_tex": noise, "drops_tex": drops, "rust_photo": load(GEN + "car_rust.png"),
-							"grime_tex": load(GEN + "grime_mask.png")})
+						paint = _shader("car_paint.gdshader", {
+							"paint_tex": m.albedo_texture, "paint_nrm": m.normal_texture,
+							"rust_nrm": load(TEX + "rusty_metal_02_nor_gl_1k.jpg"),
+							"rain_tex": rain, "drops_tex": drops,
+							"rust_photo": load(GEN + "car_rust.png"),
+							"grime_tex": load(GEN + "grime_mask.png")
+						})
 					mi.set_surface_override_material(s, paint)
 				"car_glass":
 					if glass == null:
-						glass = _shader("car_glass.gdshader", {"glass_tex": m.albedo_texture, "noise_tex": noise, "drops_tex": drops})
+						glass = _shader("car_glass.gdshader", {
+							"glass_tex": m.albedo_texture, "rain_tex": rain, "drops_tex": drops
+						})
 					mi.set_surface_override_material(s, glass)
 				"tyre":
 					if tyre == null:
-						var rubber := PhotoTextures.tex("tyre_rubber.png")
-						tyre = _shader("car_tyre.gdshader", {"tyre_tex": rubber, "tyre_nrm": PhotoTextures.bump_normal(rubber, 4.0), "noise_tex": noise})
+						tyre = _shader("car_tyre.gdshader", {
+							"tyre_tex": PhotoTextures.tex("tyre_rubber.png"),
+							"tyre_nrm": load(SurfacePlates.DIRECTORY + "tyre_rubber_n.png"),
+							"tyre_orm": load(SurfacePlates.DIRECTORY + "tyre_rubber_orm.png"),
+							"rain_tex": rain
+						})
 					mi.set_surface_override_material(s, tyre)
 		var box := mi.global_transform * mi.get_aabb()
 		mi.set_instance_shader_parameter("ground_y", box.position.y)
@@ -156,9 +126,6 @@ func cars() -> void:
 		_contact_shadow(mi)
 		_mud_spray(mi)
 		stats["cars"] = stats.get("cars", 0) + 1
-
-
-var _shadow_tex: Texture2D
 
 
 ## A soft dark pad under the car: the road it has kept dry and out of the light.
@@ -246,9 +213,14 @@ func trees() -> void:
 					continue
 				if m.resource_name == "bark":
 					if bark == null:
-						bark = _shader("bark.gdshader", {"noise_tex": noise, "damp_dir": DAMP_DIR,
-							"oak_tex": load(GEN + "bark_oak.png"), "moss_tex": load(GEN + "moss.png"),
-							"lichen_tex": load(GEN + "lichen.png")})
+						bark = _shader("bark.gdshader", {
+							"oak_tex": load(GEN + "bark_oak.png"), "damp_dir": DAMP_DIR,
+							"bark_nrm": load(SurfacePlates.DIRECTORY + "bark_oak_n.png"),
+							"bark_orm": load(SurfacePlates.DIRECTORY + "bark_oak_orm.png"),
+							"rain_tex": load(SurfacePlates.DIRECTORY + "rainfall.png"),
+							"moss_tex": load(GEN + "moss.png"),
+							"lichen_tex": load(GEN + "lichen.png")
+						})
 					mesh.surface_set_material(s, bark)
 				elif m.resource_name == "twig_card":
 					if twig == null:
@@ -349,7 +321,7 @@ func _fungus(town_trees: Array) -> void:
 	mat.vertex_color_use_as_albedo = true
 	mat.albedo_color = Color(0.62, 0.53, 0.4)
 	mat.roughness = 0.85
-	mat.albedo_texture = noise
+	mat.albedo_texture = load(SurfacePlates.DIRECTORY + "limewash.png")
 	mat.uv1_scale = Vector3(0.4, 0.4, 0.4)
 	shelf.material = mat
 	var xforms: Array = []
@@ -402,6 +374,7 @@ func _fallen(town_trees: Array, bark: ShaderMaterial) -> void:
 	st.append_from(twig, 0, Transform3D(Basis(Vector3.BACK, -PI / 2 - 0.5) * Basis(Vector3.UP, -0.4), Vector3(-0.1, 0.0, -0.06)))
 	var mesh := st.commit()
 	var still := bark.duplicate() as ShaderMaterial
+	_exposed.append(still)
 	still.set_shader_parameter("wind", 0.0)
 	still.set_shader_parameter("moss_amount", 0.0)     # lying on the ground they read as all foot
 	mesh.surface_set_material(0, still)
