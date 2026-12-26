@@ -202,3 +202,16 @@ godot --path "$project/game" --resolution 1280x720 --fixed-fps 12 \
 
 For the three low angles across the wet carriageway, append
 `--views=dip,frontshop,cross --presets=0300_foggy,1000_foggy`.
+
+For the actual over-the-shoulder and first-person cameras, the
+[player tool](../game/tools/town_player_shot.gd) accepts a separate
+output directory. Without it the tool writes to the project’s original
+`game/screenshots` folder. Use a different folder for each build and time.
+
+```sh
+godot --path "$project/game" --resolution 1280x720 --fixed-fps 12 \
+  --rendering-method gl_compatibility --rendering-driver opengl3 \
+  --script "$PWD/game/tools/town_player_shot.gd" -- --world=town --no-title \
+  --preset=0300_foggy --quality=high --out="$PWD/.scratch/shoulder" \
+  --only=porch,street_walk,run,aim_strafe,junction,fp_aim
+```

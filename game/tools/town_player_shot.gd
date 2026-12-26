@@ -4,7 +4,8 @@ extends SceneTree
 ##
 ##   godot --path game --script res://tools/town_player_shot.gd -- --world=town [--only=a,b]
 ##
-## Writes res://screenshots/player_town_<name>.png. Needs a window: it renders.
+## Use --out=/absolute/dir to leave the tracked screenshots intact.
+## The default is res://screenshots/player_town_<name>.png. Needs a window.
 ## For each shot it also prints which way the player moved and faced, against
 ## where the camera looks, so the controls can be checked in numbers as well.
 
@@ -26,7 +27,7 @@ const SPOTS := [
 	# Aiming and walking left: the body stays on the camera, the legs go sideways.
 	["aim_strafe", Vector3(20.0, -0.5, 14.2), PI, 0.0, true, ["move_left"], 1.2],
 	["junction", Vector3(3.5, -0.5, 18.0), PI, 0.0, false, [], 1.0],
-	# First person (V): name, position, yaw, camera turn, aim, actions, seconds, first person, camera pitch.
+	# First person (V) adds the first-person flag and camera pitch.
 	["fp_walk", Vector3(3.0, -0.5, 13.0), PI, 0.0, false, ["move_forward"], 1.2, true, -0.05],
 	["fp_aim", Vector3(-3.0, -0.5, 14.2), -PI / 2.0, 0.0, true, [], 1.0, true, 0.0],
 	["fp_look_up", Vector3(1.8, 0.05, 2.0), 0.0, 0.0, true, [], 1.0, true, 0.35],
@@ -39,10 +40,26 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	var out := "res://screenshots"
 	var only: PackedStringArray = []
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--only="):
-			only = arg.get_slice("=", 1).split(",")
+			only = arg.trim_prefix("--only=").split(",", false)
+		elif arg.begins_with("--out="):
+			out = arg.trim_prefix("--out=")
+	for view in only:
+		if not SPOTS.any(func(spot): return spot[0] == view):
+			push_error("Unknown player camera " + view)
+			quit(2)
+			return
+	if DisplayServer.get_name() == "headless" or not out.is_absolute_path():
+		push_error("Player shots need a window and an absolute output directory")
+		quit(2)
+		return
+	if DirAccess.make_dir_recursive_absolute(out) != OK:
+		push_error("Could not create player shot directory " + out)
+		quit(1)
+		return
 	change_scene_to_file("res://main.tscn")
 	for i in 120:                                # the town builds itself over the first frames
 		await process_frame
@@ -75,15 +92,19 @@ func _run() -> void:
 		for action in spot[5]:
 			Input.action_release(action)
 		await RenderingServer.frame_post_draw
-		var path := "res://screenshots/player_town_%s.png" % spot[0]
-		root.get_viewport().get_texture().get_image().save_png(path)
+		var path := out.path_join("player_town_%s.png" % spot[0])
+		if root.get_texture().get_image().save_png(path) != OK:
+			push_error("Could not write player shot " + path)
+			quit(1)
+			return
 		var moved: Vector3 = player.global_position - start
 		var view: float = player.view_yaw()
 		var line := "SHOT %s at %s" % [path, player.global_position]
 		if Vector2(moved.x, moved.z).length() > 0.3:
-			line += ", moved %.1f deg left of the view" % rad_to_deg(angle_difference(view, atan2(-moved.x, -moved.z)))
+			var delta := angle_difference(view, atan2(-moved.x, -moved.z))
+			line += ", moved %.1f deg left of the view" % rad_to_deg(delta)
 		line += ", body %.1f deg left of the view" % rad_to_deg(angle_difference(view, player.body_yaw()))
 		print(line)
 		player.force_aim = false
 		player.set_first_person(false)
-	quit()
+	await ErrorCatcher.quit_quietly(self)
