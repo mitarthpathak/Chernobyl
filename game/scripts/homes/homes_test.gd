@@ -268,7 +268,22 @@ func _check_rooms() -> bool:
 			or bulb.light_cull_mask != (shell.layer | HouseLights.ACTOR_LAYER)
 		):
 			return _issue("unconfined light")
-	return _check_sideboard(shell)
+	return _windows_confined(shell) and _check_sideboard(shell)
+
+
+func _windows_confined(shell: HomeShell) -> bool:
+	for spot in homes.daylight.windows:
+		if spot.get_parent() != shell:
+			continue
+		var mask := shell.layer | HouseLights.ACTOR_LAYER
+		if (
+			not spot.shadow_enabled
+			or spot.light_cull_mask != mask
+			or spot.shadow_caster_mask != mask
+			or spot.distance_fade_shadow < spot.distance_fade_begin + spot.distance_fade_length
+		):
+			return _issue("window light lost its room mask or shadow")
+	return true
 
 
 func _check_sideboard(shell: HomeShell) -> bool:

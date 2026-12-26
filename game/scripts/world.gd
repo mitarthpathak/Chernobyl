@@ -64,9 +64,11 @@ func _process(delta: float) -> void:
 	_outside = move_toward(_outside, target, delta * 1.5)
 	var colour := HouseLights.LOW_FOG_INDOORS
 	var density := 0.055
+	var sky_affect := 1.0
 	var presets := get_parent().get_node_or_null("LightingPresets") if get_parent() else null
 	if presets:
 		var look: LightingPreset = presets.preset()
 		colour = look.distance_fog_color
 		density = look.distance_fog_density
-	HouseLights.apply_low_fog(_environment, _outside, colour, density)
+		sky_affect = look.distance_fog_sky_affect
+	HouseLights.apply_low_fog(_environment, _outside, colour, density, sky_affect)

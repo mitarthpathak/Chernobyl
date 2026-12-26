@@ -50,16 +50,11 @@ sun by day, always dynamic, with live shadows. At 06:00 the sun is still
 below the horizon, so the key light stands in for the glow of the sky: low
 in the east (10° up), weak, very soft, no shadows.
 
-Its shadows reach 26 m from the camera: right for the house and for the
-town at night, where the dark ends them sooner. Out in the town while the
-sun is up they reach 110 m on High and 60 m on Low (`SUN_SHADOW_REACH` in
-`lighting_presets.gd`), with the cascades blended on High. At 26 m the cut
-showed by day: houses, poles and trees a few lots away stood in full sun
-and their shadows slid in as the player walked up to them.
-
-At 03:00 the moon keeps the direction it has in the house model (high in
-the south, through the front windows), because the interior was lit for it
-and 03:00 Foggy must stay exactly the old Night.
+The house keeps its 26 m shadow range and 03:00 moon angle from the model.
+Out on the street the shadow map covers 110 m on a clear day on Forward+
+High or Ultra, with blended cascades. The other settings cover 60 m.
+[Weather and night](GRAPHICS.md#exterior-light) shorten the distance
+toward 32 m to leave more resolution for the foreground.
 
 ## The twelve looks in the files (Sunny and Foggy)
 
@@ -156,24 +151,31 @@ setting about 17:35), runs the clock and toggles the camera and the menu.
 Every preset has two sets of fog, key-light, ambient and exposure values.
 The house world uses the plain ones. The town world (`world_town.tscn`)
 uses the **Outdoors** group, because values that suit a room light the
-whole street's fog at once. That is why 03:00 Foggy can be exactly the old
-Night indoors and still be tuned for the street.
+whole street's fog at once. The 03:00 Foggy base still matches the
+standalone house setup. The camera then adjusts to the room it is in.
 
-By day the house has no lamps on and nothing baked, so `scripts/world/house_daylight.gd`
-(`HouseDaylight`) gives its rooms their light. Every window gets a soft
-shadowed spot just inside it, sky-coloured and scaled by how high the sun
-is (none at night), and while the camera is in the house the ambient eases
-down to `INDOOR_AMBIENT` of the preset's, a little warmer, with the exposure
-up by `INDOOR_EXPOSURE`. Without it the rooms were lit by the flat ambient
-alone (the street's, 1.35 sky blue, in the town) and came out milky and
-shadowless. Outside the house and at night the presets' values stand.
+[HouseDaylight](../game/scripts/world/house_daylight.gd) uses the clock's
+solar elevation. A jump between looks fades the amount of daylight
+alongside the key light. At midday an overcast room still receives
+skylight. A jump across midnight stays dark. Each shadowed window
+uses the angle between the sun and its own opening for the balance of
+direct and diffuse light. A south-facing pane picks up more warmth
+than a north-facing one. The shaded side of a street receives the
+cooler sky. Changing weather at a fixed hour updates both immediately
+as the sky blends.
 
-Indoors, clear weather uses a gradient sky (`sky_gradient`, `sky_top_color`,
-`sky_horizon_color`); foggy weather uses the flat `background_color`,
-because in thick fog the sky is the fog. Colours in the files are sRGB.
+In daylight the camera eases to a lower, warmer ambient and increases
+exposure slightly indoors. At night the windows switch off and local
+contrast eases to retain detail between pools of lamplight. On leaving,
+the camera restores the street's current light. On the standalone
+porch the night fog boost tapers away in daylight.
 
-Outdoors (the town) every look, fog included, uses `scripts/sky.gdshader`
-with the preset's **Sky (town world only)** values:
+In the standalone house, looks with `sky_gradient` use the same cloud
+plates as the street. Thick fog keeps the original flat `background_color`.
+Colours in the preset files are sRGB.
+
+Outdoors every look, fog included, uses `scripts/sky.gdshader`.
+The preset's **Sky (town world only)** group supplies the following values.
 
 | Value | What it does |
 | --- | --- |

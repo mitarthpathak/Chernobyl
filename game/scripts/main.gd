@@ -561,7 +561,7 @@ func set_quality(wanted: String) -> void:
 
 	var viewport := get_viewport()
 	GraphicsQuality.configure_view(viewport, level, edges, get_tree().has_group("outdoor_world"))
-	viewport.positional_shadow_atlas_size = 4096 if high else 2048
+	viewport.positional_shadow_atlas_size = 4096 if detailed else 2048
 	# Slots for the shadows of lamps, bulbs and tubes. The mill's every light casts
 	# shadows (so none shines through a wall), some forty in the wing alone: the
 	# default 85 slots ran out and lights lost half their shadow, leaving half a

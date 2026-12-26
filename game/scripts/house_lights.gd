@@ -8,7 +8,7 @@ const HOME_LAYER := 1 << 5
 const ACTOR_LAYER := 1 << 19
 # Layer bits 6..17 are private to the residences on lots L2..L13.
 const RESIDENCES := 0xfff << 6
-const WARM := Color(1.0, 0.62, 0.34)
+const WARM := Color(1.0, 0.665, 0.391)
 const MOONLIGHT := Color(0.50, 0.66, 1.0)
 const SODIUM := Color(1.0, 0.55, 0.20)
 const TUBE := Color(0.74, 0.90, 0.86)           # the kitchen's failing fluorescent strip
@@ -79,6 +79,9 @@ static func apply(root: Node) -> Dictionary:
 				lamp.light_energy = 0.8
 				lamp.omni_range = 5.0
 			elif not n.contains("porch"):
+				# A shaded bulb has a wider source than a bare filament.
+				lamp.light_size = 0.083
+				lamp.light_specular = 0.68
 				confine(lamp, HOME_LAYER)
 			if n.contains("flicker"):
 				lamp.light_energy = 0.5
@@ -118,13 +121,16 @@ static func fade(lamp: Light3D, distance: float, length := 4.0) -> void:
 ## for rooms to keep their contrast. Outdoors the same fog is paler and
 ## thicker, hides the street beyond about 25 m and pools on the ground.
 static func apply_low_fog(env: Environment, outside: float, indoor_color := LOW_FOG_INDOORS,
-		indoor_density := 0.055) -> void:
-	var outdoor_color := indoor_color * LOW_FOG_OUTDOOR_GAIN
+		indoor_density := 0.055, sky_affect := 1.0) -> void:
+	# Night needs a lift. Applying that gain to the clear daytime sky
+	# puts all three channels above one and washes out the porch.
+	var gain := lerpf(LOW_FOG_OUTDOOR_GAIN, 1.0, smoothstep(0.18, 0.52, indoor_color.g))
+	var outdoor_color := indoor_color * gain
 	outdoor_color.a = 1.0
 	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
 	env.fog_light_color = indoor_color.lerp(outdoor_color, outside)
 	env.fog_density = lerpf(indoor_density, indoor_density * 1.64, outside)
-	env.fog_sky_affect = 1.0
+	env.fog_sky_affect = sky_affect
 	env.fog_sun_scatter = 0.0
 	env.fog_aerial_perspective = 0.0
 	env.fog_height = -0.45 + 1.6                 # ground fog: thickest in the first metre and a half

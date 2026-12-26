@@ -8,17 +8,19 @@ extends Node
 ## it is the street's (a sky blue at 1.35): the rooms came out milky, grey and
 ## shadowless, as if lit from everywhere at once.
 ##
-## Two changes, both following the clock (none at night, all of it by day):
+## Two changes follow the camera and the clock.
 ##
 ## - **Window light.** A soft spot just inside every window, aimed into the
 ##   room and a little down, in the colour of the sky. The light now comes from
-##   the windows and falls off across the room, and it casts shadows, so it
-##   stops at the inside walls.
+##   the windows and falls off across the room. The glass facing the sun
+##   takes its tint. Shaded glass keeps cooler light from the sky. Each
+##   opening still casts shadows that stop the light at inside walls.
 ## - **Less ambient indoors.** While the camera is in the house the ambient
 ##   eases down to INDOOR_AMBIENT of the preset's and a little warmer (light
 ##   that has bounced off wallpaper and floorboards), and the exposure up a
 ##   little, as an eye does coming in from the street. Outside, the preset's
-##   own values stand.
+##   own values stand. At night hold a little detail in the shadows by
+##   easing the contrast around the lamps.
 ##
 ## Attached by main.gd after LightingPresets; runs after it and after town.gd
 ## (process_priority), so a preset push never undoes it for a frame.
@@ -36,14 +38,11 @@ const INDOOR_EXPOSURE := 1.18
 ## A window's light at full daylight, per square metre of glass.
 const WINDOW_ENERGY := 1.6
 const WINDOW_RANGE := 6.0
-const WINDOW_ANGLE := 68.0
+const WINDOW_ANGLE := 79.0
 ## How far inside the glass the light stands (clear of the curtains, which hang
 ## up to 35 cm in and shadowed it), and how far it is aimed down.
 const WINDOW_INSET := 0.48
-const WINDOW_DIP := 0.42
-## Sun elevation (degrees) over which daylight comes up: none below the first,
-## all of it above the second.
-const DAWN := Vector2(-4.0, 14.0)
+const WINDOW_DIP := 0.405
 ## Seconds to ease between the street and the rooms.
 const EASE := 0.6
 
@@ -53,8 +52,8 @@ var windows: Array[SpotLight3D] = []
 var _area := {}                      # SpotLight3D -> its window's glass area
 var _indoors := 0.0
 var _daylight := -1.0
-var _solar_hour := -1.0
-var _solar_daylight := 0.0
+var _last_look: LightingPreset
+var _brightness := -1.0
 var _applied := false
 
 
@@ -99,9 +98,9 @@ func add_window(parent: Node, label: String, c: Vector3, inward: Vector3,
 	spot.light_color = Color(0.86, 0.9, 1.0)
 	spot.spot_range = WINDOW_RANGE
 	spot.spot_angle = WINDOW_ANGLE
-	spot.spot_angle_attenuation = 0.8
-	spot.spot_attenuation = 1.2
-	spot.light_specular = 0.25
+	spot.spot_angle_attenuation = 5.35
+	spot.spot_attenuation = 1.07
+	spot.light_specular = 0.165
 	spot.shadow_enabled = true
 	spot.shadow_blur = 2.5
 	spot.light_volumetric_fog_energy = 0.0
@@ -130,15 +129,29 @@ func _process(delta: float) -> void:
 
 ## How much daylight there is now: 0 at night, 1 with the sun well up.
 func daylight() -> float:
-	if presets == null:
-		return 0.0
-	var p := presets.preset()
-	if p.use_model_angle:
-		return 0.0
-	if _solar_hour != presets.time_hours:
-		_solar_hour = presets.time_hours
-		_solar_daylight = smoothstep(DAWN.x, DAWN.y, LightingPresets.sun_angles(_solar_hour).x)
-	return _solar_daylight
+	return presets.daylight_fraction if presets else 0.0
+
+
+func _light_windows(p: LightingPreset, day: float) -> void:
+	_last_look = p
+	_brightness = presets.brightness
+	_daylight = day
+	var sun := clampf(p.sky_sun_disc, 0.0, 1.0)
+	var sky := p.sky_horizon_color.lerp(Color(0.925, 0.973, 1.0), 0.64)
+	var power := WINDOW_ENERGY * day * _brightness * lerpf(0.71, 1.0, sun)
+	# The Forward+ shoulder rolls off more of the direct light than GL.
+	if GraphicsQuality.forward_plus():
+		power *= 1.14
+	var rays: Vector3 = -main.moon.global_basis.z if main.moon else Vector3.DOWN
+	for spot in windows:
+		# The aperture is vertical even though the fill points down.
+		var inward := (-spot.global_basis.z).slide(Vector3.UP).normalized()
+		var direct := maxf(0.0, inward.dot(rays))
+		var gain := lerpf(0.90, lerpf(0.61, 1.19, direct), sun)
+		var energy := minf(float(_area[spot]), 3.0) * power * gain
+		spot.light_energy = energy
+		spot.light_color = sky.lerp(p.key_color, direct * sun)
+		spot.visible = energy > 0.01
 
 
 func _update(delta: float, force: bool) -> void:
@@ -146,17 +159,8 @@ func _update(delta: float, force: bool) -> void:
 		return
 	var p := presets.preset()
 	var day := daylight()
-	# the window lights: sky-coloured, softer and greyer under fog
-	var sunny := clampf(p.sky_sun_disc, 0.0, 1.0)
-	var weather := lerpf(0.7, 1.0, sunny)
-	if force or absf(day - _daylight) > 0.001 or Engine.get_process_frames() % 30 == 0:
-		_daylight = day
-		var col := p.sky_horizon_color.lerp(Color.WHITE, 0.45).lerp(p.key_color, 0.25 * sunny)
-		for spot in windows:
-			var e: float = WINDOW_ENERGY * minf(float(_area[spot]), 3.0) * day * weather * presets.brightness
-			spot.light_energy = e
-			spot.light_color = col
-			spot.visible = e > 0.01
+	if force or p != _last_look or day != _daylight or presets.brightness != _brightness:
+		_light_windows(p, day)
 	# indoors: the ambient down and warmer, the exposure up, by as much as it is day
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
@@ -166,15 +170,17 @@ func _update(delta: float, force: bool) -> void:
 	if not inside and main.get("homes"):
 		inside = main.homes.contains(at)
 	_indoors = 1.0 if force and inside else move_toward(_indoors, 1.0 if inside else 0.0, delta / EASE)
-	var f := smoothstep(0.0, 1.0, _indoors) * day
-	if f <= 0.0 and not _applied:
-		return                         # outside, or night: the preset's values stand
-	_applied = f > 0.0                 # one last pass at f = 0 puts the preset's own back
+	var weight := smoothstep(0.0, 1.0, _indoors)
+	if weight <= 0.0 and not _applied:
+		return
+	_applied = weight > 0.0  # restore the look on the last frame outside
+	var f := weight * day
 	var env: Environment = main.world_env.environment
 	var outdoor := presets.outdoor
 	var high: bool = GraphicsQuality.advanced(main.get("quality"))
 	var ambient := TownAtmosphere.energy(p) if outdoor else p.ambient_energy
 	var fill := TownAtmosphere.fill(p) if outdoor else p.ambient_color
+	env.adjustment_contrast = lerpf(p.contrast, minf(p.contrast, 1.018), weight * (1.0 - day))
 	env.ambient_light_energy = ambient * lerpf(1.0, INDOOR_AMBIENT, f)
 	env.ambient_light_color = fill.lerp(INDOOR_TINT, INDOOR_TINT_MIX * f)
 	var exposure := (p.outdoor_exposure_high if high else p.outdoor_exposure_low) if outdoor \
