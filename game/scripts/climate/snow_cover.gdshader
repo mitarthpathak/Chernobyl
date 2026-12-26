@@ -94,7 +94,7 @@ void fragment() {
 	}
 	vec2 bump = vec2(textureLod(noise_tex, p.xz * 0.61 + vec2(0.375, 0.37), 0.0).r, textureLod(noise_tex, p.xz * 0.61 + vec2(0.37, 0.375), 0.0).r) - fine;
 	wn = normalize(wn + vec3(-bump.x, 0.0, -bump.y) * 2.2 + vec3(edge.x, 0.0, edge.y) * 1.9);
-	LIGHT_VERTEX = c;
+	LIGHT_VERTEX = c + (VIEW_MATRIX * vec4(0.0, 0.03 + away * 0.004, 0.0, 0.0)).xyz;      // on top of the snow, clear of the ground's own shadow
 	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
 	ALBEDO = mix(vec3(0.62, 0.66, 0.72), vec3(0.86, 0.89, 0.93), smoothstep(0.2, 0.8, cover)) * (1.0 - 0.42 * print);
 	ROUGHNESS = 0.82;

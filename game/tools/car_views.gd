@@ -14,6 +14,8 @@ extends SceneTree
 ##   mine@x,z,degrees,v     the same car, seen from place
 ##   walk@x,z,x2,z2,s       s seconds pass first (undrawn, so they pass quickly), and the player walks
 ##                          from one place to the other: for tracks in the snow
+##   near@deer,s,far,high,degrees   s seconds pass, then the camera stands that far from an animal
+##                          (deer, dog, cat, rabbit, squirrel, screech_owl, barn_owl) and looks at it; place and target are not used
 
 var main: Node
 var traffic: StreetTraffic
@@ -94,8 +96,15 @@ func _run() -> void:
 				player.global_position = cam.global_position - Vector3(0, 1.6, 0)
 		if scene == "walk":
 			await _walk(data)
+		if scene == "near":
+			await _near(p[3].get_slice("@", 1).split(","))
 		if player.get("flashlight"):
-			(player.get("flashlight") as Light3D).visible = "--torch" in OS.get_cmdline_user_args()
+			var torch := player.get("flashlight") as Light3D
+			torch.visible = "--torch" in OS.get_cmdline_user_args()
+			if torch.visible:                                # held by the camera, not by the player
+				player.set_process(false)
+				torch.top_level = true
+				torch.global_transform = cam.global_transform
 		if scene == "four":
 			_four(data)
 		var until := Time.get_ticks_msec() + int(wait * 1000.0)
@@ -116,21 +125,45 @@ func _walk(data: PackedFloat64Array) -> void:
 	var from := Vector2(data[0], data[1])
 	var way := Vector2(data[2], data[3]) - from
 	var stays := player.global_position
+	await _pass_time(data[4], func(share: float) -> void:
+		var at := from + way * minf(share * 1.1, 1.0)
+		player.global_position = Vector3(at.x, Climate.current.heights.at(at.x, at.y), at.y)
+		Climate.current.tracks._walk(player, "boot", 0.72, 0.10))
+	player.global_position = stays
+
+
+## The town goes on for so many seconds, without being drawn.
+func _pass_time(seconds: float, meanwhile := Callable()) -> void:
 	root.disable_3d = true
 	traffic.set_physics_process(true)
 	Engine.time_scale = 4.0
 	Engine.max_physics_steps_per_frame = 32
 	var gone := 0.0
-	while gone < data[4]:
+	while gone < seconds:
 		await physics_frame
 		gone += 1.0 / Engine.physics_ticks_per_second
-		var at := from + way * minf(gone / data[4] * 1.1, 1.0)
-		player.global_position = Vector3(at.x, Climate.current.heights.at(at.x, at.y), at.y)
-		Climate.current.tracks._walk(player, "boot", 0.72, 0.10)
+		if meanwhile.is_valid():
+			meanwhile.call(gone / seconds)
 	Engine.time_scale = 1.0
 	root.disable_3d = false
 	traffic.set_physics_process(false)
-	player.global_position = stays
+
+
+func _near(data: PackedStringArray) -> void:
+	player.global_position = Vector3(0, -60, 0)                      # nobody there to run from
+	await _pass_time(float(data[1]))
+	var wild := main.find_child("Wildlife", true, false) as Wildlife
+	for a in wild.animals:
+		if a.kind == data[0] and a.visible:
+			var at := a.global_position + Vector3(0, 0.6 if a.kind == "deer" else 0.15, 0)
+			var way := deg_to_rad(float(data[4]))
+			var from := at + Vector3(sin(way), 0, cos(way)) * float(data[2])
+			from.y = Climate.current.heights.at(from.x, from.z) + float(data[3]) if Climate.current.heights.at(from.x, from.z) < 1.5 else at.y + float(data[3])
+			cam.look_at_from_position(from, at)
+			player.global_position = from - Vector3(0, 1.6, 0)
+			print("NEAR %s at %.1v, state %s" % [data[0], a.global_position, a.get("state")])
+			return
+	print("NEAR no %s about" % data[0])
 
 
 func _four(data: PackedFloat64Array) -> void:
