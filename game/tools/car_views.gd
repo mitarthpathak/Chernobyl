@@ -15,12 +15,18 @@ extends SceneTree
 ##   walk@x,z,x2,z2,s       s seconds pass first (undrawn, so they pass quickly), and the player walks
 ##                          from one place to the other: for tracks in the snow
 ##   near@deer,s,far,high,degrees   s seconds pass, then the camera stands that far from an animal
-##                          (deer, dog, cat, rabbit, squirrel, screech_owl, barn_owl) and looks at it; place and target are not used
+##                          (deer, dog, cat, rabbit, squirrel, screech_owl, barn_owl) and looks at it; place and target are not
+##                          used. With ,x,z behind it the animal is put there first, and stays
+##   chase@s,far,high,degrees   s seconds pass, then the camera goes along with a car that is on its way
+##                          (,5 behind it: one that does at least 5 m/s; ,0: also one that waits at a corner)
+##   geese@s                the geese, s seconds after they set out, seen from place
+##   children@s             the school bus, s seconds after its voices have stopped
 
 var main: Node
 var traffic: StreetTraffic
 var player: CharacterBody3D
 var cam: Camera3D
+var geese: Birds
 
 
 func _initialize() -> void:
@@ -107,11 +113,25 @@ func _run() -> void:
 				torch.global_transform = cam.global_transform
 		if scene == "four":
 			_four(data)
+		if scene == "chase":
+			await _chase(data)
+		if scene == "geese":
+			var birds := main.find_child("Birds", true, false) as Birds
+			birds.send_geese()
+			birds._geese_t = data[0]
+			geese = birds
+		if scene == "children":
+			var bus := main.find_children("*", "SchoolBus", true, false)[0] as SchoolBus
+			bus.ride()
+			bus._voices.stop()
+			bus._flash = 0.55 * 7.0 - data[0]
 		var until := Time.get_ticks_msec() + int(wait * 1000.0)
 		var frames := 0
 		while Time.get_ticks_msec() < until or frames < 8:
 			if scene in ["seat", "behind"]:
 				traffic.mine._look_still = -9.0
+			if scene == "geese":
+				cam.look_at(geese._geese_from + geese._geese_way * (13.0 * geese._geese_t - 9.0))
 			await process_frame
 			frames += 1
 		await RenderingServer.frame_post_draw
@@ -154,16 +174,51 @@ func _near(data: PackedStringArray) -> void:
 	await _pass_time(float(data[1]))
 	var wild := main.find_child("Wildlife", true, false) as Wildlife
 	for a in wild.animals:
-		if a.kind == data[0] and a.visible:
+		if a.kind == data[0] and (a.visible or data.size() > 6):
+			if data.size() > 6:
+				a.visible = true
+				a.stop()
+				a.put(wild.map.on_ground(float(data[5]), float(data[6])), deg_to_rad(20.0))
+				for i in 10:
+					a.clips.advance(0.05)
 			var at := a.global_position + Vector3(0, 0.6 if a.kind == "deer" else 0.15, 0)
 			var way := deg_to_rad(float(data[4]))
 			var from := at + Vector3(sin(way), 0, cos(way)) * float(data[2])
 			from.y = Climate.current.heights.at(from.x, from.z) + float(data[3]) if Climate.current.heights.at(from.x, from.z) < 1.5 else at.y + float(data[3])
 			cam.look_at_from_position(from, at)
-			player.global_position = from - Vector3(0, 1.6, 0)
+			if a.kind == "squirrel" or data.size() > 6:              # it would be up the tree at once
+				wild.process_mode = Node.PROCESS_MODE_DISABLED
+			else:
+				player.global_position = from - Vector3(0, 1.6, 0)
 			print("NEAR %s at %.1v, state %s" % [data[0], a.global_position, a.get("state")])
 			return
 	print("NEAR no %s about" % data[0])
+
+
+func _chase(data: PackedFloat64Array) -> void:
+	player.global_position = Vector3(2.0, -0.4, 6.0)
+	await _pass_time(data[0])
+	var best: StreetCar = null
+	var least := data[4] if data.size() > 4 else 3.5
+	for i in 60:                                                     # until one comes by
+		for c: StreetCar in get_nodes_in_group("street_cars"):
+			if c.is_visible_in_tree() and c.running and absf(c.speed) >= least and traffic.drives.any(func(d): return d.car == c) and absf(c.global_position.x) < 45.0:
+				best = c
+		if best:
+			break
+		await _pass_time(1.5)
+	if best == null:
+		print("CHASE nobody is on the road")
+		return
+	traffic.set_physics_process(true)
+	var way := Vector3(sin(deg_to_rad(data[3])), 0, cos(deg_to_rad(data[3])))
+	for i in 26:
+		var at := best.global_position + best.global_basis.z * 1.3 + Vector3.UP * 0.7
+		cam.look_at_from_position(at + best.global_basis * way * data[1] + Vector3.UP * data[2], at)
+		player.global_position = cam.global_position - Vector3(0, 1.6, 0)
+		await process_frame
+	traffic.set_physics_process(false)
+	print("CHASE %s at %.1v, %.1f m/s" % [best.kind, best.global_position, best.speed])
 
 
 func _four(data: PackedFloat64Array) -> void:

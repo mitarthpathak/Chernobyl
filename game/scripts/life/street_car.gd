@@ -650,7 +650,9 @@ func _weather() -> void:
 	var fast := absf(speed)
 	var throws := running and c.wet > 0.25 and fast > 3.5 and _camera_far < 60.0
 	if throws and _spray == null:
-		_spray = Things.vapour(Color(0.72, 0.76, 0.80, 0.15), 1.5, 26, 0.9, 1.1)
+		_spray = Things.vapour(Color(1, 1, 1, 0.42), 1.6, 48, 0.85, 1.1)
+		_spray.scale_amount_curve.set_point_value(0, 0.42)
+		_spray.direction = Vector3(0, 0.75, 1.0)             # it follows the car for a moment, then hangs
 		_spray.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 		_spray.emission_box_extents = Vector3(half * 0.9, 0.05, 0.2)
 		_spray.position = Vector3(0, 0.22, -back + 0.1)
@@ -658,15 +660,22 @@ func _weather() -> void:
 		add_child(_spray)
 	if _spray:
 		_spray.emitting = throws
-		_spray.initial_velocity_max = 0.5 + 0.16 * fast
-	var smokes := running and c.breath() > 0.05 and _camera_far < 45.0 and fast < 7.0
+		_spray.initial_velocity_min = 0.3 + 0.10 * fast
+		_spray.initial_velocity_max = 0.5 + 0.28 * fast
+		if throws:
+			Things.lit_like_fog(_spray)
+	var smokes := running and c.breath() > 0.05 and _camera_far < 45.0 and fast < 4.5
 	if smokes and _fumes == null:
-		_fumes = Things.vapour(Color(0.72, 0.73, 0.76, 0.17), 0.75, 18, 1.7, 0.45)
+		_fumes = Things.vapour(Color(1, 1, 1, 0.36), 0.85, 34, 1.7, 0.45)
+		_fumes.scale_amount_curve.set_point_value(0, 0.30)
+		_fumes.direction = Vector3(0, 0.55, -1.0)
 		_fumes.position = _exhaust
 		_fumes.visibility_range_end = 45.0
 		add_child(_fumes)
 	if _fumes:
 		_fumes.emitting = smokes
+		if smokes:
+			Things.lit_like_fog(_fumes)
 
 
 # --- Moving ---------------------------------------------------------------------------

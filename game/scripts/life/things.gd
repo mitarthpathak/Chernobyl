@@ -73,17 +73,18 @@ static func make(what: String, tint := Color.WHITE) -> MeshInstance3D:
 ## A soft round spot, for smoke and breath.
 static func puff() -> Texture2D:
 	if _puff == null:
-		var g := Gradient.new()
-		g.offsets = PackedFloat32Array([0.0, 0.35, 0.7, 1.0])
-		g.colors = PackedColorArray([Color(1, 1, 1, 0.55), Color(1, 1, 1, 0.32), Color(1, 1, 1, 0.08), Color(1, 1, 1, 0.0)])
-		var t := GradientTexture2D.new()
-		t.gradient = g
-		t.width = 64
-		t.height = 64
-		t.fill = GradientTexture2D.FILL_RADIAL
-		t.fill_from = Vector2(0.5, 0.5)
-		t.fill_to = Vector2(1.0, 0.5)
-		_puff = t
+		var torn := FastNoiseLite.new()
+		torn.seed = 7
+		torn.frequency = 0.038
+		torn.fractal_octaves = 3
+		var img := Image.create_empty(64, 64, false, Image.FORMAT_RGBA8)
+		for y in 64:
+			for x in 64:
+				var out := Vector2(x - 31.5, y - 31.5).length() / 32.0
+				var thick := 1.0 - out * 1.05 + torn.get_noise_2d(x, y) * 0.62          # no two sides alike
+				img.set_pixel(x, y, Color(1, 1, 1, 0.58 * smoothstep(0.0, 0.95, thick) * smoothstep(1.0, 0.70, out)))
+		img.generate_mipmaps()
+		_puff = ImageTexture.create_from_image(img)
 	return _puff
 
 
@@ -129,3 +130,14 @@ static func vapour(colour: Color, size: float, amount: int, life: float, rise: f
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	p.visibility_range_end = 30.0
 	return p
+
+
+## Fine drops low over a dark road take the light the fog takes, or they are as dark as the road.
+## (Its colour is then the fog's: make the vapour white.)
+static func lit_like_fog(p: CPUParticles3D) -> void:
+	var env := p.get_world_3d().environment
+	if env == null:
+		return
+	var m := (p.mesh as QuadMesh).material as StandardMaterial3D
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = env.fog_light_color.lightened(0.10)
