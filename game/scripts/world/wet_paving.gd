@@ -11,6 +11,8 @@ const TYPES := {
 	"sidewalk": ["aggregate", 0.86, 0.52, 1.0],
 	"concrete_yard": ["aggregate", 0.93, 0.86, 1.07],
 }
+const REFLECTION := "res://scripts/world/shaders/road_reflection.gdshader"
+var _reflections: Dictionary[String, ShaderMaterial] = {}
 var _materials: Dictionary[String, ShaderMaterial] = {}
 
 
@@ -42,9 +44,29 @@ static func moisture(preset: LightingPreset) -> float:
 
 
 func weather(wetness: float, detailed: bool) -> void:
-	for surface in _materials.values():
-		surface.set_shader_parameter("moisture", wetness)
-		surface.set_shader_parameter("detailed", detailed)
+	# Forward+ High and Ultra have native screen reflections. Skip the
+	# extra draw on dry roads or when the cheaper quality tiers are used.
+	var gl := RenderingServer.get_current_rendering_method() == "gl_compatibility"
+	var rain := smoothstep(0.56, 0.93, wetness)
+	for key in _materials:
+		var base := _materials[key]
+		base.set_shader_parameter("moisture", wetness)
+		base.set_shader_parameter("detailed", detailed)
+		if not (gl and detailed and rain > 0.0) or key == "sidewalk":
+			if base.next_pass:
+				base.next_pass = null
+			continue
+		if not _reflections.has(key):
+			var layer := ShaderMaterial.new()
+			layer.shader = load(REFLECTION)
+			layer.render_priority = -122
+			layer.set_shader_parameter("water", base.get_shader_parameter("water"))
+			layer.set_shader_parameter("retention", base.get_shader_parameter("retention"))
+			_reflections[key] = layer
+		var reflection := _reflections[key]
+		reflection.set_shader_parameter("rain", rain)
+		if base.next_pass != reflection:
+			base.next_pass = reflection
 
 
 func _make(key: String) -> ShaderMaterial:

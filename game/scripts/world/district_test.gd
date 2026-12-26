@@ -76,6 +76,7 @@ func _district() -> void:
 	var falls := int(player.get("falls"))
 	_check_street()
 	_check_weather()
+	_check_reflections()
 	_check_photo_selection()
 	_check_crowns()
 	await _route(
@@ -179,6 +180,25 @@ func _check_photo_selection() -> void:
 	var absent := "res://no_matching_file.png"
 	selected = selected and UserPhotos.surface_path(absent) == absent
 	_result("mill photos match the selected library and keep their relief", selected)
+
+
+func _check_reflections() -> void:
+	var sample := WetPaving.new()
+	var road := sample.surface("road")
+	var kerb := sample.surface("sidewalk")
+	var gl := RenderingServer.get_current_rendering_method() == "gl_compatibility"
+	sample.weather(1.0, true)
+	var pass_one := road.next_pass as ShaderMaterial
+	var ok := (pass_one != null) == gl and kerb.next_pass == null
+	if pass_one:
+		var mask := road.get_shader_parameter("water") as Texture2D
+		ok = ok and mask != null and pass_one.get_shader_parameter("water") == mask
+	sample.weather(1.0, false)
+	ok = ok and road.next_pass == null
+	sample.weather(0.49, true)
+	ok = ok and road.next_pass == null
+	sample.weather(0.97, true)
+	_result("wet road reuses one GL pass on detailed tiers", ok and road.next_pass == pass_one)
 
 
 func _check_weather() -> void:

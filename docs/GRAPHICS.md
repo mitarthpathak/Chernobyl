@@ -24,6 +24,7 @@ the menu, command-line overrides and recommended hardware.
 | Texture contrast recovery | Off | Off | On | On |
 | Compatibility edge filtering | Off | Off | On | On |
 | Compatibility contact shading | Off | Off | On | On |
+| Compatibility wet asphalt reflections | Off | Off | Weather dependent | Weather dependent |
 | Forward+ SSAO resolution | Half | Half | Half | Full |
 | Forward+ SSIL resolution | Off | Off | Half | Full |
 
@@ -44,6 +45,17 @@ follow the field of view and screen scale. The effect fades out between
 Layer 19 keeps it out of room reflections. Use `--no-post` for an unfiltered
 Compatibility comparison. Forward+ uses Godot’s SSAO and indirect light
 instead. Ultra computes both at full resolution.
+
+## Reflections on wet paving
+
+On Compatibility High and Ultra the [road shader](../game/scripts/world/shaders/road_reflection.gdshader)
+can pick up a fence, house or car already in view. It checks a maximum of
+14 points along the reflected ray, refines the first depth crossing and
+fades at the screen edge. It shares the [water mask](../game/scripts/world/shaders/road_water.gdshaderinc)
+with the base surface. Reflections fade as the road dries. Dry asphalt
+and vertical kerbs skip the reflection pass. Views beyond the frame have
+no screen data, so the underlying surface lighting remains visible there.
+Forward+ High and Ultra use Godot’s native screen reflections.
 
 ## Exterior light
 

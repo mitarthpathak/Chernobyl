@@ -828,6 +828,9 @@ func _sun_shadow(key: DirectionalLight3D, p: LightingPreset, high: bool) -> void
 	key.directional_shadow_fade_start = lerpf(0.75, 0.86, obscured)
 	key.shadow_normal_bias = 0.97
 	key.shadow_blur = lerpf(1.66, 1.21, p.sky_sun_disc)
+	# A veiled moon gives the water a much weaker direct highlight.
+	# Keep the street lamp reflections and the coverage of walls intact.
+	key.light_specular = lerpf(1.0, 0.58, TownAtmosphere.mist(p))
 	# On Forward+ some indirect sky reaches the street under long shadows.
 	key.shadow_opacity = lerpf(0.81, 0.97, night) if high else 1.0
 
