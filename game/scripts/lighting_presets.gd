@@ -196,6 +196,27 @@ func _look_selftest() -> void:
 			between = false
 	ok = ok and between
 	print("TEST normal weather between sunny and foggy at all six times, cloudier than sunny: %s" % ("PASS" if between else "FAIL"))
+	# A camera may reverse halfway through a doorway, even with the clock stopped.
+	var probe := Environment.new()
+	var thin: LightingPreset = presets["1000_clear"]
+	var thick: LightingPreset = presets["1000_foggy"]
+	TownAtmosphere.light(probe, thin)
+	var clear_density := probe.fog_density
+	TownAtmosphere.light(probe, thick)
+	var outdoor_density := probe.fog_density
+	var fog_ok := outdoor_density > clear_density and probe.fog_height_density > 0.0
+	TownAtmosphere.distance_fog(probe, thick, 0.5)
+	var mid_density := probe.fog_density
+	TownAtmosphere.distance_fog(probe, thick, 1.0)
+	fog_ok = fog_ok and probe.fog_height_density == 0.0 and probe.fog_sun_scatter == 0.0
+	fog_ok = fog_ok and probe.fog_light_color.is_equal_approx(thick.distance_fog_color)
+	fog_ok = fog_ok and is_equal_approx(probe.fog_density, thick.distance_fog_density)
+	fog_ok = fog_ok and is_equal_approx(mid_density, (probe.fog_density + outdoor_density) * 0.5)
+	TownAtmosphere.distance_fog(probe, thick, 0.0)
+	fog_ok = fog_ok and is_equal_approx(probe.fog_density, outdoor_density)
+	fog_ok = fog_ok and probe.fog_light_color.is_equal_approx(TownAtmosphere.horizon(thick))
+	print("TEST town fog follows weather and doorway: ", "PASS" if fog_ok else "FAIL")
+	ok = ok and fog_ok
 	# the sun: due south at 12:15, up at about 07:00 and down at about 17:35
 	var noon := sun_angles(SOLAR_NOON)
 	var rise := 0.0
@@ -628,7 +649,8 @@ func _push_town_sky(env: Environment, p: LightingPreset) -> void:
 	var m := _town_sky_material
 	m.set_shader_parameter("top_color", p.sky_top_color)
 	m.set_shader_parameter("horizon_color", p.sky_horizon_color)
-	m.set_shader_parameter("haze_color", p.outdoor_distance_fog_color)
+	m.set_shader_parameter("haze_color", TownAtmosphere.horizon(p))
+	m.set_shader_parameter("haze_height", lerpf(0.19, 0.62, TownAtmosphere.mist(p)))
 	m.set_shader_parameter("cloud_cover", p.sky_clouds)
 	m.set_shader_parameter("cloud_lit", p.sky_cloud_lit)
 	m.set_shader_parameter("cloud_shade", p.sky_cloud_shade)
@@ -680,19 +702,21 @@ func _push(p: LightingPreset, key_basis: Basis) -> void:
 		env.background_mode = Environment.BG_SKY
 	else:
 		env.background_mode = Environment.BG_COLOR
-	env.ambient_light_color = p.ambient_color
-	env.ambient_light_energy = p.outdoor_ambient_energy if outdoor else p.ambient_energy
 	env.volumetric_fog_density = p.outdoor_volumetric_fog_density if outdoor else p.volumetric_fog_density
 	env.volumetric_fog_albedo = p.volumetric_fog_albedo
-	env.volumetric_fog_emission = p.outdoor_volumetric_fog_emission if outdoor else p.volumetric_fog_emission
-	env.volumetric_fog_anisotropy = p.volumetric_fog_anisotropy
 	env.volumetric_fog_length = p.volumetric_fog_length
 	env.volumetric_fog_gi_inject = p.volumetric_fog_gi_inject
-	env.fog_light_color = p.outdoor_distance_fog_color if outdoor else p.distance_fog_color
-	env.fog_density = p.outdoor_distance_fog_density if outdoor else p.distance_fog_density
 	env.fog_sky_affect = p.outdoor_sky_fog if outdoor else p.distance_fog_sky_affect
 	if outdoor:
 		env.volumetric_fog_sky_affect = p.outdoor_sky_fog
+		TownAtmosphere.light(env, p)
+	else:
+		env.ambient_light_color = p.ambient_color
+		env.ambient_light_energy = p.ambient_energy
+		env.volumetric_fog_emission = p.volumetric_fog_emission
+		env.volumetric_fog_anisotropy = p.volumetric_fog_anisotropy
+		env.fog_light_color = p.distance_fog_color
+		env.fog_density = p.distance_fog_density
 	var exposure := (p.outdoor_exposure_high if high else p.outdoor_exposure_low) if outdoor \
 		else (p.exposure_high if high else p.exposure_low)
 	env.tonemap_exposure = exposure * brightness
@@ -708,6 +732,9 @@ func _push(p: LightingPreset, key_basis: Basis) -> void:
 	var key: DirectionalLight3D = main.moon
 	if key:
 		key.light_color = p.key_color
+		if outdoor:
+			var moonlight := 0.39 * TownAtmosphere.darkness(p)
+			key.light_color = p.key_color.lerp(Color(0.65, 0.78, 1.0), moonlight)
 		key.light_energy = p.outdoor_key_energy if outdoor else p.key_energy
 		key.light_angular_distance = p.key_angular_distance
 		key.shadow_enabled = p.key_shadows
@@ -767,31 +794,23 @@ func _push(p: LightingPreset, key_basis: Basis) -> void:
 		hud.text += "   F2 time   F4 world   F6 free cam"
 
 
-## How far the sun's shadows reach out in the town by day, High and Low.
-## The moon's are kept to 26 m, which is right for the house and for the town
-## at night, where the fog and the dark end them sooner. In daylight the cut
-## showed: every house, pole and tree past a few lots stood in full sun, and
-## their shadows slid in as the player walked up the street.
-const SUN_SHADOW_REACH := {"high": 110.0, "low": 60.0}
-const SUN_SHADOW_OPACITY_HIGH := 0.68
-
-
+## Preserve close shadows in bad weather by using less of the map on
+## distant buildings hidden in mist. The house keeps its original key.
 func _sun_shadow(key: DirectionalLight3D, p: LightingPreset, high: bool) -> void:
-	var sun := outdoor and _sunlit(p)
-	key.directional_shadow_max_distance = SUN_SHADOW_REACH["high" if high else "low"] if sun else _model_shadow.x
-	# The far splits are what reach that far; blending hides the step between them
-	# that showed as a line across the road (High only: it costs a little).
-	key.directional_shadow_blend_splits = sun and high
-	key.directional_shadow_fade_start = 0.75 if sun else 0.8
-	# A sun on a clear day draws a crisper edge than the moon through cloud.
-	key.shadow_blur = (1.0 if p.sky_sun_disc > 0.5 else 1.4) if sun else _model_shadow.y
-	# On High the sun reaches 110 m, and the hospital across from 14 Ashgrove
-	# (17 Ashgrove, two storeys and 22 m long) laid a block of near-black over
-	# the house and the street. The sky's light gets into a real shadow that
-	# size: it stays, drawn lighter, and its edge a little softer.
-	key.shadow_opacity = SUN_SHADOW_OPACITY_HIGH if sun and high else 1.0
-	if sun and high:
-		key.shadow_blur *= 1.35
+	if not outdoor:
+		key.directional_shadow_max_distance = _model_shadow.x
+		key.shadow_blur = _model_shadow.y
+		return
+	var night := TownAtmosphere.darkness(p)
+	var obscured := maxf(night, TownAtmosphere.mist(p))
+	var reach := 110.0 if high else 60.0
+	key.directional_shadow_max_distance = lerpf(reach, 32.0, obscured)
+	key.directional_shadow_blend_splits = high
+	key.directional_shadow_fade_start = lerpf(0.75, 0.86, obscured)
+	key.shadow_normal_bias = 0.97
+	key.shadow_blur = lerpf(1.66, 1.21, p.sky_sun_disc)
+	# On Forward+ some indirect sky reaches the street under long shadows.
+	key.shadow_opacity = lerpf(0.81, 0.97, night) if high else 1.0
 
 
 func _capture_base() -> void:

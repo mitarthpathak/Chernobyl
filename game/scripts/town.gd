@@ -82,7 +82,7 @@ const LOW_CHUNK_FADE := 0.6
 const HOUSE_INDOORS := Rect2(-0.5, -8.5, 8.8, 9.0)
 const WORK_BAY := Rect2(-63.46, 49.09, 3.56, 5.46)
 
-const SODIUM := Color(1.0, 0.55, 0.20)
+const SODIUM := Color(1.0, 0.605, 0.245)
 const WINDOW_WARM := Color(1.0, 0.62, 0.34)
 
 ## Fixed views for screenshots and performance checks: position, target (Godot axes).
@@ -307,7 +307,7 @@ func _setup_lights(town: Node) -> void:
 			# whole of every facade near it and the night street went orange;
 			# at 16 m they make pools and the moon keeps the rest cold.
 			lamp.omni_range = 11.5 if foot else 16.0
-			lamp.omni_attenuation = 1.1
+			lamp.omni_attenuation = 1.26
 			lamp.light_volumetric_fog_energy = 3.0
 			lamp.shadow_enabled = true
 			# The GL renderer supports only cube shadows, including the first
@@ -583,8 +583,7 @@ func _update_indoor_fog(main: Node, delta: float) -> void:
 	var env: Environment = main.world_env.environment
 	var p := presets.preset()
 	var f := smoothstep(0.0, 1.0, _indoors)
-	env.fog_light_color = p.outdoor_distance_fog_color.lerp(p.distance_fog_color, f)
-	env.fog_density = lerpf(p.outdoor_distance_fog_density, p.distance_fog_density, f)
+	TownAtmosphere.distance_fog(env, p, f)
 
 
 func _update_shadows(main: Node) -> void:

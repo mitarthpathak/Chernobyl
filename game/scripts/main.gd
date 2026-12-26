@@ -566,7 +566,8 @@ func set_quality(wanted: String) -> void:
 	viewport.positional_shadow_atlas_quad_1 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_16
 	viewport.positional_shadow_atlas_quad_2 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_64
 	viewport.positional_shadow_atlas_quad_3 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_64
-	RenderingServer.directional_shadow_atlas_set_size(8192 if ultra else (4096 if high else 2048), true)
+	var atlas := 8192 if ultra else (4096 if detailed else 2048)
+	RenderingServer.directional_shadow_atlas_set_size(atlas, true)
 	if moon:
 		moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if high \
 			else DirectionalLight3D.SHADOW_ORTHOGONAL

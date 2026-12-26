@@ -173,9 +173,10 @@ func _update(delta: float, force: bool) -> void:
 	var env: Environment = main.world_env.environment
 	var outdoor := presets.outdoor
 	var high: bool = GraphicsQuality.advanced(main.get("quality"))
-	var ambient := p.outdoor_ambient_energy if outdoor else p.ambient_energy
+	var ambient := TownAtmosphere.energy(p) if outdoor else p.ambient_energy
+	var fill := TownAtmosphere.fill(p) if outdoor else p.ambient_color
 	env.ambient_light_energy = ambient * lerpf(1.0, INDOOR_AMBIENT, f)
-	env.ambient_light_color = p.ambient_color.lerp(INDOOR_TINT, INDOOR_TINT_MIX * f)
+	env.ambient_light_color = fill.lerp(INDOOR_TINT, INDOOR_TINT_MIX * f)
 	var exposure := (p.outdoor_exposure_high if high else p.outdoor_exposure_low) if outdoor \
 		else (p.exposure_high if high else p.exposure_low)
 	env.tonemap_exposure = exposure * presets.brightness * lerpf(1.0, INDOOR_EXPOSURE, f)

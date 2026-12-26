@@ -32,6 +32,19 @@ It cannot use the Forward+ volumetric and screen-space effects. A wire
 thinner than a pixel widens as its opacity drops, so cables remain
 continuous on a long sightline without temporal filtering.
 
+## Exterior light
+
+[TownAtmosphere](../game/scripts/graphics/town_atmosphere.gd) keeps the
+horizon and distance fog the same colour. Street lamps fall off a little
+faster, leaving cooler space between pools of light. Fog settles near
+the ground on Compatibility and the two lighter Forward+ presets. On
+entering a house the height term and sun scatter fade out with the
+street fog. Forward+ High and Ultra use the existing fog volumes with
+less emission in thick fog. The distant shadow limit recedes in mist
+and at night. A clear day keeps the full 110 m on Forward+ High and
+Ultra and 60 m on Compatibility. High gets a 4096 directional shadow
+atlas on both renderers.
+
 ## Room reflections
 
 Both worlds use seven reflection probes. Godot reserves space for the
