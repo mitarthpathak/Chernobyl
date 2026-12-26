@@ -297,6 +297,11 @@ func _usual_temperature() -> float:
 	return minf(t, 0.5) if float(KINDS[kind]["snow"]) > 0.0 else t
 
 
+## What it is like to stand about in: wind and rain make it colder than the thermometer says.
+func feels_like() -> float:
+	return temperature - float(KINDS[kind]["wind"]) * 1.2 - rain * 1.5
+
+
 func _blow_about(delta: float) -> void:
 	var uneven := 0.35 if _still else float(KINDS[kind]["gust"])
 	if _still:

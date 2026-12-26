@@ -19,6 +19,8 @@ const TURNS := 48                    # ways a stamp can point
 const UPLOADS := 12.0                # sheets a second that go to the card
 const BAND := 64                     # rows of a sheet that fill up in one frame
 const FILLS := 300.0                 # seconds of the thickest snowfall that leave a third of a track
+const WARM := 16                     # as many as snow_cover.gdshader asks about
+const FURRY := {"dog": 0.75, "cat": 0.45, "rabbit": 0.35, "squirrel": 0.3}      # how far round them no snow stays
 
 ## What a mark looks like: ovals as [to the right, ahead, half its width, half its length] in metres.
 const MARKS := {
@@ -90,8 +92,10 @@ func _process(delta: float) -> void:
 		_everyone()
 	_fill_up(delta)
 	var cam := get_viewport().get_camera_3d()
-	if cam and not _sheets.is_empty():
-		_give(cam.global_position, delta)
+	if cam:
+		_warm_ones(cam.global_position)
+		if not _sheets.is_empty():
+			_give(cam.global_position, delta)
 
 
 func wipe() -> void:
@@ -135,6 +139,33 @@ func _everyone() -> void:
 			_roll(d.car)
 		if _traffic.line_four.bus:
 			_roll(_traffic.line_four.bus)
+
+
+## The snow melts on who is warm: tells the shader where they are, the nearest first.
+func _warm_ones(eye: Vector3) -> void:
+	var near := []
+	var player := climate.main.get("player") as CharacterBody3D
+	if player and player.visible:
+		var at := player.global_position
+		near.append([0.0, Vector4(at.x, at.z, at.y + 1.35, 0.55)])
+	if _folk:
+		for p in _folk.people:
+			var gap := eye.distance_squared_to(p.global_position)
+			if gap < 1600.0 and p.is_visible_in_tree():
+				var sits := p.state.begins_with("sit")
+				near.append([gap, Vector4(p.global_position.x, p.global_position.z, p.ground_level() + (0.92 if sits else 1.35), 0.8 if sits else 0.55)])
+	if _wild:
+		for a in _wild.animals:
+			var gap := eye.distance_squared_to(a.global_position)
+			if gap < 1600.0 and FURRY.has(a.kind) and a.is_visible_in_tree():
+				near.append([gap, Vector4(a.global_position.x, a.global_position.z, 1000.0, FURRY[a.kind])])
+	near.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var out := PackedVector4Array()
+	out.resize(WARM)
+	for i in mini(near.size(), WARM):
+		out[i] = near[i][1]
+	cover.set_shader_parameter("warm", out)
+	cover.set_shader_parameter("warm_count", mini(near.size(), WARM))
 
 
 ## Somebody on foot: one mark for every step, left and right by turns.

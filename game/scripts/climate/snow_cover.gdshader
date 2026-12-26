@@ -17,6 +17,11 @@ uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform sampler2DArray tracks : filter_linear_mipmap, repeat_disable;
 uniform vec4 sheets[16];               // the place of each (x, z in sheets), and 1 if there is anything on it
 const float SHEET = 10.24;
+// people and small animals near the camera (snow_tracks.gd): where (x, z), how
+// high up snow may stay on them, and how far round that goes. It lies on caps
+// and shoulders, not on hands, laps, shoes or a cat.
+uniform vec4 warm[16];
+uniform int warm_count = 0;
 
 void vertex() {
 	POSITION = vec4(VERTEX.xy, 1.0, 1.0);
@@ -75,6 +80,17 @@ void fragment() {
 	float amount = climate_snow * mix(1.25, 1.02, top.g) - 0.18 * top.g * (1.0 - climate_snow);
 	float cover = smoothstep(0.86 - amount * 0.92, 1.10 - amount * 0.92, grain * 0.6 + 0.42);
 	float away = length(c);
+	float raised = p.y - top.r;
+	if (raised > 0.012 && raised < 2.3 && away < 45.0) {
+		float on = smoothstep(0.012, 0.035, raised);
+		for (int i = 0; i < warm_count; i++) {
+			vec2 off = p.xz - warm[i].xy;
+			if (dot(off, off) < warm[i].w * warm[i].w) {
+				cover *= mix(1.0, smoothstep(warm[i].z - 0.08, warm[i].z + 0.08, p.y), on);
+				above = max(above, on);
+			}
+		}
+	}
 	// a print: the snow in it is pressed thin, and gone from what is hard underneath
 	float print = 0.0;
 	vec2 edge = vec2(0.0);

@@ -47,9 +47,11 @@ box is ticked again. Both are saved. `-- --climate=storm` starts with one.
   leaves in the air, the wires, the rain and the sound of it.
 - **Lightning** is seen first and heard later, at 343 metres a second.
 - **Temperature** follows the hour and the weather. Below nine degrees breath and
-  exhausts show.
+  exhausts show. `feels_like()` takes wind and rain off it, and by that the
+  neighbours put on caps, scarves and gloves.
 - **People, animals, cars** mind it: umbrellas, doorways, wipers, lamps, longer
-  braking distances, a dog that shakes itself ([more](TOWNSFOLK.md)).
+  braking distances, a dog that shakes itself ([more](TOWNSFOLK.md)). Snow settles
+  on caps and shoulders and melts on hands, laps, shoes and fur.
 
 ![Ashgrove on a wet night](../game/screenshots/climate/storm_night.png)
 
