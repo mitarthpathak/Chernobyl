@@ -124,6 +124,8 @@ func fired() -> void:
 		# a rifle round hands a light thing a real kick: about 4 N s
 		var rb := node as RigidBody3D
 		rb.apply_impulse(dir * 4.0, (hit["position"] as Vector3) - rb.global_position)
+		if rb.has_method("shot"):
+			rb.call("shot", hit["position"], dir)        # a pumpkin (world/pumpkin.gd)
 	var kind := _material_kind(node)
 	_impact(hit["position"], hit["normal"], kind)
 

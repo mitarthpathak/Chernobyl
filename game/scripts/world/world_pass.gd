@@ -118,6 +118,7 @@ func build() -> void:
 	if "--dump-materials" in OS.get_cmdline_user_args():
 		UserPhotos.dump(world)
 	PhysicsProps.attach(self)
+	Autumn.attach(self)                 # pumpkins, lit lanterns, corn, hay, straw men (autumn.gd)
 	await LoadingScreen.step("Loose things")
 	print("world pass in %d ms: %s" % [Time.get_ticks_msec() - t0, stats])
 
