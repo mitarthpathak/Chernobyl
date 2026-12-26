@@ -996,41 +996,196 @@ def _bones(o, bones, weights):
     return Rig(arm, bones[0][0], {}, 0)
 
 
+BRUSH = [(0.054, 0.034), (0.098, 0.048), (0.121, 0.098), (0.113, 0.158), (0.115, 0.210), (0.146, 0.240)]      # a squirrel's tail, (y, z) from the rump up
+
+
+def _line(points, n):
+    """n places along a smooth line through the points, and which way it goes there."""
+    p = np.array(points, np.float64)
+    p = np.vstack([2 * p[0] - p[1], p, 2 * p[-1] - p[-2]])
+    out = []
+    for t in np.linspace(0, len(points) - 1, n):
+        i = min(int(t), len(points) - 2)
+        f = t - i
+        a, b, c, d = p[i:i + 4]
+        out.append(0.5 * (2 * b + (c - a) * f + (2 * a - 5 * b + 4 * c - d) * f ** 2 + (3 * b - a - 3 * c + d) * f ** 3))
+    out = np.array(out)
+    way = np.gradient(out, axis=0)
+    return out, way / np.linalg.norm(way, axis=1, keepdims=True)
+
+
+def _brush_width(t):
+    return np.interp(t, [0, 0.12, 0.35, 0.65, 0.88, 1.0], [0.007, 0.016, 0.025, 0.026, 0.018, 0.003])
+
+
+def _brush():
+    """What is under the hair of the tail: flat like a feather. (Dense: it is thinned out with the rest.)"""
+    rings, sides = 80, 40
+    at, way = _line(BRUSH, rings)
+    co, faces = [], []
+    for i in range(rings):
+        w = _brush_width(i / (rings - 1))
+        for k in range(sides):
+            a = math.tau * k / sides
+            up = math.sin(a) * w * 0.62
+            co.append((math.cos(a) * w, at[i][0] - way[i][1] * up, at[i][1] + way[i][0] * up))
+    for i in range(rings - 1):
+        for k in range(sides):
+            m = (k + 1) % sides
+            faces.append((i * sides + k, i * sides + m, (i + 1) * sides + m, (i + 1) * sides + k))
+    faces += [tuple(reversed(range(sides))), tuple(range((rings - 1) * sides, rings * sides))]
+    me = bpy.data.meshes.new("brush")
+    me.from_pydata(co, [], faces)
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(me)
+    bm.free()
+    o = bpy.data.objects.new("brush", me)
+    bpy.context.scene.collection.objects.link(o)
+    return o
+
+
+def _hairs(o, many, seed=3):
+    """Hair standing out of the tail, long at its sides: narrow triangles that take their colour from the strip
+    at the left edge of the picture."""
+    rng = np.random.default_rng(seed)
+    at, way = _line(BRUSH, 200)
+    me = o.data
+    n, loops = len(me.vertices), len(me.loops)
+    co, uv = [], []
+    for k in range(many):
+        t = 0.05 + 0.95 * rng.random() ** 0.85
+        i = min(int(t * 199), 199)
+        a = rng.choice([0.0, math.pi]) + rng.normal(0, 0.55)               # most of them at the two sides
+        side, front = math.cos(a), math.sin(a)
+        w = _brush_width(t)
+        along = np.array([0, way[i][0], way[i][1]])
+        depth = np.array([0, -way[i][1], way[i][0]])
+        out = np.array([side, 0, 0]) + depth * front
+        foot = np.array([0, *at[i]]) + np.array([side * w, 0, 0]) * 0.8 + depth * front * w * 0.50
+        go = out * (0.62 - 0.40 * t ** 4) + along * (0.88 + 0.4 * t ** 4) + rng.normal(0, 0.09, 3)
+        go /= np.linalg.norm(go)
+        long = (0.022 + 0.022 * abs(side) + 0.010 * t ** 6) * rng.uniform(0.7, 1.15) * min(1.0, 0.40 + t * 2.0)
+        wide = along * rng.uniform(0.0026, 0.0050)
+        co += [foot - wide, foot + wide, foot + go * long]
+        row = rng.integers(0, 12) / 12.0
+        uv += [(0.004, row + 0.012), (0.004, row + 0.070), (0.044, row + 0.041)]
+    me.vertices.add(len(co))
+    me.vertices.foreach_set("co", np.concatenate([np.array([v.co for v in me.vertices][:n]).ravel(), np.array(co).ravel()]))
+    old = len(me.polygons)
+    me.loops.add(len(co))
+    me.polygons.add(many)
+    verts = np.empty(loops + len(co), np.int32)
+    me.loops.foreach_get("vertex_index", verts)
+    verts[loops:] = n + np.arange(len(co))
+    me.loops.foreach_set("vertex_index", verts)
+    start = np.empty(old + many, np.int32)
+    me.polygons.foreach_get("loop_start", start)
+    start[old:] = loops + 3 * np.arange(many)
+    me.polygons.foreach_set("loop_start", start)
+    me.update(calc_edges=True)
+    me.validate()
+    assert len(me.polygons) == old + many
+    layer = me.uv_layers["UVMap"].data
+    for k, q in enumerate(uv):
+        layer[loops + k].uv = q
+    for k in range(old, old + many):
+        me.attributes["from"].data[k].value = 2
+
+
 def squirrel():
-    """A grey squirrel, sitting up with its hands at its mouth."""
+    """A grey squirrel, sitting up with its hands at its mouth. The model's own tail is a thin one, and its photo was
+    taken from the side: it gets a brush, and grey fur wherever the photo is drawn out."""
     meshes = load("squirrel", 0.21)
+    bpy.data.objects.remove(meshes[2])
+    meshes[2] = _brush()
     o, pics, names = _atlas(meshes, "squirrel")
     part = {0: "body", 1: "legs", 2: "tail", 3: "arms", 4: "ears"}
-    thin(o, 2600)
+    thin(o, 2700)
+    noise = Noise(11)
+
+    def ticked(p, way, across=430.0, along=130.0, soft=0.0):
+        """Every hair is banded: light tips over a dark ground, drawn out along the body."""
+        way = np.array(way, np.float32) / np.linalg.norm(way)
+        run = (p @ way)[:, None] * way
+        q = (p - run) * across + run * along
+        k = 0.62 * noise(q + 40) + 0.38 * noise(q * 2.3 + 11)
+        return smoothstep(k, 0.30 - soft, 0.72 + soft)[:, None]
 
     def colour(p, n, src, m):
-        c = src * 1.15
-        g = c.mean(1, keepdims=True)
-        c = mix(c, g * np.float32([1.08, 1.0, 0.90]), np.full((len(p), 1), 0.45))                       # less blue than the photo
-        if part[m] == "body":                                                                          # white down the front
-            c = mix(c, [0.46, 0.43, 0.38], ramp(-n[:, 1] - n[:, 2] * 0.6, 0.35, 0.85) * ramp(p[:, 2], 0.135, 0.115) * 0.8)
+        kind = part[m]
+        x, y, z = np.abs(p[:, 0]), p[:, 1], p[:, 2]
+        if kind == "tail":
+            t = ticked(p, (0, 0.1, 1.0), 520, 110, 0.16)
+            c = mix(np.float32([[0.040, 0.033, 0.026]]), [0.165, 0.135, 0.102], t)
+            return mix(c, np.float32([0.17, 0.164, 0.155]) * (0.5 + 0.8 * t), ramp(x, 0.012, 0.021) * 0.55)       # greyer to the sides
+        t = ticked(p, (0, -0.77, 0.64) if kind == "body" else (0, -1.0, 0.25) if kind == "arms" else (0, 0.2, 1.0), soft=0.0 if kind == "body" else 0.16)
+        c = mix(np.float32([[0.045, 0.038, 0.030]]), [0.190, 0.174, 0.150], t)
+        c = mix(c, c * np.float32([1.16, 0.96, 0.74]), ramp(n[:, 2] + n[:, 1], 0.2, 0.9) * 0.8)                       # browner along the back
+        if kind in ("body", "legs"):
+            q = src * 0.58
+            g = q.mean(1, keepdims=True)
+            q = mix(q, g * np.float32([1.10, 1.0, 0.87]), np.full((len(p), 1), 0.85 if kind == "legs" else 0.60))       # less blue than the photo
+            c = mix(c, q, ramp(np.abs(n[:, 0]), 0.42, 0.72))
+        pale = np.float32([0.325, 0.305, 0.270]) * (0.80 + 0.25 * t)
+        if kind == "body":
+            c = mix(c, pale, ramp(-n[:, 1] - n[:, 2] * 0.6, 0.35, 0.85) * ramp(z, 0.140, 0.118) * 0.92)                 # white down the front
+            c = mix(c, np.float32([0.185, 0.130, 0.083]) * (0.75 + 0.4 * t), ramp(-y, 0.100, 0.116) * ramp(np.abs(n[:, 0]), 0.75, 0.45) * ramp(z, 0.140, 0.150) * 0.6)
+            c = mix(c, [0.022, 0.016, 0.014], ramp(np.sqrt(x ** 2 + (y + 0.127) ** 2 + (z - 0.139) ** 2), 0.0075, 0.0045))   # the nose
+        elif kind == "legs":
+            c = mix(c, pale, ramp(np.where(p[:, 0] > 0, -n[:, 0], n[:, 0]), 0.45, 0.85) * 0.75)                           # and inside the thighs
+            c = mix(c, np.float32([0.20, 0.168, 0.132]) * (0.8 + 0.3 * t), ramp(z, 0.016, 0.008))
+        elif kind == "arms":
+            c = mix(c, np.float32([0.21, 0.175, 0.138]) * (0.8 + 0.3 * t), ramp(-y, 0.080, 0.096))
+            c = mix(c, pale, ramp(-n[:, 2], 0.45, 0.85) * 0.6)
+        else:
+            c = mix(c, np.float32([0.25, 0.215, 0.175]) * (0.8 + 0.3 * t), ramp(-n[:, 1], 0.2, 0.7) * 0.7)
         return c
 
-    coat(o, "squirrel", 512, pics, colour)
+    img = coat(o, "squirrel", 512, pics, colour, apart=(9,))
+    size = img.shape[0]                                                  # the strip for the hairs: brown, a dark band, silver tips
+    wide = int(size * 0.047)
+    for r in range(12):
+        y0, y1 = r * size // 12, (r + 1) * size // 12
+        yy, xx = np.mgrid[y0:y1, 0:wide]
+        along = xx / wide
+        fine = np.random.default_rng(r).random(y1 - y0)[yy - y0, None]
+        c = np.stack([np.interp(along, [0, 0.20, 0.34, 0.46, 0.60, 1.0], v) for v in
+                      ([0.060, 0.140, 0.036, 0.042, 0.26, 0.42], [0.050, 0.106, 0.030, 0.036, 0.253, 0.41], [0.040, 0.074, 0.025, 0.031, 0.24, 0.395])], -1)
+        img[y0:y1, 0:wide] = c * (0.80 + 0.4 * fine.reshape(y1 - y0, wide, 1))
+    img[:, wide:int(size * 0.058)] = [0.17, 0.164, 0.155]
+    save("squirrel", img)
+    _hairs(o, 950)
     kind = np.zeros(len(o.data.vertices), np.int32)
     for p, f in zip(o.data.polygons, o.data.attributes["from"].data):
         kind[list(p.vertices)] = f.value
     eyes(o, [])
     co = np.array([v.co for v in o.data.vertices])
+    foot = (kind == 1) & (co[:, 2] < 0.013) & (co[:, 1] < 0.012)                    # the toes a little wider
+    mid = np.where(co[:, 0] > 0, 0.047, -0.047)
+    co[foot, 0] = (mid + (co[:, 0] - mid) * (1.0 + 0.7 * smoothstep(-co[:, 1], -0.012, 0.012)))[foot]
     along = (0.05 - co[:, 1]) * 0.77 + (co[:, 2] - 0.05) * 0.64                    # from the rump to the head
     body = kind == 0
     up = smoothstep(along, 0.03, 0.08) * body
     head = smoothstep(along, 0.125, 0.150) * body
+    h = np.where(kind == 4, 1.0, head)[:, None]                                    # the model's head is a toy's: smaller and narrower
+    neck = np.array([0, -0.055, 0.150])
+    co = co * (1 - h) + (neck + (co - neck) * [0.82, 0.93, 0.90]) * h
+    o.data.vertices.foreach_set("co", co.ravel())
     tail = kind == 2
-    t2, t3 = smoothstep(co[:, 2], 0.075, 0.105) * tail, smoothstep(co[:, 2], 0.130, 0.160) * tail
+    line = _line(BRUSH, 200)[0]
+    t = np.argmin(((co[:, None, 1:] - line[None]) ** 2).sum(2), 1) / 199.0
+    t2, t3 = smoothstep(t, 0.30, 0.46) * tail, smoothstep(t, 0.60, 0.78) * tail
     left = co[:, 0] > 0
     w = {"rump": body * (1 - up), "chest": body * (up - head).clip(0), "head": np.where(kind == 4, 1.0, head),
          "leg_L": (kind == 1) & left, "leg_R": (kind == 1) & ~left, "arm_L": (kind == 3) & left, "arm_R": (kind == 3) & ~left,
          "tail1": tail * (1 - t2), "tail2": tail * (t2 - t3).clip(0), "tail3": tail * t3}
+    j = [(0, *line[int(k * 199)]) for k in (0.03, 0.38, 0.69, 0.97)]
     rig = _bones(o, [("rump", None, (0, 0.05, 0.055), (0, 0.02, 0.085)), ("chest", "rump", (0, 0.02, 0.085), (0, -0.05, 0.145)), ("head", "chest", (0, -0.05, 0.145), (0, -0.12, 0.155)),
                      ("leg_L", "rump", (0.045, 0.03, 0.055), (0.045, 0.0, 0.01)), ("leg_R", "rump", (-0.045, 0.03, 0.055), (-0.045, 0.0, 0.01)),
                      ("arm_L", "chest", (0.045, -0.042, 0.115), (0.03, -0.11, 0.13)), ("arm_R", "chest", (-0.033, -0.042, 0.115), (-0.018, -0.11, 0.13)),
-                     ("tail1", "rump", (0, 0.066, 0.045), (0, 0.10, 0.075)), ("tail2", "tail1", (0, 0.10, 0.075), (0, 0.118, 0.13)), ("tail3", "tail2", (0, 0.118, 0.13), (0, 0.07, 0.19))], w)
+                     ("tail1", "rump", j[0], j[1]), ("tail2", "tail1", j[1], j[2]), ("tail3", "tail2", j[2], j[3])], w)
 
     def eat(t):
         fr = Frame()
@@ -1055,9 +1210,9 @@ def squirrel():
         fr.add(["head"], pitch=-0.62 - 0.30 * fold)
         fr.add(["arm_L", "arm_R"], pitch=1.25 - 1.0 * up + 0.7 * fold)
         fr.add(["leg_L", "leg_R"], pitch=-0.75 + 1.25 * up - 0.75 * fold)
-        fr.add(["tail1"], pitch=-0.75 + 0.25 * wave(t, 1, 0.1))
-        fr.add(["tail2"], pitch=-0.70 + 0.30 * wave(t, 1, -0.05))
-        fr.add(["tail3"], pitch=-0.70 + 0.35 * wave(t, 1, -0.2))
+        fr.add(["tail1"], pitch=-1.05 + 0.20 * wave(t, 1, 0.1))
+        fr.add(["tail2"], pitch=-0.75 + 0.25 * wave(t, 1, -0.05))
+        fr.add(["tail3"], pitch=0.10 + 0.30 * wave(t, 1, -0.2))
         return fr
 
     rig.clip("eat", 4.0, eat)

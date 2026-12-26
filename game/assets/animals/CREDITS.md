@@ -12,7 +12,7 @@ noted.
 | dog | [Grey Wolf (Rigged and Animated)](https://sketchfab.com/3d-models/56de4df672654ed599777d2980bf0f53) | rhcreations | reshaped and painted as a stray |
 | cat, cat_ginger, cat_grey | [Cat v1.0](https://sketchfab.com/3d-models/7239efeec7104dc3af46a8842a66aec0) | rhcreations | two more coats |
 | rabbit | [Rabbit](https://sketchfab.com/3d-models/073eef14ae3c4d06808498c3ba895e67) | Dakota.Hinkle | |
-| squirrel | [Squirell](https://sketchfab.com/3d-models/adc573b9e44448448f63eacd0dbdbd7f) | sbastuff | painted as a grey squirrel |
+| squirrel | [Squirell](https://sketchfab.com/3d-models/adc573b9e44448448f63eacd0dbdbd7f) | sbastuff | a new tail, a smaller head, painted as a grey squirrel |
 | screech_owl | [Eastern Screech Owl](https://sketchfab.com/3d-models/1b34de1b8208495abb37b4b629c1f8a3) | cmp_innovation_studio | |
 | barn_owl | [Common Barn Owl](https://sketchfab.com/3d-models/19c989a6681145bc999c332699eb852e) | cmp_innovation_studio | |
 | birds: crow | [Crow](https://sketchfab.com/3d-models/45a169ef98804f06a9b7a4af1a04d6f9) | zixisun51 | |
