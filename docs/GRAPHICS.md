@@ -171,3 +171,22 @@ fill part of a low view, which is why the upper pass matters.
 The test covers direct light across the sampled partitions. Light can
 travel through a doorway. Window light, screen-space effects and bounced
 light on other renderers need separate checks.
+
+## Matched street cameras
+
+The [road camera tool](../game/tools/road_views.gd) keeps the original
+two weather passes when called without view options. Add `--remaster`
+for the 16 survey angles at four times, five frames per angle. This
+command runs the same camera code in either imported checkout. Set
+`project` to the directory containing its `game/` folder.
+
+```sh
+project="$PWD"
+godot --path "$project/game" --resolution 1280x720 --fixed-fps 12 \
+  --rendering-method gl_compatibility --rendering-driver opengl3 \
+  --script "$PWD/game/tools/road_views.gd" -- --world=town --no-title \
+  --preset=1000_clear --quality=high --remaster --out="$PWD/.scratch/survey"
+```
+
+For the three low angles across the wet carriageway, append
+`--views=dip,frontshop,cross --presets=0300_foggy,1000_foggy`.
