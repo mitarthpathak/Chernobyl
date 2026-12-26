@@ -6,6 +6,7 @@ game/ folder and a Godot import. Logs and JSON stay under .scratch.
 
     python3 scripts/benchmark-town.py --baseline ../old-town
     python3 scripts/benchmark-town.py --baseline ../old-town --fresh
+    python3 scripts/benchmark-town.py --baseline ../old-town --quality high --preset 0300_foggy
 """
 
 import argparse
@@ -22,11 +23,11 @@ VIEWS = ("front_door", "junction", "ashgrove_west", "mill_road", "mill_yard")
 WEST = ("market_square", "high_path", "garden_lane", "rail_crane")
 
 
-def measurements(output, timing, mode):
-    if re.search(r"^(?:SCRIPT )?ERROR:", output, re.MULTILINE):
+def measurements(output, timing, mode, quality="low", preset="1000_clear"):
+    if re.search(r"^(?:(?:SCRIPT|SHADER) )?ERROR:", output, re.MULTILINE):
         raise ValueError("Godot reported an error")
-    if "town ready:" not in output or "look: 1000_clear, quality low," not in output:
-        raise ValueError("Expected the town in clear weather at 10:00 on Low")
+    if "town ready:" not in output or f"look: {preset}, quality {quality}," not in output:
+        raise ValueError(f"Expected the town at {preset} on {quality.title()}")
     startup = re.search(r"^LOAD +([0-9]+) ms +[0-9]+ +Ready", output, re.MULTILINE)
     peak = re.search(r"Maximum resident set size \(kbytes\):\s*(\d+)", timing)
     if not startup or not peak:
@@ -60,7 +61,7 @@ def measurements(output, timing, mode):
     return summary, views
 
 
-def run(project, stem, mode, env):
+def run(project, stem, mode, env, quality="low", preset="1000_clear"):
     script = "arrival.gd" if mode == "head" else "town_bench.gd"
     flags = ["--headless"] if mode == "head" else [
         "--audio-driver", "Dummy", "--resolution", "960x540",
@@ -72,7 +73,7 @@ def run(project, stem, mode, env):
         "-v", "-o", str(stem.with_suffix(".time")), env.get("GODOT", "godot"),
         "--path", str(project / "game"), *flags,
         "--script", str(ROOT / "game/tools" / script), "--",
-        "--world=town", "--preset=1000_clear", "--no-title", "--quality=low", "--load-times",
+        "--world=town", f"--preset={preset}", "--no-title", f"--quality={quality}", "--load-times",
     ]
     if mode != "head":
         # --no-title would normally also skip the loading screen.
@@ -83,7 +84,9 @@ def run(project, stem, mode, env):
     print(stem.name, flush=True)
     with log.open("w") as stream:
         subprocess.run(cmd, env=env, check=True, stdout=stream, stderr=subprocess.STDOUT)
-    summary, views = measurements(log.read_text(), stem.with_suffix(".time").read_text(), mode)
+    summary, views = measurements(
+        log.read_text(), stem.with_suffix(".time").read_text(), mode, quality, preset
+    )
     print("  ", {key: round(value, 2) for key, value in summary.items()}, flush=True)
     return {"summary": summary, "views": views}
 
@@ -94,6 +97,16 @@ def main():
     )
     parser.add_argument("--baseline", type=Path, help="root of an imported second checkout")
     parser.add_argument("--runs", type=int, default=3)
+    parser.add_argument(
+        "--quality", default="low", choices=("low", "medium", "high", "ultra"),
+        help="apply the same graphics preset to both revisions (default Low)",
+    )
+    hours = sorted(path.stem.split("_")[0] for path in (ROOT / "game/presets").glob("*_clear.tres"))
+    parser.add_argument(
+        "--preset", default="1000_clear", metavar="HHMM_WEATHER",
+        choices=[f"{hour}_{weather}" for hour in hours for weather in ("clear", "normal", "hazy", "foggy")],
+        help="use the same time and weather on both revisions (default 1000_clear)",
+    )
     parser.add_argument("--fresh", action="store_true", help="empty game user data for each run")
     parser.add_argument("--extra", action="store_true", help="also measure four new locations")
     parser.add_argument("--out", type=Path, default=ROOT / ".scratch/bench")
@@ -109,6 +122,10 @@ def main():
     root = args.out.resolve()
     root.mkdir(exist_ok=True, parents=True)
     label = "fresh" if args.fresh else "repeat"
+    if args.quality != "low":
+        label += "-" + args.quality
+    if args.preset != "1000_clear":
+        label += "-" + args.preset
     results = {}
     # Separate the two game caches and leave saved user settings alone. The
     # OS page cache and graphics driver cache stay shared on this machine.
@@ -117,7 +134,9 @@ def main():
             with tempfile.TemporaryDirectory(dir=cache) as empty:
                 data = empty if args.fresh else str(Path(cache) / name)
                 env = dict(os.environ, LC_ALL="C", XDG_DATA_HOME=data)
-                return run(project, root / f"{label}-{tag}", mode, env)
+                return run(
+                    project, root / f"{label}-{tag}", mode, env, args.quality, args.preset
+                )
 
         if not args.fresh:
             for name, project in projects:
