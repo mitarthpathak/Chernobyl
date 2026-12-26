@@ -13,6 +13,8 @@ extends Node3D
 ## caught and lies there; caught, or at the end of its run, it goes back
 ## upwind only while neither place is in view. The ground is found by ray, so
 ## the sheets follow the kerbs and the camber. Only while the town is shown.
+## They answer to the weather (scripts/climate/): a storm sends them flying,
+## and rain sticks them to the road.
 
 const SHEETS := 12
 const BAG_WIND := Vector3(0.94, 0.0, 0.34)
@@ -34,6 +36,8 @@ var rng := RandomNumberGenerator.new()
 var _sheets: Array[Sheet] = []
 var _bags: Array = []         # [node, anchor, seed]
 var _t := 0.0
+var _strength := 1.0          # of the weather's wind
+var _soaked := 0.0            # wet paper sticks
 var stats := {"sheets": 0, "bags": 0}
 
 
@@ -139,7 +143,7 @@ func _paper_material(c: Color, thin := false) -> StandardMaterial3D:
 func _gust(seed: float) -> float:
 	var g := 0.5 + 0.5 * sin(_t * 0.31 + seed * 0.1) * sin(_t * 0.13 + 1.7)
 	g += 0.35 * maxf(sin(_t * 1.3 + seed), 0.0) * maxf(sin(_t * 0.27 + seed * 0.3), 0.0)
-	return clampf(g, 0.0, 1.0)
+	return clampf(g * lerpf(1.0, _strength, 0.4), 0.0, 1.0)
 
 
 func _process(delta: float) -> void:
@@ -147,6 +151,9 @@ func _process(delta: float) -> void:
 		return
 	delta = minf(delta, 0.1)
 	_t += delta
+	var climate := Climate.current
+	_strength = climate.strength if climate else 1.0
+	_soaked = climate.wet * 0.5 + climate.snow if climate else 0.0
 	for sheet in _sheets:
 		_blow(sheet, delta)
 	for bag: Array in _bags:
@@ -163,9 +170,9 @@ func _blow(s: Sheet, delta: float) -> void:
 	var gust := _gust(s.seed * 0.08 - s.pos.dot(s.dir) * 0.35)
 	var flying := s.height > 0.0 or s.vy > 0.0
 	# on the ground it moves only while the gust beats its grip
-	var push := 1.0 if flying else clampf((gust - s.grip) / 0.22, 0.0, 1.0)
+	var push := 1.0 if flying else clampf((gust - s.grip - _soaked) / 0.22, 0.0, 1.0)
 	var veer := s.dir.cross(Vector3.UP) * 0.3 * sin(_t * 0.23 + s.seed)
-	var wind := (s.dir + veer).normalized() * gust * WIND * push
+	var wind := (s.dir + veer).normalized() * gust * WIND * lerpf(1.0, _strength, 0.6) * push
 	s.vel += (wind - s.vel) * clampf((1.8 if flying else 1.1) * delta, 0.0, 1.0)
 	if not flying:
 		s.vel = s.vel.move_toward(Vector3.ZERO, (1.0 - push) * 4.0 * delta)    # friction: it stops quickly

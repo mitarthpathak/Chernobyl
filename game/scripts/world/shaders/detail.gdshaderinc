@@ -30,14 +30,21 @@ vec4 rain_beads(sampler2D drops, vec3 p, vec3 n, float scale) {
 	return vec4(t.x, t.y, 0.0, d.b);
 }
 
+// The weather's wind (scripts/climate/climate.gd): xy the way it blows (x, z),
+// z its strength (1 = the light air of a still day), w the gust, 0..1.
+global uniform vec4 climate_wind;
+
 // Wind in the bare trees: the whole crown leans and recovers with the gusts,
-// and every limb moves on its own phase, more the further out it reaches.
+// and every limb moves on its own phase, more the further out it reaches. In
+// a real wind the crown stays bent and the twigs thrash.
 // rel is the point's offset from the tree's foot, base the foot (world space).
 vec3 tree_wind(vec3 rel, vec3 base, float t, float strength) {
 	float ph = dot(base.xz, vec2(0.173, 0.291));
 	float h = max(rel.y - 1.0, 0.0);
 	float r = length(rel.xz);
-	vec2 dir = normalize(vec2(0.8, 0.45));
+	vec2 dir = climate_wind.xy;
+	float hard = max(climate_wind.z - 1.0, 0.0);
+	strength *= min(climate_wind.z, 1.0) + hard * 0.55;
 	float gust = 0.6 + 0.4 * sin(t * 0.31 + ph) * sin(t * 0.17 + ph * 2.3);
 	float lean = h * h * 0.0032;
 	float sway = sin(t * 0.9 + ph) * 0.55 + sin(t * 1.9 + ph * 1.3) * 0.25;
@@ -45,6 +52,8 @@ vec3 tree_wind(vec3 rel, vec3 base, float t, float strength) {
 	float bp = ph + rel.x * 0.9 + rel.z * 0.7 + rel.y * 0.3;
 	float limb = (r * r * 0.003 + r * 0.004) * smoothstep(0.8, 3.0, rel.y);
 	off += vec3(sin(t * 2.1 + bp), sin(t * 2.7 + bp * 1.3) * 0.5, cos(t * 1.8 + bp * 0.8)) * limb * gust;
+	off += vec3(dir.x, 0.0, dir.y) * lean * hard * (0.35 + 0.5 * climate_wind.w);
+	off += vec3(sin(t * 6.3 + bp * 2.0), sin(t * 7.1 + bp * 1.7) * 0.6, cos(t * 5.7 + bp * 2.3)) * limb * 0.30 * hard * (0.3 + climate_wind.w);
 	return off * strength;
 }
 

@@ -235,12 +235,12 @@ func _set_down(d: Drive) -> void:
 	d.car.transform = Transform3D(turn, here)
 
 
-## Lamps with the dark and the fog; at night one stays at home.
+## Lamps with the dark, the fog and the rain; at night one stays at home.
 func _clock(at_once := false) -> void:
 	var main := get_tree().current_scene
 	var presets := main.get_node_or_null("LightingPresets") if main else null
 	var hours: float = presets.get("time_hours") if presets else 12.0
-	var clear: bool = presets == null or not String(presets.get("weather")) in ["hazy", "foggy"]
+	var clear: bool = presets == null or String(presets.get("weather")) in ["clear", "normal", "windy"]
 	var dark := hours < 7.0 or hours > 17.5
 	var day := hours >= 6.0 and hours < 21.0
 	var cam := get_viewport().get_camera_3d()

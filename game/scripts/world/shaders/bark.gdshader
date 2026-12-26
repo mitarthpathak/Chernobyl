@@ -20,6 +20,7 @@ uniform float wind : hint_range(0.0, 3.0) = 1.0;
 uniform float wetness : hint_range(0.0, 1.0) = 0.6;
 uniform float moss_amount : hint_range(0.0, 1.0) = 0.6;
 uniform vec3 damp_dir = vec3(-0.35, 0.0, -1.0);     // the side out of the sun
+global uniform float climate_wet;              // the rain (scripts/climate/climate.gd)
 
 varying vec3 wpos;
 varying vec3 wnrm;
@@ -57,7 +58,7 @@ void fragment() {
 	float lichen = smoothstep(0.35, 0.65, lt.a) * (1.0 - moss) * smoothstep(0.4, 1.4, hgt) * (1.0 - smoothstep(4.0, 8.0, hgt));
 	vec3 lichen_col = lt.rgb * 0.75;
 
-	float wet = clamp(foot * 0.8 + crev * 0.35, 0.0, 1.0) * wetness;
+	float wet = clamp(clamp(foot * 0.8 + crev * 0.35, 0.0, 1.0) * wetness + climate_wet * 0.65, 0.0, 1.0);
 	alb *= mix(1.0, 0.62, wet);
 	rough = mix(rough, 0.4, wet * (1.0 - moss));
 	alb = mix(alb, lichen_col, lichen * 0.8);

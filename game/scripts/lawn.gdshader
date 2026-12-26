@@ -29,6 +29,7 @@ uniform float leaf_size = 1.8;
 uniform float leaf_amount : hint_range(0.0, 1.0) = 0.35;
 uniform float tint_gain = 0.8;
 uniform float rough_size = 1.8;
+global uniform float climate_wet;       // scripts/climate/climate.gd
 
 varying vec3 world;
 varying vec4 vcol;
@@ -71,10 +72,10 @@ void fragment() {
 	nor = mix(nor, texture(leaf_normal, l).rgb, leaves);
 	arm = mix(arm, texture(leaf_arm, l).rgb, leaves);
 
-	ALBEDO = alb;
+	ALBEDO = alb * mix(1.0, mix(0.70, 0.58, dirt), climate_wet);           // rain darkens it, the bare earth most
 	NORMAL_MAP = nor;
 	AO = arm.r;
 	AO_LIGHT_AFFECT = 0.4;
-	ROUGHNESS = clamp(arm.g, 0.5, 1.0);
+	ROUGHNESS = clamp(arm.g, 0.5, 1.0) * mix(1.0, mix(0.72, 0.50, dirt), climate_wet);
 	METALLIC = 0.0;
 }

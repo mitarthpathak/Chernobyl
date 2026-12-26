@@ -141,6 +141,8 @@ func _ready() -> void:
 	await LoadingScreen.step("The player")
 	_load_quality()
 	LightingPresets.attach(self)    # time-of-day presets and brightness (F2, F4)
+	Climate.attach(self)            # rain, storms, snow, wind (F5, scripts/climate/)
+	await LoadingScreen.step("The weather")
 	var daylight := HouseDaylight.attach(self)
 	if get_tree().has_group("town_entries"):
 		homes = TownHomes.attach(self, daylight)

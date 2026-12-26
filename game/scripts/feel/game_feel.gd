@@ -434,6 +434,9 @@ func _update_ambience(delta: float) -> void:
 	if presets:
 		day = (presets.call("preset") as LightingPreset).sky_sun_disc > 0.4
 	var outdoor := 0.0 if in_mill else (0.2 if in_house else 1.0)
+	if Climate.current:
+		# birds and crickets keep quiet in the wet and in a hard wind
+		outdoor *= 1.0 - 0.9 * clampf(Climate.current.rain * 2.0 + Climate.current.snow * 0.5 + (Climate.current.strength - 1.6) * 0.3, 0.0, 1.0)
 	var targets := {"ambience_night": (-14.0 if not day else -60.0), "ambience_day": (-16.0 if day else -60.0),
 		"house_tone": (-12.0 if in_house else -60.0)}
 	for name in targets:

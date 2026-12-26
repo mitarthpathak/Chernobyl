@@ -6,6 +6,8 @@ render_mode blend_mix, depth_draw_opaque, cull_disabled, diffuse_burley, specula
 
 uniform sampler2D weed_tex : source_color, filter_linear_mipmap_anisotropic;
 uniform float grid = 4.0;
+global uniform vec4 climate_wind;       // scripts/climate/climate.gd
+global uniform float climate_wet;
 
 varying vec2 cell;
 varying float shade;
@@ -16,16 +18,21 @@ void vertex() {
 	shade = 0.8 + INSTANCE_CUSTOM.b * 0.35;
 	// the tops move in the wind, the roots stay put
 	float sway = sin(TIME * 1.3 + INSTANCE_CUSTOM.g * 20.0) * 0.6 + sin(TIME * 2.9 + INSTANCE_CUSTOM.g * 7.0) * 0.3;
-	VERTEX.x += sway * 0.05 * VERTEX.y;
-	VERTEX.z += sway * 0.03 * VERTEX.y;
+	float hard = max(climate_wind.z - 1.0, 0.0);
+	float thrash = sin(TIME * 7.7 + INSTANCE_CUSTOM.g * 33.0) * hard * (0.3 + climate_wind.w);
+	VERTEX.x += (sway * climate_wind.z + thrash * 0.7) * 0.05 * VERTEX.y;
+	VERTEX.z += (sway * climate_wind.z - thrash * 0.5) * 0.03 * VERTEX.y;
+	// and they lie over in a hard wind
+	vec3 blown = inverse(mat3(MODEL_MATRIX)) * vec3(climate_wind.x, 0.0, climate_wind.y);
+	VERTEX += blown * hard * (0.10 + 0.14 * climate_wind.w) * VERTEX.y;
 }
 
 void fragment() {
 	vec4 t = texture(weed_tex, cell + clamp(UV, vec2(0.01), vec2(0.99)) / grid);
-	ALBEDO = t.rgb * shade;
+	ALBEDO = t.rgb * shade * mix(1.0, 0.72, climate_wet);
 	ALPHA = t.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
-	ROUGHNESS = 0.9;
+	ROUGHNESS = mix(0.9, 0.55, climate_wet);
 	SPECULAR = 0.2;
 	BACKLIGHT = vec3(0.14, 0.11, 0.05);
 }

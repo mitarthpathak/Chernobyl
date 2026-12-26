@@ -91,6 +91,7 @@ var _shown_basis := Basis.IDENTITY
 var _fade_from: LightingPreset
 var _fade_from_basis := Basis.IDENTITY
 var _fade := 1.0                # 0..1; 1 = no cross-fade running
+var fade_seconds := FADE_SECONDS # longer while the weather turns by itself (scripts/climate/climate.gd)
 var _clock_tick := 0.0
 var _sky: Sky
 var _town_sky: Sky
@@ -488,6 +489,7 @@ func _start_fade() -> void:
 	_fade_from = _shown
 	_fade_from_basis = _shown_basis
 	_fade = 0.0
+	fade_seconds = FADE_SECONDS
 
 
 ## Where the sun is at `hours` on the clock: [elevation, azimuth] in degrees,
@@ -588,7 +590,7 @@ func _process(delta: float) -> void:
 	if running:
 		time_hours = fposmod(time_hours + delta / SECONDS_PER_HOUR, 24.0)
 	if _fade < 1.0:
-		_fade = minf(1.0, _fade + delta / FADE_SECONDS)
+		_fade = minf(1.0, _fade + delta / fade_seconds)
 		var t := _target()
 		if _fade >= 1.0:
 			_shown = t[0]

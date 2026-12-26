@@ -29,6 +29,7 @@ var _time_label: Label
 var _weather_buttons: Array[Button] = []
 var _quality_buttons: Array[Button] = []
 var _freeze: CheckBox
+var _weather_changes: CheckBox
 var _syncing := false
 
 
@@ -74,6 +75,20 @@ func setup(feel_menu: FeelMenu) -> void:
 		b.set_meta("weather", w)
 		_weather_buttons.append(b)
 		row.add_child(b)
+	if Climate.current:
+		row = _row(grid, "")
+		for w: String in ClimateLooks.KINDS:
+			var b := _small(ClimateLooks.KINDS[w]["label"], func() -> void: set_weather(w))
+			b.toggle_mode = true
+			b.set_meta("weather", w)
+			_weather_buttons.append(b)
+			row.add_child(b)
+		_weather_changes = CheckBox.new()
+		_weather_changes.text = "Changes by itself"
+		_weather_changes.toggled.connect(func(on: bool) -> void:
+			if not _syncing and Climate.current:
+				Climate.current.set_auto(on))
+		row.add_child(_weather_changes)
 	row = _row(grid, "Clock")
 	_freeze = CheckBox.new()
 	_freeze.text = "Freeze time"
@@ -165,10 +180,14 @@ func set_weather(w: String) -> void:
 	var p := _presets()
 	if p == null:
 		return
-	p.set("weather", w)
-	p.call("_show_target")
-	p.call("_sync_ui")
-	p.call("_save_settings")
+	if Climate.current:
+		Climate.current.choose(w)
+		p.call("_show_target")              # at once, even while paused
+	else:
+		p.set("weather", w)
+		p.call("_show_target")
+		p.call("_sync_ui")
+		p.call("_save_settings")
 	sync()
 
 
@@ -217,6 +236,8 @@ func sync() -> void:
 		for b in _weather_buttons:
 			b.set_pressed_no_signal(b.get_meta("weather", "") == p.get("weather"))
 		_freeze.set_pressed_no_signal(p.get("frozen"))
+	if _weather_changes and Climate.current:
+		_weather_changes.set_pressed_no_signal(Climate.current.auto)
 	for b in _quality_buttons:
 		b.set_pressed_no_signal(b.text.to_lower() == feel.main.get("quality"))
 	_syncing = false
