@@ -12,11 +12,11 @@ uniform bool flakes = false;
 uniform vec3 sky_light = vec3(0.4);
 
 varying vec3 world;
-varying vec2 around;                   // the way the cylinder runs here (x, z)
+varying vec2 around;                   // the way UV.x runs here (x, z)
 
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	around = normalize(vec2(-VERTEX.z, VERTEX.x));
+	around = normalize(vec2(VERTEX.z, -VERTEX.x));
 	NORMAL = vec3(0.0, 1.0, 0.0);
 }
 

@@ -35,6 +35,7 @@ Blender, Pillow, NumPy and gdtoolkit are build or test tools.
 | Sedan, wagon, pickup, hatchback, van, tow truck, police car and bus ([game/assets/cars](../game/assets/cars/)) | Original geometry from the [Blender scripts](../projects/07-traffic/README.md). No real make is copied. Lettering and badges ([liveries.py](../projects/07-traffic/liveries.py)) and the licence plates are invented. |
 | Engines, starters, doors, horns, wipers, signals, rain on the roof, voices in the school bus ([game/assets/cars/audio](../game/assets/cars/audio/)) | Cut by [sounds.py](../projects/07-traffic/sounds.py) from recordings by Joseph Sardin on [BigSoundBank](https://bigsoundbank.com) (CC0). |
 | Tyres on the road | Synthesised by [make_audio.py](../projects/07-traffic/make_audio.py). |
+| Rain, wind, thunder, dripping eaves, steps in snow and on wet tarmac ([game/assets/climate](../game/assets/climate/)) | Synthesised by [make_audio.py](../projects/08-climate/make_audio.py). |
 
 ## Materials and models already in the project
 

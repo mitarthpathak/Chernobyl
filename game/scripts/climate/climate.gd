@@ -287,7 +287,7 @@ func _ease(delta: float) -> void:
 	temperature = move_toward(temperature, _usual_temperature(), delta * 0.12)
 
 
-## Late October, 42 degrees north: 2 at dawn, 11 in the early afternoon.
+## Late autumn, 42 degrees north: 2 at dawn, 11 in the early afternoon.
 func _hour_temperature() -> float:
 	return 6.5 + 4.5 * cos((presets.time_hours - 14.5) / 24.0 * TAU)
 
@@ -457,7 +457,7 @@ func describe() -> String:
 	var from := fposmod(rad_to_deg(atan2(-wind.x, wind.y)), 360.0)
 	var names := ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
 	return "%s   %d \u00b0C   wind %d km/h from %s%s" % [KINDS[kind]["label"], roundi(temperature),
-		roundi(strength * strength * 6.5 + strength * 4.0), names[roundi(from / 45.0) % 8], "   changing" if auto else ""]
+		roundi(strength * strength * 3.2 + strength * 5.0), names[roundi(from / 45.0) % 8], "   changing" if auto else ""]
 
 
 # --- Settings, keys, menu ---------------------------------------------------------------------

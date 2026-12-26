@@ -12,8 +12,10 @@ copied from a real game or a real place.
 
 ## Time and weather
 
-Night, late autumn. Thick ground fog, cold and damp. No wind. Wet surfaces,
-bare trees, leaves on the ground. Visibility is 20 to 30 metres outdoors.
+Night, late autumn. Thick ground fog, cold and damp, hardly a breath of wind. Wet
+surfaces, thinning trees, leaves on the ground. Visibility is 20 to 30 metres
+outdoors. That is how the story looks; the town also knows other hours and
+[other weather](CLIMATE.md), always the weather of a cold November.
 
 ## Palette
 

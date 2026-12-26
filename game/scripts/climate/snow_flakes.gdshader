@@ -1,5 +1,5 @@
 // Snow close by: flakes that sink, swing and go with the wind, in a box round
-// the camera (snowfall.gd). None under a roof. INSTANCE_CUSTOM as in rain_drops.
+// the camera (precipitation.gd). None under a roof. INSTANCE_CUSTOM as in rain_drops.
 shader_type spatial;
 render_mode blend_mix, depth_draw_never, cull_disabled, shadows_disabled, specular_disabled, ambient_light_disabled;
 
