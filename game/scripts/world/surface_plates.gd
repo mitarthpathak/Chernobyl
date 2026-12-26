@@ -27,6 +27,7 @@ const ARCHITECTURE := {
 # Metres in one image and relief strength. The same plates are already
 # resident when the player approaches a streamed house.
 const ROOM_PLATES := {
+	"duck": [0.47, 0.74],
 	"rosehip": [1.36, 0.35],
 	"pinstripe": [1.16, 0.38],
 	"oak": [1.74, 0.72],
@@ -55,6 +56,7 @@ const ROOMS := {
 	"m_wood_dark": ["walnut", 1.0],
 	"m_trim_paint": ["eggshell", 2.0],
 	"m_door_paint": ["eggshell", 2.0],
+	"dwelling_home_tweed": ["duck", 0.53],
 	"dwelling_paper": ["rosehip", 1.0],
 	"dwelling_stripe": ["pinstripe", 1.0],
 	"dwelling_floor": ["oak", 5.0],

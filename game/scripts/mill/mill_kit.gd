@@ -45,7 +45,7 @@ const SETS := {
 	"machine": ["gen/machine_paint_green.png", "@bump", "", 1.4, Color(1.0, 1.0, 1.0), 0.6],
 	"plastic": ["plastic_dark_diff.png", "plastic_dark_nor.png", "plastic_dark_orm.png", 0.6, Color(1.0, 1.0, 1.0), 0.6],
 	"chrome": ["chrome_diff.png", "chrome_nor.png", "chrome_orm.png", 0.6, Color(0.9, 0.9, 0.9)],
-	"linen": ["gen/woven_cloth.png", "@bump", "", 0.8, Color(1.0, 0.98, 0.94), 0.95],
+	"privacy": ["gen/woven_cloth.png", "@bump", "", 0.8, Color(1.0, 0.98, 0.94), 0.95],
 	"cardboard": ["gen/cardboard_boxes_atlas.png", "@bump", "", 0.9, Color(1.0, 1.0, 1.0), 0.9],
 	# only the reception office and the ward (MillWing): the same paints and
 	# woods as the wing round them, tuned so each surface answers light in its
@@ -87,7 +87,7 @@ static func material(key: String) -> Material:
 		m.resource_name = "mill_" + key
 		var source: String = TEX + s[0]
 		var path := UserPhotos.surface_path(source)
-		if key == "linen" and UserPhotos.enabled() and UserPhotos.has_photo("curtain_hospital.png"):
+		if key == "privacy" and UserPhotos.enabled() and UserPhotos.has_photo("curtain_hospital.png"):
 			path = UserPhotos.USER + "curtain_hospital.png"
 		m.albedo_texture = load(path)
 		m.albedo_color = s[4]
@@ -101,7 +101,7 @@ static func material(key: String) -> Material:
 			m.orm_texture = load(TEX + s[2])
 		m.vertex_color_use_as_albedo = true
 		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-		if key in ["fabric", "linen"]:
+		if key in ["fabric", "privacy"]:
 			m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		if s.size() > 5:
 			m.roughness = s[5]
@@ -186,13 +186,15 @@ static func material(key: String) -> Material:
 			"phone_plastic":           # the desk phone's moulded ABS: smooth, a soft sheen
 				m.roughness = 0.38
 				m.metallic_specular = 0.5
-			"cotton":                  # the ward's pillows and sheets: white cotton, the weave only in the relief
-				m.albedo_color = Color(0.93, 0.93, 0.9)
-				m.normal_enabled = true
-				m.normal_texture = PhotoTextures.bump_normal(load(TEX + "gen/woven_cloth.png"), 2.0)
-				m.roughness = 0.9
+			"cotton", "linen":
+				# Only the hanging screens carry the curtain photograph. Laid
+				# fabric takes its folds from the geometry of the bed.
+				var fine := key == "cotton"
+				SurfacePlates.bind_maps(m, "duck", 0.32 if fine else 0.71)
+				m.albedo_color = Color(1.08, 1.08, 1.03) if fine else Color(0.81, 0.84, 0.87)
 				m.cull_mode = BaseMaterial3D.CULL_DISABLED
-				m.uv1_scale = Vector3(3.0, 3.0, 3.0)
+				var repeat := 1.68 if fine else 1.19
+				m.uv1_scale = Vector3(repeat, repeat, 1.0)
 			"paper":                   # loose sheets in the office: dead matte, a little light through them
 				m.roughness = 0.97
 				m.metallic_specular = 0.25

@@ -168,6 +168,14 @@ func _check_photo_selection() -> void:
 			path = UserPhotos.USER + UserPhotos.REPLACE.get(name, name)
 		selected = selected and m.albedo_texture.resource_path == path
 		selected = selected and m.normal_texture != null
+	var sheet := MillKit.material(MillWing.PILLOW_KEY) as StandardMaterial3D
+	var cover := MillKit.material(MillWing.BLANKET_KEY) as StandardMaterial3D
+	var screen := MillKit.material("privacy") as ORMMaterial3D
+	var cotton := sheet.normal_scale < cover.normal_scale
+	cotton = cotton and sheet.albedo_texture == cover.albedo_texture
+	cotton = cotton and cover.albedo_texture != screen.albedo_texture
+	var gathered := screen.albedo_texture.resource_path.get_file() == "curtain_hospital.png"
+	_result("curtain folds stay off the bedding", cotton and gathered == UserPhotos.enabled())
 	var absent := "res://no_matching_file.png"
 	selected = selected and UserPhotos.surface_path(absent) == absent
 	_result("mill photos match the selected library and keep their relief", selected)

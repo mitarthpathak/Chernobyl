@@ -316,6 +316,7 @@ func _finishes_match() -> bool:
 		"ceramic": ["porcelain", 1.0 / 0.86],
 		"ceiling": ["limewash", 2.4 / 2.0],
 		"home_walnut": ["walnut", 1.0 / 0.94],
+		"home_tweed": ["duck", 0.53 / 0.47],
 	}
 	for key in pairs:
 		var m := homes.library.finish(key, 0)

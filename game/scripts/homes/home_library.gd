@@ -28,7 +28,6 @@ const MATERIALS := {
 	# Colour, detail set, roughness, metal, UV scale.
 	"home_oak": ["cabinet_diff.jpg", WOOD, 0.46, 0, 1.0],
 	"home_pine": ["wood_mid_diff.jpg", WOOD, 0.6, 0, 1.0],
-	"home_tweed": ["woven_cloth", CLOTH, 0.93, 0, 1.0],
 	"home_check": ["fabric_pattern_05_diff_2k.jpg", CLOTH, 0.8, 0, 1.0],
 	"home_linen": ["fabric_curtain_diff.jpg", CLOTH, 0.89, 0, 1.0],
 	"home_soft": ["fabric_pillow_diff.jpg", CLOTH, 0.91, 0, 1.0],
@@ -159,6 +158,8 @@ func _material(key: String) -> StandardMaterial3D:
 	m.resource_name = "dwelling_" + key
 	m.vertex_color_use_as_albedo = true
 	if SurfacePlates.interior(m):
+		if key == "home_tweed":
+			m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		return m
 	var spec: Array = MATERIALS[key]
 	m.albedo_texture = _texture(spec[0])

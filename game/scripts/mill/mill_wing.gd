@@ -710,7 +710,7 @@ static func privacy_curtain(f: MillKit, a: Vector3, b: Vector3, track_y: float, 
 			# folds to one side of the track only, away from what stands beside it
 			row.append(start + dir * along + side * (sin(phase) * depth - amp * 1.35 + sway) + Vector3(0, y - track_y, 0))
 		rows.append(row)
-	f.sheet("linen", rows, Vector2(0.5, 0.5), col)
+	f.sheet("privacy", rows, Vector2(0.5, 0.5), col)
 	# a hem band and a reinforced head tape, a shade darker
 	for edge: Array in [[head + 0.03, head - 0.03], [hem + 0.035, hem]]:
 		var band := []
@@ -725,7 +725,7 @@ static func privacy_curtain(f: MillKit, a: Vector3, b: Vector3, track_y: float, 
 				var depth := amp * (1.0 + 0.35 * t) * (0.75 + 0.25 * sin(u * 7.0 + seed)) + 0.002
 				row.append(start + dir * along + side * (sin(phase) * depth - amp * 1.35 + 0.05 * t * t * u) + Vector3(0, y - track_y, 0))
 			band.append(row)
-		f.sheet("linen", band, Vector2(0.5, 0.5), col.darkened(0.12))
+		f.sheet("privacy", band, Vector2(0.5, 0.5), col.darkened(0.12))
 	# rings: on the cloth at each crest, then spaced out along the empty track
 	var crest := 0.25
 	while crest * wl < used:
