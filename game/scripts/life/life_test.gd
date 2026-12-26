@@ -41,6 +41,8 @@ static func run(world: Node3D) -> void:
 		_ways(folk)
 		_route(traffic)
 		_ten_minutes(traffic)
+		for d in traffic.drives:
+			d.v = 0.0                             # (they stand still while people are watched: nobody waits for them)
 		_two_minutes(folk)
 		_player_in_the_road(traffic, player)
 	_player_on_the_pavement(folk, player)
@@ -204,13 +206,16 @@ static func _ten_minutes(traffic: StreetTraffic) -> void:
 	var touching := {}
 	var still := {}
 	var longest := {}
-	var solids: Array = traffic.drives.map(func(d): return d.car) + traffic.parked
+	var where := {}
+	var solids: Array = traffic.drives.map(func(d): return d.car) + traffic.parked + [traffic.mine]
 	for i in int(600.0 / TICK):
 		for d in traffic.drives:
 			if not d.resting:
 				traffic.drive(d, TICK)
 				still[d] = 0.0 if d.v > 0.05 else still.get(d, 0.0) + TICK
-				longest[d] = maxf(longest.get(d, 0.0), still[d])
+				if still[d] > longest.get(d, 0.0):
+					longest[d] = still[d]
+					where[d] = "%s at %.0f, %.0f, for a %s" % [d.car.name, d.car.position.x, d.car.position.z, d.blocker]
 		if i % 5 == 0:
 			for a in traffic.drives.size():
 				for b in range(a + 1, solids.size()):
@@ -220,7 +225,7 @@ static func _ten_minutes(traffic: StreetTraffic) -> void:
 	say(touching.is_empty(), "ten minutes without a touch %s" % [touching if touching else ""])
 	say(traffic.laps >= 9, "%d times round between %d cars" % [traffic.laps, traffic.drives.size()])
 	var worst: float = longest.values().max()
-	say(worst < 45.0, "nobody stood longer than %.0f s" % worst)
+	say(worst < 45.0, "nobody stood longer than %.0f s (%s)" % [worst, "; ".join(where.values())])
 
 
 ## One tick in somebody's life, body and all.
@@ -267,7 +272,7 @@ static func _two_minutes(folk: Townsfolk) -> void:
 	say(about >= 15, "%d people about at one o'clock" % about)
 	say(idle.size() <= 4, "in two and a half minutes they get on with their day; still at the same thing: %s" % [idle])
 	var most: float = walked.values().max()
-	say(most > 60.0, "the farthest walk was %.0f m" % most)
+	say(most > 60.0, "the farthest walk was %.0f m, by %s" % [most, walked.find_key(most).who])
 	for p in folk.people:
 		if p.visible and p.stops.size() == 1 and walked[p] > 0.6:
 			say(false, "%s should have kept their place, not walked %.1f m" % [p.who, walked[p]])

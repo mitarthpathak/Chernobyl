@@ -22,7 +22,10 @@ godot --path game -- --world=town
 
 Start at 14 Ashgrove. Turn right at the gate for the market and the
 school. Press **E** at a neighbour's door, a light switch or a marked
-object on a hall shelf.
+object on a hall shelf. Or at a neighbour: they talk.
+
+The red car at the gate is yours. **E** gets in, WASD drives, **V** changes
+the view. **F5** changes the weather.
 
 [Walking map](docs/bigger-world/walk.svg) · [Controls](game/README.md) ·
 [Bigger World changes and screenshots](docs/CHANGELOG_BIGGER_WORLD.md)

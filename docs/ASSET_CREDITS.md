@@ -32,8 +32,9 @@ Blender, Pillow, NumPy and gdtoolkit are build or test tools.
 | Coughs, a yawn, broom, rake, newspaper and fire ([game/assets/life/audio](../game/assets/life/audio/)) | Cut by [sounds.py](../projects/11-street-things/sounds.py) from recordings by Joseph Sardin on [BigSoundBank](https://bigsoundbank.com) (CC0). |
 | Animals ([game/assets/animals](../game/assets/animals/)): deer, dog, cats, rabbit, squirrel, owls, crow, sparrow, pigeon, and their voices | Models by Eseyeyo, rhcreations, Dakota.Hinkle, sbastuff, cmp_innovation_studio, zixisun51, hendrikReyneke and JonoFen from Sketchfab, all [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/); sounds from [BigSoundBank](https://bigsoundbank.com) (CC0) and the National Park Service (public domain). Every model with its link and what was changed: [CREDITS.md](../game/assets/animals/CREDITS.md). |
 | Pumpkins, lanterns, corn, hay, scarecrows, mums ([game/assets/autumn](../game/assets/autumn/)) | Original geometry and picture from the [Blender script](../projects/10-autumn/build.py) and [textures.py](../projects/10-autumn/textures.py). The sound of a pumpkin breaking is cut from recordings on [BigSoundBank](https://bigsoundbank.com) (CC0). |
-| Sedan, wagon and pickup ([game/assets/cars](../game/assets/cars/)) | Original geometry from the [Blender script](../projects/07-traffic/build.py). No real make is copied. The licence plates reuse the town's invented ones. |
-| Engine, tyre and horn sounds | Synthesised by [make_audio.py](../projects/07-traffic/make_audio.py). |
+| Sedan, wagon, pickup, hatchback, van, tow truck, police car and bus ([game/assets/cars](../game/assets/cars/)) | Original geometry from the [Blender scripts](../projects/07-traffic/README.md). No real make is copied. Lettering and badges ([liveries.py](../projects/07-traffic/liveries.py)) and the licence plates are invented. |
+| Engines, starters, doors, horns, wipers, signals, rain on the roof, voices in the school bus ([game/assets/cars/audio](../game/assets/cars/audio/)) | Cut by [sounds.py](../projects/07-traffic/sounds.py) from recordings by Joseph Sardin on [BigSoundBank](https://bigsoundbank.com) (CC0). |
+| Tyres on the road | Synthesised by [make_audio.py](../projects/07-traffic/make_audio.py). |
 
 ## Materials and models already in the project
 

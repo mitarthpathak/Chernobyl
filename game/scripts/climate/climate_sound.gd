@@ -10,6 +10,7 @@ const LOOPS := ["rain_light", "rain_heavy", "rain_roof", "drips", "wind_low", "w
 const SILENT := -60.0
 
 var shelter := 0.0                   # 0 in the open .. 1 indoors, eased
+var in_car := false                  # a car's roof sounds of itself (life/my_car.gd), not like a house
 
 var _loops := {}
 var _bus := -1
@@ -60,7 +61,7 @@ func update(delta: float, covered: float, rain: float, snowing: float, flow: flo
 	var blow := clampf((strength - 0.7) / 2.3, 0.0, 1.0)
 	_level(delta, "rain_light", 0.55 * smoothstep(0.02, 0.35, rain) * (1.0 - 0.6 * smoothstep(0.5, 1.0, rain)) * out)
 	_level(delta, "rain_heavy", 0.85 * smoothstep(0.30, 1.0, rain) * out)
-	_level(delta, "rain_roof", 0.60 * smoothstep(0.05, 1.0, rain) * smoothstep(0.35, 1.0, shelter))
+	_level(delta, "rain_roof", 0.0 if in_car else 0.60 * smoothstep(0.05, 1.0, rain) * smoothstep(0.35, 1.0, shelter))
 	_level(delta, "drips", 0.50 * smoothstep(0.02, 0.5, flow) * (1.0 - 0.7 * smoothstep(0.4, 0.9, rain)) * (0.45 + 0.55 * out))
 	_level(delta, "wind_low", (0.10 * strength + 0.75 * blow * (0.45 + 0.75 * gust)) * out * hush)
 	_level(delta, "wind_high", 0.65 * blow * blow * (0.25 + 1.1 * gust) * out)

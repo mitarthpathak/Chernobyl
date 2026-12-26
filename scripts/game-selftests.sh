@@ -35,6 +35,7 @@ tests=(
   "physics|--world=town --physics-selftest"
   "feel|--world=town --feel-selftest"
   "life|--world=town --life-selftest"
+  "cars|--world=town --no-title --cars-selftest"
   "climate|--world=town --climate-selftest"
   "wildlife|--world=town --wildlife-selftest"
   "autumn|--world=town --autumn-selftest"

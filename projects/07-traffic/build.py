@@ -1,6 +1,9 @@
-"""Three running cars of the 1990s: a sedan, a station wagon and a pickup.
+"""The cars of the town: a sedan, a wagon, a hatchback, a pickup, a van, and what
+is made out of them for work: a police cruiser and a tow truck. bus.py builds
+the bus with the same tools.
 
-    blender -b --python projects/07-traffic/build.py             # all three
+    python3 projects/07-traffic/liveries.py                      # the lettering first
+    blender -b --python projects/07-traffic/build.py             # all of them
     blender -b --python projects/07-traffic/build.py -- sedan    # one
 
 No real make, no badges. Writes game/assets/cars/<kind>.glb and keeps the
@@ -15,6 +18,9 @@ by their shut lines, laid on the skin.
 Axes: +X forward, +Y left, +Z up, the origin on the road under the middle.
 Vertex colour: red is where road dirt gathers, green is ambient occlusion.
 Wheels are their own objects (wheel_fl, _fr, _rl, _rr), centred on the hub.
+So are the two wipers and the steering wheel (`helm`): each turns about its own
+upright axis. Lamps on the left and right have materials of their own
+(tail_l, tail_r, amber_l, amber_r), so that a car can signal.
 """
 
 import math
@@ -27,9 +33,14 @@ import bpy
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.modules.setdefault("build", sys.modules[__name__])   # bus.py says `from build import Car`, whoever started this
+from dress import dress                                  # noqa: E402  what a car carries for its work
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 OUT = ROOT / "game/assets/cars"
+SIGNS = OUT / "liveries.png"                                     # liveries.py; the .glb only keeps the material's name
 
 WHEEL = 0.318
 TREAD = 0.20
@@ -55,7 +66,20 @@ PICKUP = dict(
     top=((-2.62, 1.03), (-2.55, 1.05), (-1.2, 1.055), (-0.6, 1.06), (0.2, 1.06), (0.9, 1.055), (1.6, 1.01), (2.2, 0.955), (2.42, 0.90)),
     side=((-0.72, -0.56, "paint"), (-0.60, -0.47, "seal"), (-0.58, -0.455, "glass"), (0.72, 0.27, "seal"), (0.745, 0.285, "paint"), (0.88, 0.37, None)),
     roof=1.68, doors=((0.80, "front"), (-0.52, "mid")), rows=1, bed=(-2.45, -0.83), tub=(-0.62, 0.86))
-KINDS = {"sedan": SEDAN, "wagon": WAGON, "pickup": PICKUP}
+HATCH = dict(
+    length=(-1.93, 1.98), width=1.66, axles=(-1.16, 1.24), arch=0.345, sill=0.195, wheel=0.288, front=0.80, back=-0.75, seat=-0.10,
+    top=((-1.93, 0.90), (-1.82, 0.945), (-1.3, 0.965), (-0.6, 0.955), (0.1, 0.94), (0.8, 0.915), (1.35, 0.855), (1.80, 0.78), (1.98, 0.70)),
+    side=((-1.80, -1.42, "paint"), (-1.60, -1.27, "seal"), (-1.58, -1.255, "glass"), (-0.62, -0.60, "seal"), (-0.60, -0.58, "pillar"),
+          (-0.52, -0.50, "seal"), (-0.50, -0.48, "glass"), (0.66, 0.10, "seal"), (0.685, 0.115, "paint"), (0.80, 0.20, None)),
+    roof=1.40, doors=((0.71, "front"), (-0.56, "mid")), rows=2, bed=None, tub=(-1.55, 0.78))
+VAN = dict(
+    length=(-2.66, 2.46), width=1.98, axles=(-1.62, 1.74), arch=0.40, sill=0.31, lift=0.05, tumble=0.115, front=1.62, back=-2.2, seat=0.62,
+    top=((-2.66, 1.05), (-2.55, 1.065), (-1.2, 1.07), (0.6, 1.07), (1.2, 1.065), (1.75, 1.04), (2.2, 0.985), (2.46, 0.915)),
+    side=((-2.635, -2.565, "paint"), (0.40, 0.39, "seal"), (0.42, 0.41, "glass"), (1.42, 0.93, "seal"), (1.445, 0.945, "paint"), (1.58, 1.03, None)),
+    roof=2.06, doors=((1.49, "front"), (0.33, "mid")), rows=1, bed=None, tub=(-2.45, 1.52))
+KINDS = {"sedan": SEDAN, "wagon": WAGON, "pickup": PICKUP, "hatch": HATCH, "van": VAN,
+         "cruiser": dict(SEDAN, style="sedan"), "tow": dict(PICKUP, style="pickup")}
+SWEEP = math.radians(82)                 # what the wipers cover; street_car.gd knows it too
 
 
 def smooth(a, b, x):
@@ -86,10 +110,16 @@ class Car:
     def __init__(self, kind):
         self.kind = kind
         self.s = KINDS[kind]
+        self.style = self.s.get("style", kind)
+        self.wheel = self.s.get("wheel", WHEEL)
         self.lift = self.s.get("lift", 0.0)
         self.tail, self.nose = self.s["length"]
         self.half = self.s["width"] / 2
         self.parts = []
+        self.loose = []                                          # what the game moves by itself
+        self.k = min(self.half / 0.90, 1.0)
+        self.tall = self.style in ("pickup", "van")
+        self.pose = {}
         self.mats = {}
 
     # --- the skin's shape ----------------------------------------------------
@@ -98,9 +128,10 @@ class Car:
 
     def plan(self, x):
         """Half width at the widest line: straight flanks, drawn in at both ends."""
-        front = max(0.0, x - 0.95) / (self.nose - 0.95)
-        back = max(0.0, -0.95 - x) / (-0.95 - self.tail)
-        return self.half * (1 - 0.085 * front**2.4 - 0.065 * back**2.6)
+        a, b = self.s.get("front", 0.95), self.s.get("back", -0.95)
+        front = max(0.0, x - a) / (self.nose - a)
+        back = max(0.0, b - x) / (b - self.tail)
+        return self.half * (1 - 0.085 * front**2.4 - (0.065 if self.style != "van" else 0.012) * back**2.6)
 
     def side(self, x, z):
         """y of the flank at height z: full at the waist, tucked under and in above."""
@@ -125,27 +156,36 @@ class Car:
         b = smooth(self.tail + 0.55, self.tail, x)
         q = min(abs(y) / self.half, 1.0)
         x -= f * (0.15 * q**2.6 + 0.10 * (z - 0.55))
-        x += b * (0.15 * q**2.6 + (0.02 if self.s["bed"] else 0.09) * (z - 0.60))
+        x += b * ((0.15 if self.style != "van" else 0.035) * q**2.6 + (0.02 if self.tall else 0.09) * (z - 0.60))
         return Vector((x, y, z))
 
     # --- materials and parts -----------------------------------------------------
     def mat(self, name):
         if name not in self.mats:
             m = bpy.data.materials.new(name)
+            base = name.rsplit("_", 1)[0] if name.endswith(("_l", "_r")) else name
             looks = {
                 "paint": ((0.10, 0.17, 0.20), 0.35, 0.28), "glass": ((0.03, 0.04, 0.04), 0.0, 0.05), "black": ((0.018, 0.018, 0.018), 0.0, 0.62),
-                "chrome": ((0.72, 0.72, 0.72), 1.0, 0.16), "gap": ((0.004, 0.004, 0.004), 0.0, 0.9), "under": ((0.012, 0.011, 0.010), 0.0, 0.95),
+                "chrome": ((0.72, 0.72, 0.72), 1.0, 0.16), "mirror": ((0.80, 0.82, 0.83), 1.0, 0.04), "gap": ((0.004, 0.004, 0.004), 0.0, 0.9), "under": ((0.012, 0.011, 0.010), 0.0, 0.95),
                 "cloth": ((0.115, 0.105, 0.10), 0.0, 0.92), "dash": ((0.035, 0.034, 0.034), 0.0, 0.7), "tyre": ((0.016, 0.016, 0.016), 0.0, 0.88),
                 "steel": ((0.38, 0.38, 0.38), 0.85, 0.42), "lens": ((0.85, 0.88, 0.9), 0.0, 0.06), "bulb": ((1, 0.93, 0.8), 0.0, 0.3),
                 "tail": ((0.30, 0.006, 0.006), 0.0, 0.12), "amber": ((0.75, 0.22, 0.01), 0.0, 0.15), "reverse": ((0.75, 0.75, 0.72), 0.0, 0.15),
-                "plate": ((0.75, 0.75, 0.70), 0.0, 0.5),
-            }[name]
+                "plate": ((0.75, 0.75, 0.70), 0.0, 0.5), "sign": ((0.8, 0.8, 0.8), 0.0, 0.45), "white": ((0.8, 0.8, 0.78), 0.0, 0.4),
+                "red": ((0.5, 0.01, 0.01), 0.0, 0.12), "blue": ((0.01, 0.03, 0.55), 0.0, 0.12), "beacon": ((0.85, 0.32, 0.01), 0.0, 0.12),
+                "lining": ((0.42, 0.47, 0.40), 0.0, 0.6), "gauge": ((0.5, 0.5, 0.5), 0.0, 0.5), "rubber": ((0.03, 0.03, 0.03), 0.0, 0.8), "deck": ((0.09, 0.09, 0.09), 0.3, 0.75), "yellow": ((0.75, 0.46, 0.02), 0.0, 0.5),
+            }[base]
             p = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
             p.inputs["Base Color"].default_value = (*looks[0], 1)
             p.inputs["Metallic"].default_value = looks[1]
             p.inputs["Roughness"].default_value = looks[2]
             if name in ("glass", "lens"):
                 p.inputs["Alpha"].default_value = 0.35
+            if name in ("sign", "gauge") and SIGNS.exists():
+                nodes = m.node_tree.nodes
+                pic = nodes.new("ShaderNodeTexImage")
+                pic.image = bpy.data.images.load(str(SIGNS), check_existing=True)
+                m.node_tree.links.new(pic.outputs[0], p.inputs["Base Color"])
+                m.node_tree.links.new(pic.outputs[1], p.inputs["Alpha"])
             m.use_backface_culling = True
             self.mats[name] = m
         return self.mats[name]
@@ -163,6 +203,7 @@ class Car:
         for p in me.polygons:
             p.use_smooth = True
         me.set_sharp_from_angle(angle=math.radians(angle))
+        ob["sharp"] = angle
         self.parts.append(ob)
         return ob
 
@@ -209,6 +250,7 @@ class Car:
         m.material_mode = "TRANSFER"
         with bpy.context.temp_override(object=ob, active_object=ob):
             bpy.ops.object.modifier_apply(modifier="cut")
+        ob.data.set_sharp_from_angle(angle=math.radians(ob["sharp"]))        # the new edges as well
         if not keep:
             self.parts.remove(tool)
             bpy.data.objects.remove(tool)
@@ -252,21 +294,25 @@ class Car:
         for a, b in zip(rings, rings[1:]):
             for k in range(m):
                 bm.faces.new((a[k], a[(k + 1) % m], b[(k + 1) % m], b[k]))
-        half = len(self.section(0.0))
-        for ring in (rings[0], rings[-1]):                       # ends: bands across, so they follow the bow
-            for k in range(half - 1):
-                a, b = ring[k], ring[k + 1]
-                c, d = ring[(m - k - 1) % m], ring[(m - k) % m]
-                quad = [v for i, v in enumerate((a, b, c, d)) if v not in (a, b, c, d)[:i]]
-                if len(quad) > 2:
-                    bm.faces.new(quad)
+        across = 16
+        for ring, x in ((rings[0], xs[0]), (rings[-1], xs[-1])):   # the ends curve in plan like everything that hangs on them
+            rows = []
+            for k, (y, z) in enumerate(self.section(x)):
+                a, b = ring[k], ring[(m - k) % m]
+                rows.append([a] if a is b else [a] + [bm.verts.new(self.bow((x, y * (1 - 2 * i / across), z))) for i in range(1, across)] + [b])
+            for r0, r1 in zip(rows, rows[1:]):
+                for i in range(across):
+                    quad = [r0[min(i, len(r0) - 1)], r0[min(i + 1, len(r0) - 1)], r1[min(i + 1, len(r1) - 1)], r1[min(i, len(r1) - 1)]]
+                    quad = [v for j, v in enumerate(quad) if v not in quad[:j]]
+                    if len(quad) > 2:
+                        bm.faces.new(quad)
         body = self.add("skin", bm, ["paint", "under", "black", "chrome"], 32)
 
         for i, axle in enumerate(self.s["axles"]):
             for side in (-1, 1):
                 bm = bmesh.new()
                 bmesh.ops.create_cone(bm, cap_ends=True, segments=48, radius1=self.s["arch"], radius2=self.s["arch"], depth=0.62,
-                                      matrix=Matrix.Translation((axle, side * (self.half - 0.03), WHEEL + self.lift)) @ Matrix.Rotation(math.pi / 2, 4, "X"))
+                                      matrix=Matrix.Translation((axle, side * (self.half - 0.03), self.wheel + self.lift)) @ Matrix.Rotation(math.pi / 2, 4, "X"))
                 self.cut(body, self.add("well", bm, "under"))
         a, b = self.s["tub"]
         self.cut(body, self.box("tub", (a, -self.half + 0.13, 0.30 + self.lift), (b, self.half - 0.13, 1.30), "dash", 0.05, 2, warp=False))
@@ -275,25 +321,50 @@ class Car:
             self.cut(body, self.box("bed", (a, -self.half + 0.11, 0.62 + self.lift), (b, self.half - 0.11, 1.40), "paint", 0.02, 2, warp=False))
         z = self.lamp_z()
         for side in (-1, 1):
-            y0, y1 = sorted((side * 0.475, side * 0.755))
+            y0, y1 = sorted((side * 0.475 * self.k, side * 0.755 * self.k))
             self.cut(body, self.box("pocket", (self.nose - 0.13, y0, z[0]), (self.nose + 0.3, y1, z[1]), "chrome", warp=False))
-        self.cut(body, self.box("mouth", (self.nose - 0.10, -0.44, z[0] + 0.004), (self.nose + 0.3, 0.44, z[1] - 0.004), "gap", warp=False))
+        self.cut(body, self.box("mouth", (self.nose - 0.10, -0.44 * self.k, z[0] + 0.004), (self.nose + 0.3, 0.44 * self.k, z[1] - 0.004), "gap", warp=False))
         return body
+
+    def corner(self, x, d, z):
+        """On the skin at an end of the car, d metres on from where its corner begins to turn (below 0: still on the end)."""
+        r, rim, s = 0.05, 0.048, 1 if x > 0 else -1
+        a = max(d, 0.0) / (0.9 * r)
+        gone, inset = (r * (1 - math.cos(a)), 0.8 * r * (1 - math.sin(a))) if a < math.pi / 2 else (r + max(d, 0.0) - 0.45 * math.pi * r, 0.0)
+        at = x - s * gone
+        over = min(max(z - (self.top(at) - inset - rim), 0.0) / rim, 1.0)
+        return at, self.side(at, z) - inset - rim * (1 - math.sqrt(1 - over * over)) + min(d, 0.0), z
 
     def lamp_z(self):
         t = self.top(self.nose)
-        return (t - 0.165, t - 0.048) if not self.s["bed"] else (t - 0.235, t - 0.085)
+        return (t - 0.165, t - 0.048) if not self.tall else (t - 0.235, t - 0.085)
 
     def belt(self, x):
         """Where the cabin's side stands on the skin: (y, z)."""
         z = self.top(x) - 0.012
-        return self.side(x, self.top(x) - 0.05) - 0.048, z
+        return self.side(x, self.top(x) - 0.05) - (0.048 if self.style != "van" else 0.015), z
 
     def rail(self, x):
         front, back = self.s["side"][-1][1], self.s["side"][0][1]
         t = (x - back) / (front - back)
-        fall = 0.055 * smooth(0.55, 1.0, t) + (0.05 if self.kind != "wagon" else 0.02) * smooth(0.45, 0.0, t)
-        return self.half - 0.245 - 0.02 * smooth(0.6, 0.0, t), self.s["roof"] - 0.055 - fall
+        fall = 0.055 * smooth(0.55, 1.0, t) + (0.05 if self.style not in ("wagon", "van") else 0.02) * smooth(0.45, 0.0, t)
+        return self.half - self.s.get("tumble", 0.245) - 0.02 * smooth(0.6, 0.0, t), self.s["roof"] - 0.055 - fall
+
+    def flank(self, xb, xr, v, s):
+        """The side of the cabin, from the belt (v = 0) to the roof rail (1)."""
+        yb, zb = self.belt(xb)
+        yr, zr = self.rail(xr)
+        bulge = 0.028 * math.sin(math.pi * v)
+        return Vector((xb + (xr - xb) * v, s * (yb + (yr - yb) * v + bulge), zb + (zr - zb) * v))
+
+    def above(self, xb, v, s, out=0.002):
+        """The same, for any place along the belt."""
+        side = self.s["side"]
+        for (b0, r0, _), (b1, r1, _) in zip(side, side[1:]):
+            if b0 <= xb <= b1:
+                p = self.flank(xb, r0 + (r1 - r0) * (xb - b0) / (b1 - b0), v, s)
+                return Vector((p.x, p.y + s * out, p.z))
+        raise ValueError(xb)
 
     def cabin(self):
         """Pillars, side glass, roof, windshield and rear window."""
@@ -323,11 +394,7 @@ class Car:
                         f = bm.faces.new((vert(i, j), vert(i + 1, j), vert(i + 1, j + 1), vert(i, j + 1)))
                         f.material_index = k
 
-        def flank(xb, xr, v, s):
-            yb, zb = self.belt(xb)
-            yr, zr = self.rail(xr)
-            bulge = 0.028 * math.sin(math.pi * v)
-            return Vector((xb + (xr - xb) * v, s * (yb + (yr - yb) * v + bulge), zb + (zr - zb) * v))
+        flank = self.flank
 
         def kind_at(i, j):
             what, frame = kinds[i], j in (0, len(vs) - 2)
@@ -365,13 +432,15 @@ class Car:
                     p = flank(xb, xr, v, 1)
                     top = roof[-1 if sign > 0 else 0][0]
                     # the middle of the pane stands further out than its sides
-                    out = (0.17 * (1 - v) + 0.055 * v) * (1 - abs(t) ** 2.3) * (1.0 if sign > 0 else 0.62)
+                    out = (0.17 * (1 - v) + 0.055 * v) * (1 - abs(t) ** 2.3) * (1.0 if sign > 0 else (0.62 if self.style != "van" else 0.10))
                     z = p.z + (0.022 * (1 - v) + (self.s["roof"] - (self.s["roof"] - 0.055 - top.z) * 0.75 - top.z) * v) * (1 - abs(t) ** 3.2)
                     line.append(Vector((p.x + sign * out, p.y * math.copysign(abs(t) ** (1 - 0.1 * v), t), z)))
                 grid.append(line)
 
             def choose(i, j):
                 c, r = min(i, len(cols) - 2 - i), min(j, len(rows) - 2 - j)
+                if self.style == "van" and sign < 0 and (rows[j] < 0.35 or max(abs(cols[i]), abs(cols[i + 1])) < 0.2 or c < 3):
+                    return 0                                     # two doors, each with its window
                 return 0 if j == len(rows) - 2 else (2 if c > 1 and r > 1 or (c > 1 and j == len(rows) - 3 and False) else 1)
             put(solid, grid, lambda i, j: k if (k := choose(i, j)) != 2 else None)
             put(panes, grid, lambda i, j: 0 if choose(i, j) == 2 else None)
@@ -421,6 +490,22 @@ class Car:
                 last = pair
         return self.add(name, bm, mat, 60, recalc=False)
 
+    def seam(self, points, s, width=0.0065, mat="gap"):
+        """A shut line through points already on the side of the car."""
+        bm = bmesh.new()
+        last = None
+        for i, p in enumerate(points):
+            d = (points[min(i + 1, len(points) - 1)] - points[max(i - 1, 0)]).normalized()
+            n = d.cross(Vector((0, s, 0))).normalized() * width / 2
+            pair = [bm.verts.new(p - n), bm.verts.new(p + n)]
+            if last:
+                f = bm.faces.new((last[0], last[1], pair[1], pair[0]))
+                f.normal_update()
+                if f.normal.y * s < 0:
+                    f.normal_flip()
+            last = pair
+        return self.add("seam", bm, mat, 60, recalc=False)
+
     def lid(self, x, y):
         zt = self.top(x)
         y2 = self.side(x, zt - 0.048) - 0.048
@@ -436,7 +521,7 @@ class Car:
             if which == "rear":                   # the back door is cut round the wheel
                 axle, r = self.s["axles"][0], self.s["arch"] + 0.085
                 a0 = math.acos(min((x - axle) / r, 1.0))
-                zc = WHEEL + self.lift
+                zc = self.wheel + self.lift
                 a1 = math.asin((z0 - zc) / r)
                 path = [(x, top - (top - zc - r * math.sin(a0)) * t) for t in steps]
                 path += [(axle + r * math.cos(a0 + (a1 - a0) * t), zc + r * math.sin(a0 + (a1 - a0) * t)) for t in steps[1:]]
@@ -444,14 +529,22 @@ class Car:
                 path = [(x + (0.018 * math.sin(math.pi * t) if which == "front" else 0.0), top - (top - z0) * t) for t in steps]
             self.ribbon("gap_door", path, 0.0065)
         first, last = self.s["doors"][0][0], self.s["doors"][-1][0]
-        end = last if self.s["bed"] else -0.80
+        end = last if self.s["bed"] or self.style in ("hatch", "van") else -0.80
         self.ribbon("gap_sill", [(first + (end - first) * t, z0) for t in steps], 0.0065)
         # hood: along the tops of the fenders, and across at the nose
         cowl = self.s["side"][-1][0] + 0.06
         self.ribbon("gap_hood", [(cowl + (self.nose - 0.10 - cowl) * t, self.side(cowl + (self.nose - 0.10 - cowl) * t, 0.75) - 0.115, "top") for t in steps], 0.007)
-        if self.kind == "sedan":
+        if self.style == "sedan":
             a, b = self.tail + 0.05, self.s["side"][0][0] - 0.10
             self.ribbon("gap_trunk", [(a + (b - a) * t, self.side(-1.9, 0.75) - 0.125, "top") for t in steps], 0.007)
+        if self.style == "van":
+            for x in (0.33, 0.12, -1.08):          # the doors go on up beside the windows
+                for s in (1, -1) if x > 0.2 else (-1,):
+                    self.seam([self.above(x, 0.93 * t, s) for t in steps], s)
+            for x in (0.12, -1.08):
+                self.seam([Vector((x, -self.side(x, z) - 0.0015, z)) for z in (z0 + (self.top(x) - 0.05 - z0) * t for t in steps)], -1)
+            for z in (z0, None):
+                self.seam([Vector((x, -self.side(x, z) - 0.0015, z)) if z else self.above(x, 0.93, -1) for x in (-1.08 + 1.2 * t for t in steps)], -1)
         if not self.s["bed"]:                      # fuel door
             x, z, r = self.s["axles"][0] - 0.28, 0.83, 0.075
             ring = [(x + r * max(-1, min(1, 1.25 * math.cos(a))), z + r * max(-1, min(1, 1.25 * math.sin(a)))) for a in (k * math.tau / 24 for k in range(25))]
@@ -459,7 +552,7 @@ class Car:
         # rub strip, broken at the shut lines
         z = 0.56 + self.lift * 2
         spans = [(self.s["axles"][1] - self.s["arch"] - 0.05, first + 0.008), (first - 0.008, self.s["doors"][1][0] + 0.008)]
-        if len(self.s["doors"]) > 2:
+        if len(self.s["doors"]) > 2 or self.style in ("hatch", "van"):
             spans.append((self.s["doors"][1][0] - 0.008, self.s["axles"][0] + self.s["arch"] + 0.06))
         for a, b in spans:
             bm = bmesh.new()
@@ -478,7 +571,7 @@ class Car:
 
     def lips(self):
         """A rolled edge round each wheel opening."""
-        z0, r, zc = self.s["sill"] + 0.02, self.s["arch"], WHEEL + self.lift
+        z0, r, zc = self.s["sill"] + 0.02, self.s["arch"], self.wheel + self.lift
         prof = ((-0.012, -0.03), (-0.004, 0.006), (0.004, 0.0115), (0.014, 0.0115), (0.026, 0.006), (0.040, -0.002))    # out from the edge, off the skin
         for axle in self.s["axles"]:
             a0 = math.asin((z0 - zc) / r)
@@ -511,11 +604,12 @@ class Car:
         path = []
         for i in range(41):
             a = -math.pi / 2 + math.pi * i / 40
-            c, d = abs(math.cos(a)) ** (2 / 5.4), math.copysign(abs(math.sin(a)) ** (2 / 5.4), math.sin(a))
+            e = 2 / (18.0 if self.style == "van" and not front else 5.4)         # round the corners of the body it follows
+            c, d = abs(math.cos(a)) ** e, math.copysign(abs(math.sin(a)) ** e, math.sin(a))
             x = root + (tip - root) * c * (1 - 0.055 * d * d)
             along = min(max(s * x, self.tail), self.nose)
             path.append(Vector((x, d * (self.side(along, 0.50 + up) + 0.017), 0)))
-        chrome = self.kind == "pickup"
+        chrome = self.style in ("pickup", "van")
         profile = [(-0.09, 0.575), (-0.018, 0.572), (-0.004, 0.560), (0.0, 0.535), (0.0, 0.485), (-0.004, 0.462), (-0.004, 0.430), (-0.010, 0.395), (-0.030, 0.375),
                    (-0.038, 0.330), (-0.075, 0.255), (-0.14, 0.235)]
         if chrome:
@@ -536,6 +630,9 @@ class Car:
                 f = bm.faces.new((ring[k], ring[k + 1], a[k + 1], a[k]))
                 f.material_index = 1
         self.add("bumper_" + ("front" if front else "rear"), bm, ["paint", "black", "chrome"], 40)
+        if not chrome:                                           # the skin ends above it: nothing may show through the moulding
+            x0, x1 = sorted((s * (root + 0.012), s * (tip + 0.3)))
+            self.cut(next(o for o in self.parts if o.name.startswith("skin")), self.box("behind", (x0, -1.5, -0.2), (x1, 1.5, 0.553 + up), "under", warp=False))
         x = s * (tip + 0.004)
         z = 0.415 + up if front else (0.70 + up * 0.6 if not self.s["bed"] else 0.50 + up)
         if front or self.s["bed"]:
@@ -557,32 +654,82 @@ class Car:
         self.add("plate", bm, "plate", recalc=False)
         self.box("plate_back", (min(x - s * 0.02, x), -0.158, z - 0.082), (max(x - s * 0.02, x), 0.158, z + 0.082), "black", 0.004, 1, warp=False)
 
-    def patch(self, name, x, ys, zs, mat, out=0.0, ribs=0, depth=0.0, wrap=0.0):
-        """A lens lying on an end of the car, over y and z ranges; `ribs` mould it, `wrap` turns it round the corner."""
+    def patch(self, name, x, ys, zs, mat, out=0.0, ribs=0, depth=0.0, wrap=None):
+        """A lens on an end of the car, over y and z ranges; `ribs` mould it. With `wrap` it goes on
+        round the corner, that many metres past where the corner begins, whatever the second y says."""
         s = 1 if x > 0 else -1
         bm = bmesh.new()
+        layer = bm.loops.layers.uv.new("UVMap")                 # where on the lens: the bulb is behind its middle
         n, m = max(12, ribs * 6), 6
+        if wrap is not None:
+            n += 10
+        apart = mat in ("tail", "amber")
         for side in (-1, 1):
+            def on(t, v):
+                z = zs[0] + (zs[1] - zs[0]) * v
+                if wrap is None:
+                    p = (x, ys[0] + (ys[1] - ys[0]) * t, z)
+                else:
+                    start = ys[0] - self.corner(x, 0.0, z)[1]
+                    p = self.corner(x, start + (wrap - start) * t, z)
+                return self.bow((p[0], side * p[1], p[2]))
+            faces, rims = [], {}
             grid = []
             for i in range(n + 1):
                 t = i / n
                 line = []
                 for j in range(m + 1):
                     v = j / m
-                    y = ys[0] + (ys[1] - ys[0]) * t
-                    z = zs[0] + (zs[1] - zs[0]) * v
+                    base = on(t, v)
+                    e = 0.004
+                    along, up = on(min(t + e, 1), v) - on(max(t - e, 0), v), on(t, min(v + e, 1)) - on(t, max(v - e, 0))
+                    normal = along.cross(up).normalized()
+                    if normal.dot(Vector((s, side, 0))) < 0:
+                        normal = -normal
                     dome = 0.010 * (1 - (2 * t - 1) ** 6) * (1 - (2 * v - 1) ** 6)
                     rib = depth * abs(math.sin(math.pi * ribs * t)) if ribs else 0.0
-                    p = self.bow((x, side * y, z))
-                    line.append(bm.verts.new((p.x + s * (out + dome - rib - wrap * smooth(0.55, 1.0, t)), p.y, p.z)))
+                    line.append(bm.verts.new(base + normal * (out + dome - rib)))
+                    if i in (0, n) or j in (0, m):
+                        rims[i, j] = bm.verts.new(base - normal * 0.010)
                 grid.append(line)
             for i in range(n):
                 for j in range(m):
                     f = bm.faces.new((grid[i][j], grid[i + 1][j], grid[i + 1][j + 1], grid[i][j + 1]))
-                    f.normal_update()
-                    if f.normal.x * s < 0:
-                        f.normal_flip()
-        return self.add(name, bm, mat, 50, recalc=False)
+                    for loop, (a, b) in zip(f.loops, ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))):
+                        loop[layer].uv = (a / n, b / m)
+                    faces.append((f, None))
+            if mat != "lens":                                    # it is a box let into the panel, not a sheet over it
+                walk = [(i, 0) for i in range(n)] + [(n, j) for j in range(m)] + [(i, m) for i in range(n, 0, -1)] + [(0, j) for j in range(m, 0, -1)]
+                middle = on(0.5, 0.5)
+                for k, (i, j) in enumerate(walk):
+                    i1, j1 = walk[(k + 1) % len(walk)]
+                    faces.append((bm.faces.new((grid[i][j], grid[i1][j1], rims[i1, j1], rims[i, j])), middle))
+            for f, middle in faces:
+                f.normal_update()
+                want = Vector((s, side, 0)) if middle is None else f.calc_center_median() - middle
+                if f.normal.dot(want) < 0:
+                    f.normal_flip()
+                if apart and side < 0:
+                    f.material_index = 1
+            for v in [v for v in bm.verts if not v.link_faces]:
+                bm.verts.remove(v)
+        return self.add(name, bm, [mat + "_l", mat + "_r"] if apart else mat, 50, recalc=False)
+
+    def shut(self, path, width=0.007, name="gap_gate"):
+        """A shut line across the tail, through points (y, z)."""
+        dense = [(a[0] + (b[0] - a[0]) * i / 10, a[1] + (b[1] - a[1]) * i / 10) for a, b in zip(path, path[1:]) for i in range(10)] + [path[-1]]
+        bm = bmesh.new()
+        rows = []
+        for i, (y, z) in enumerate(dense):
+            a, b = dense[max(i - 1, 0)], dense[min(i + 1, len(dense) - 1)]
+            d = Vector((b[0] - a[0], b[1] - a[1])).normalized() * width / 2
+            rows.append([bm.verts.new(self.bow((self.tail, y + k * d.y, z - k * d.x)) - Vector((0.0016, 0, 0))) for k in (-1, 1)])
+        for a, b in zip(rows, rows[1:]):
+            f = bm.faces.new((a[0], a[1], b[1], b[0]))
+            f.normal_update()
+            if f.normal.x > 0:
+                f.normal_flip()
+        self.add(name, bm, "gap", 60, recalc=False)
 
     def lamps(self):
         z0, z1 = self.lamp_z()
@@ -595,7 +742,7 @@ class Car:
                 r = i / 8
                 for k in range(25):
                     a = k * math.tau / 24
-                    bm.verts.new((back + 0.075 * r * r - 0.05 * (abs(math.cos(a)) * r) ** 3, s * 0.615 + 0.135 * r * math.cos(a), zc + (h / 2 - 0.004) * r * math.sin(a)))
+                    bm.verts.new((back + 0.075 * r * r - 0.05 * (abs(math.cos(a)) * r) ** 3, s * 0.615 * self.k + 0.135 * self.k * r * math.cos(a), zc + (h / 2 - 0.004) * r * math.sin(a)))
             bm.verts.ensure_lookup_table()
             for i in range(8):
                 for k in range(24):
@@ -608,10 +755,10 @@ class Car:
                     f.normal_flip()
             self.add("bowl", bm, "chrome", 60, recalc=False)
             bm = bmesh.new()
-            bmesh.ops.create_uvsphere(bm, u_segments=12, v_segments=8, radius=0.021, matrix=Matrix.Translation((back + 0.035, s * 0.615, zc)))
+            bmesh.ops.create_uvsphere(bm, u_segments=12, v_segments=8, radius=0.021, matrix=Matrix.Translation((back + 0.035, s * 0.615 * self.k, zc)))
             self.add("lamp_head", bm, "bulb", 60)
-        self.patch("lens_head", self.nose, (0.474, 0.757), (z0 - 0.001, z1 + 0.001), "lens", 0.004, 9, 0.002)
-        self.patch("signal_front", self.nose, (0.765, self.plan(self.nose) - 0.012), (z0, z1), "amber", 0.005, 3, 0.002, 0.03)
+        self.patch("lens_head", self.nose, (0.474 * self.k, 0.757 * self.k), (z0 - 0.001, z1 + 0.001), "lens", 0.004, 9, 0.002)
+        self.patch("signal_front", self.nose, (0.765 * self.k, self.plan(self.nose) - 0.012), (z0, z1), "amber", 0.005, 3, 0.002, 0.050 if not self.tall else 0.036)
         # grille: slats across the opening, a frame round it
         n = 7 if not self.s["bed"] else 5
         for i in range(n):
@@ -619,38 +766,32 @@ class Car:
             bm = bmesh.new()
             rings = []
             for k in range(13):
-                y = -0.44 + 0.88 * k / 12
+                y = (-0.44 + 0.88 * k / 12) * self.k
                 p = self.bow((self.nose, y, z))
                 rings.append([bm.verts.new((p.x + dx, y, z + dz)) for dx, dz in ((-0.035, -0.003), (-0.004, -0.0045), (0.0, 0.0), (-0.004, 0.0045), (-0.035, 0.003))])
             for a, b in zip(rings, rings[1:]):
                 for k in range(4):
                     bm.faces.new((a[k], a[k + 1], b[k + 1], b[k]))
-            self.add("slat", bm, "black" if self.kind != "pickup" else "chrome", 30)
+            self.add("slat", bm, "black" if self.style != "pickup" else "chrome", 30)
         for y in (-0.15, 0.15):
             p = self.bow((self.nose, y, zc))
             self.box("slat_post", (p.x - 0.05, y - 0.004, z0), (p.x - 0.006, y + 0.004, z1), "black", warp=False)
         for z in (z0, z1):
-            self.tube("frame", [self.bow((self.nose, -0.76 + 1.52 * k / 24, z)) + Vector((0.002, 0, 0)) for k in range(25)], 0.0065, "chrome", 6)
+            self.tube("frame", [self.bow((self.nose, (-0.76 + 1.52 * k / 24) * self.k, z)) + Vector((0.002, 0, 0)) for k in range(25)], 0.0065, "chrome", 6)
         # tail lamps
         t = self.top(self.tail)
         if self.s["bed"]:
-            zs, edge = (0.70, 0.99), self.plan(self.tail) - 0.012
-            self.patch("lamp_tail", self.tail, (edge - 0.13, edge), (zs[0] + 0.12, zs[1]), "tail", 0.007, 2, 0.002, 0.01)
-            self.patch("lamp_reverse", self.tail, (edge - 0.13, edge), (zs[0], zs[0] + 0.112), "reverse", 0.007, 2, 0.002, 0.01)
-            z, y = 0.965, 0.70
-            path = [(self.tail - 0.002, k * y) for k in (-1, 1)]
-            for a in (0.66, 1.015):
-                self.box("gap_gate", (self.tail - 0.0025, -y, a), (self.tail + 0.01, y, a + 0.007), "gap")
-            for k in (-1, 1):
-                self.box("gap_gate", (self.tail - 0.0025, k * y - 0.0035, 0.66), (self.tail + 0.01, k * y + 0.0035, 1.02), "gap")
-            self.box("gate_pull", (self.tail - 0.004, -0.07, 0.90), (self.tail + 0.01, 0.07, 0.955), "black", 0.003, 1)
-        elif self.kind == "wagon":
             edge = self.plan(self.tail) - 0.012
-            self.patch("lamp_tail", self.tail, (edge - 0.17, edge), (0.735, 0.91), "tail", 0.007, 3, 0.002, 0.015)
-            self.patch("lamp_reverse", self.tail, (edge - 0.17, edge), (0.665, 0.728), "reverse", 0.007, 3, 0.002, 0.015)
-            self.box("gap_gate", (self.tail - 0.0025, -0.62, 0.622), (self.tail + 0.01, 0.62, 0.629), "gap")
-            for k in (-1, 1):
-                self.box("gap_gate", (self.tail - 0.0025, k * 0.645 - 0.0035, 0.622), (self.tail + 0.01, k * 0.645 + 0.0035, t - 0.01), "gap")
+            self.patch("lamp_tail", self.tail, (edge - 0.13, edge), (0.795, 0.962), "tail", 0.007, 2, 0.002, 0.030)
+            self.patch("lamp_reverse", self.tail, (edge - 0.13, edge), (0.695, 0.788), "reverse", 0.007, 2, 0.002, 0.030)
+            y = 0.70
+            self.shut([(-y, 0.985), (-y, 0.66), (y, 0.66), (y, 0.985)])
+            self.box("gate_pull", (self.tail - 0.004, -0.07, 0.90), (self.tail + 0.01, 0.07, 0.955), "black", 0.003, 1)
+        elif self.style == "wagon":
+            edge = self.plan(self.tail) - 0.012
+            self.patch("lamp_tail", self.tail, (edge - 0.17, edge), (0.715, 0.868), "tail", 0.007, 3, 0.002, 0.052)
+            self.patch("lamp_reverse", self.tail, (edge - 0.17, edge), (0.648, 0.709), "reverse", 0.007, 3, 0.002, 0.052)
+            self.shut([(-0.645, 0.885), (-0.645, 0.622), (0.645, 0.622), (0.645, 0.885)])
             for k in (-1, 1):                      # roof rack
                 y = self.rail(-1.0)[0] - 0.05
                 rail = [(x, k * y, self.s["roof"] + 0.028 - 0.03 * abs(x + 1.0) ** 2) for x in (-1.85, -1.4, -1.0, -0.6, -0.15)]
@@ -659,17 +800,36 @@ class Car:
                     self.box("rack_foot", (x - 0.03, k * y - 0.012, z - 0.05), (x + 0.03, k * y + 0.012, z), "black", 0.004, 1, warp=False)
             for x in (-1.55, -0.65):
                 self.tube("rack_bar", [(x, -y, self.s["roof"] + 0.028), (x, y, self.s["roof"] + 0.028)], 0.009, "black")
+        elif self.style == "hatch":
+            edge = self.plan(self.tail) - 0.012
+            self.patch("lamp_tail", self.tail, (edge - 0.22, edge), (0.680, 0.838), "tail", 0.007, 3, 0.002, 0.052)
+            self.patch("lamp_reverse", self.tail, (edge - 0.285, edge - 0.226), (0.680, 0.838), "reverse", 0.007, 1, 0.002)
+            y = edge - 0.300
+            self.shut([(-y, 0.855), (-y, 0.612), (y, 0.612), (y, 0.855)])
+            self.box("gate_pull", (self.tail - 0.006, -0.12, 0.845), (self.tail + 0.01, 0.12, 0.872), "black", 0.003, 1)
+        elif self.style == "van":
+            edge = self.plan(self.tail) - 0.012
+            self.patch("lamp_tail", self.tail, (edge - 0.12, edge), (0.755, 0.982), "tail", 0.007, 2, 0.002, 0.030)
+            self.patch("lamp_reverse", self.tail, (edge - 0.12, edge), (0.655, 0.748), "reverse", 0.007, 2, 0.002, 0.030)
+            self.shut([(-0.76, 1.005), (-0.76, 0.597), (0.76, 0.597), (0.76, 1.005)])
+            self.shut([(0.0, 1.005), (0.0, 0.600)])
+            xb, xr = self.s["side"][0][:2]
+            zb, zr = self.belt(xb)[1], self.rail(xr)[1]
+            self.box("gap_gate", (xb - 0.024, -0.004, zb), (xb + 0.05, 0.004, zr), "gap", warp=False, turn=Matrix.Rotation(math.atan2(xr - xb, zr - zb), 3, "Y"), about=(xb, 0, zb))
+            self.box("gate_pull", (self.tail - 0.012, -0.16, 0.90), (self.tail + 0.01, -0.035, 0.945), "black", 0.004, 1)
         else:
             edge = self.plan(self.tail) - 0.012
-            self.patch("lamp_tail", self.tail, (edge - 0.33, edge), (0.715, 0.875), "tail", 0.007, 5, 0.002, 0.015)
-            self.patch("lamp_reverse", self.tail, (edge - 0.40, edge - 0.337), (0.715, 0.875), "reverse", 0.007, 1, 0.002)
-            self.box("gap_lid", (self.tail - 0.0025, -0.60, 0.892), (self.tail + 0.01, 0.60, 0.899), "gap")
+            self.patch("lamp_tail", self.tail, (edge - 0.33, edge), (0.695, 0.848), "tail", 0.007, 5, 0.002, 0.055)
+            self.patch("lamp_reverse", self.tail, (edge - 0.40, edge - 0.337), (0.695, 0.848), "reverse", 0.007, 1, 0.002)
+            y = edge - 0.415
+            self.shut([(-(edge - 0.06), 0.862), (-y, 0.862), (-y, 0.600), (y, 0.600), (y, 0.862), (edge - 0.06, 0.862)])
         # side markers
         for x, mat in ((self.nose - 0.30, "amber"), (self.tail + 0.30, "tail")):
             z = 0.66 + self.lift * 2
             for s in (-1, 1):
                 p = self.bow((x, s * self.side(x, z), z))
-                self.box("marker", (p.x - 0.055, min(p.y, p.y + s * 0.005), z - 0.017), (p.x + 0.055, max(p.y, p.y + s * 0.005), z + 0.017), mat, 0.002, 1, warp=False)
+                self.box("marker", (p.x - 0.055, min(p.y, p.y + s * 0.005), z - 0.017), (p.x + 0.055, max(p.y, p.y + s * 0.005), z + 0.017), mat + ("_l" if s > 0 else "_r"), 0.002, 1, warp=False)
+        self.pose["lamp"] = (self.nose + 0.02, 0.615 * self.k, zc)
 
     def fittings(self):
         s_ = self.s
@@ -687,7 +847,7 @@ class Car:
                     v.co.x *= 1.25
                 v.co = Vector((x + v.co.x, s * (y + 0.165) + v.co.y, z + 0.105 + v.co.z))
             self.add("mirror", bm, "paint" if not s_["bed"] else "black", 40)
-            self.box("mirror_glass", (x - 0.0445, s * (y + 0.165) - 0.078, z + 0.062), (x - 0.0425, s * (y + 0.165) + 0.078, z + 0.148), "chrome", warp=False)
+            self.box("mirror_glass", (x - 0.0445, s * (y + 0.165) - 0.078, z + 0.062), (x - 0.0425, s * (y + 0.165) + 0.078, z + 0.148), "mirror", warp=False)
             self.box("mirror_arm", (x - 0.02, min(s * (y - 0.02), s * (y + 0.10)), z + 0.045), (x + 0.03, max(s * (y - 0.02), s * (y + 0.10)), z + 0.085), "black", 0.008, 2, warp=False)
             # door handles, sunk in a dark cup
             for x, which in s_["doors"][1:]:
@@ -703,24 +863,64 @@ class Car:
         def glass_at(y, v):
             t = y / yb
             out = (0.17 * (1 - v) + 0.055 * v) * (1 - abs(t) ** 2.3)
-            return Vector((xb + (xr - xb) * v + out + 0.014, y, zb + (zr - zb) * v + 0.022 * (1 - abs(t) ** 3.2) * (1 - v) + 0.012))
-        for y0, y1 in ((0.02, 0.56), (-0.62, -0.10)):
-            blade = [glass_at(y0 + (y1 - y0) * t, 0.10 + 0.05 * t) for t in (k / 8 for k in range(9))]
-            self.tube("wiper", blade, 0.006, "black", 5)
-            self.tube("wiper_arm", [glass_at(y0 + 0.02, 0.0) + Vector((0.02, 0, 0.006)), glass_at((y0 + y1) / 2, 0.12) + Vector((0.008, 0, 0.01))], 0.006, "black", 5)
+            return Vector((xb + (xr - xb) * v + out, y, zb + (zr - zb) * v + 0.022 * (1 - abs(t) ** 3.2) * (1 - v)))
+        for key, y0, y1 in (("l", 0.03 * self.k, 0.60 * self.k), ("r", -0.64 * self.k, -0.08 * self.k)):
+            self.wiper(key, glass_at, y0, y1)
         self.box("cowl", (xb - 0.02, -yb + 0.03, zb - 0.02), (xb + 0.155, yb - 0.03, zb + 0.024), "black", 0.01, 2, warp=False)
-        x = self.nose - 0.95
+        x = self.nose - (0.95 if self.style != "van" else 0.55)
         self.tube("aerial", [(x, -self.side(x, 0.8) + 0.09, self.top(x)), (x - 0.09, -self.side(x, 0.8) + 0.10, self.top(x) + 0.80)], 0.0022, "chrome", 5)
+        self.pose["exhaust"] = (self.tail + 0.02, -0.50, 0.235 + self.lift)
         self.tube("exhaust", [(self.tail + 0.5, -0.48, 0.245 + self.lift), (self.tail + 0.02, -0.50, 0.235 + self.lift)], 0.024, "steel", 12)
         # what hangs below: axles, sump, tank
         for i, axle in enumerate(s_["axles"]):
-            self.tube("axle", [(axle, -self.half + 0.25, WHEEL), (axle, self.half - 0.25, WHEEL)], 0.035, "under", 8)
+            self.tube("axle", [(axle, -self.half + 0.25, self.wheel), (axle, self.half - 0.25, self.wheel)], 0.035, "under", 8)
         self.box("sump", (0.9, -0.30, 0.17 + self.lift), (1.75, 0.30, 0.40 + self.lift), "under", 0.05, 2, warp=False)
         self.box("tank", (self.tail + 0.35, -0.42, 0.21 + self.lift), (s_["axles"][0] - 0.30, 0.42, 0.45 + self.lift), "under", 0.05, 2, warp=False)
 
+    def wiper(self, key, glass, y0, y1):
+        """Arm and blade as one object, upright on the glass: it turns about its own z by SWEEP."""
+        foot = glass(y0, 0.0) + Vector((0.012, 0, 0.0))
+        tip = glass(y1, 0.10)
+        a = tip - foot
+        best = min(((abs((q := glass(y0 + dy, v) - foot).length - a.length) + abs(q.angle(a) - SWEEP) * 0.5, dy, v)
+                    for dy in (i * 0.01 for i in range(-25, 26)) for v in (j * 0.01 for j in range(30, 101))), key=lambda t: t[0])
+        up = glass(y0 + best[1], best[2]) - foot
+        z = a.cross(up).normalized()
+        x = a.normalized()
+        frame = Matrix((x, z.cross(x), z)).transposed()
+        # how far the bulge of the glass stands through that plane on the way
+        proud = 0.0
+        for i in range(25):
+            for j in range(4, 11):
+                p = foot + frame @ (Matrix.Rotation(SWEEP * i / 24, 3, "Z") @ Vector((a.length * j / 10, 0, 0)))
+                g = min((glass(p.y, v * 0.02) for v in range(51)), key=lambda q: (q - p).length)
+                proud = max(proud, (g - p).dot(z))
+        h, n = proud + 0.010, a.length
+        first = len(self.parts)
+        self.tube("blade", [(n * 0.22, 0, h), (n * 1.02, 0, h)], 0.0065, "black", 5)
+        self.tube("spine", [(n * 0.42, 0, h + 0.012), (n * 0.82, 0, h + 0.012)], 0.004, "black", 5)
+        self.tube("arm", [(0, 0, 0.012), (n * 0.10, 0, h + 0.022), (n * 0.62, 0, h + 0.016)], 0.007, "black", 6)
+        self.tube("boss", [(0, 0, -0.03), (0, 0, 0.022)], 0.014, "black", 8)
+        self.alone("wiper_" + key, first, Matrix.Translation(foot) @ frame.to_4x4())
+        print(f"  wiper_{key}: {a.length:.2f} m, the glass bulges {proud * 100:.1f} cm through its plane")
+
+    def alone(self, name, first, matrix=Matrix()):
+        """The parts made since `first` become an object of their own."""
+        parts = self.parts[first:]
+        del self.parts[first:]
+        with bpy.context.temp_override(active_object=parts[0], object=parts[0], selected_objects=parts, selected_editable_objects=parts):
+            bpy.ops.object.join()
+        ob = parts[0]
+        ob.name = ob.data.name = name
+        del ob["sharp"]
+        ob.matrix_world = matrix
+        self.loose.append(ob)
+        return ob
+
     def inside(self):
-        up = self.lift * 1.6 + (0.10 if self.s["bed"] else 0.0)
-        rows = [(-0.02, 0.86)] if self.s["rows"] == 1 else [(-0.02, 0.86), (-0.90, 0.85)]
+        up = self.lift * 1.6 + (0.10 if self.s["bed"] else 0.0) + (0.22 if self.style == "van" else 0.0)
+        front = self.s.get("seat", -0.02)
+        rows = [(front, 0.86)] if self.s["rows"] == 1 else [(front, 0.86), (front - 0.88 * self.k, 0.85)]
         for i, (x, tall) in enumerate(rows):
             wide = [(-0.37, 0.25), (0.37, 0.25)] if i == 0 and not self.s["bed"] else [(0.0, 0.64)]
             for y, w in wide:
@@ -743,14 +943,19 @@ class Car:
         # steering wheel, tilted toward the driver
         c = Vector((b - 0.40, 0.37, top - 0.045))
         tilt = Matrix.Rotation(math.radians(-64), 3, "Y")
-        ring = [c + tilt @ Vector((0.185 * math.cos(a), 0.185 * math.sin(a), 0)) for a in (k * math.tau / 28 for k in range(28))]
-        self.tube("steer_rim", ring, 0.0125, "dash", 8, closed=True)
-        for a in (0.0, math.pi, -math.pi / 2, math.pi / 2):
-            self.tube("steer_spoke", [c - tilt @ Vector((0, 0, 0.03)), c + tilt @ Vector((0.18 * math.sin(a), 0.18 * math.cos(a), 0))], 0.012, "dash", 6)
+        first = len(self.parts)
+        self.tube("steer_rim", [Vector((0.185 * math.cos(a), 0.185 * math.sin(a), 0)) for a in (k * math.tau / 28 for k in range(28))], 0.0125, "dash", 8, closed=True)
+        for a in (0.0, math.pi, -math.pi / 2):
+            self.tube("steer_spoke", [Vector((0, 0, -0.03)), Vector((0.18 * math.sin(a + math.pi / 2), 0.18 * math.cos(a + math.pi / 2), 0))], 0.012, "dash", 6)
+        self.tube("steer_boss", [Vector((0, 0, -0.045)), Vector((0, 0, -0.008))], 0.052, "dash", 14)
+        self.alone("helm", first, Matrix.Translation(c) @ tilt.to_4x4())
         self.tube("steer_column", [c - tilt @ Vector((0, 0, 0.02)), c + Vector((0.22, 0, -0.10))], 0.03, "dash", 8)
         x = self.s["side"][-1][1] + 0.055
-        self.box("inner_mirror", (x - 0.01, -0.12, self.s["roof"] - 0.165), (x + 0.02, 0.12, self.s["roof"] - 0.105), "black", 0.01, 2, warp=False)
-        self.pose = dict(seat=(rows[0][0], 0.37, 0.475 + up), hands=tuple(c))      # not "wheel": Godot imports a node with that ending as a VehicleWheel3D
+        z = self.s["roof"] - 0.135
+        aim = Matrix.Rotation(math.radians(-13), 3, "Z") @ Matrix.Rotation(math.radians(4), 3, "Y")          # the driver sees the rear window in it
+        self.box("inner_mirror", (x - 0.01, -0.12, z - 0.030), (x + 0.02, 0.12, z + 0.030), "dash", 0.01, 2, warp=False, turn=aim, about=(x, 0, z))
+        self.box("inner_glass", (x - 0.0125, -0.113, z - 0.024), (x - 0.0095, 0.113, z + 0.024), "mirror", warp=False, turn=aim, about=(x, 0, z))
+        self.pose.update(seat=(rows[0][0], 0.37, 0.475 + up), hands=tuple(c))      # not "wheel": Godot imports a node with that ending as a VehicleWheel3D
         if self.s["bed"]:                                        # ribs pressed into the bed's floor
             a, b = self.s["bed"]
             for i in range(9):
@@ -758,7 +963,7 @@ class Car:
                 self.box("rib", (a + 0.03, y - 0.028, 0.62 + self.lift - 0.002), (b - 0.03, y + 0.028, 0.62 + self.lift + 0.013), "paint", 0.006, 1, warp=False)
 
     def wheels(self):
-        r, w = WHEEL + (self.lift * 0.75), TREAD
+        r, w = self.wheel + (self.lift * 0.75), self.s.get("tread", TREAD)
         self.wheel_r = r
         def lathe(bm, prof, mat, seg=48):
             rings = [[bm.verts.new((rad * math.cos(a), off, rad * math.sin(a))) for a in (k * math.tau / seg for k in range(seg))] for rad, off in prof]
@@ -769,7 +974,7 @@ class Car:
         made = []
         for key, x, y in (("fl", self.s["axles"][1], 1), ("fr", self.s["axles"][1], -1), ("rl", self.s["axles"][0], 1), ("rr", self.s["axles"][0], -1)):
             bm = bmesh.new()
-            rim = 0.195 + self.lift * 0.4
+            rim = 0.195 * self.wheel / WHEEL + self.lift * 0.4
             h = w / 2
             tyre = [(rim, -h * 0.80), (rim + 0.02, -h * 0.96), (rim + 0.055, -h * 1.03), (r - 0.035, -h * 1.0), (r - 0.010, -h * 0.93), (r, -h * 0.80)]
             for off in (-0.5, -0.17, 0.17, 0.5):
@@ -789,9 +994,12 @@ class Car:
                 bm.faces.ensure_lookup_table()
                 for f in bm.faces[n0:]:
                     f.material_index = 2
+            if key[0] == "r" and self.s.get("dual"):              # two and two behind
+                more = bmesh.ops.duplicate(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:])["geom"]
+                bmesh.ops.translate(bm, verts=[v for v in more if isinstance(v, bmesh.types.BMVert)], vec=(0, -self.s["dual"], 0))
             if y < 0:
                 bmesh.ops.rotate(bm, verts=bm.verts, cent=(0, 0, 0), matrix=Matrix.Rotation(math.pi, 3, "Z"))
-            ob = self.add("wheel_" + key, bm, ["tyre", "steel" if self.kind != "wagon" else "chrome", "under"], 38)
+            ob = self.add("wheel_" + key, bm, ["tyre", "steel" if self.style != "wagon" else "chrome", "under"], 38)
             ob.location = (x, y * (self.half - 0.03 - h), r)
             self.parts.remove(ob)
             made.append(ob)
@@ -803,6 +1011,9 @@ class Car:
         with bpy.context.temp_override(active_object=body, object=body, selected_objects=self.parts, selected_editable_objects=self.parts):
             bpy.ops.object.join()
         body.name = body.data.name = "body"
+        del body["sharp"]
+        if body.data.uv_layers:
+            body.data.uv_layers[0].active_render = True
         return body
 
     @staticmethod
@@ -853,10 +1064,12 @@ class Car:
                 p = me.vertices[loop.vertex_index].co
                 if wheel:
                     dirt = 0.75
+                elif o is not objects[0]:                        # what stands on the car, not in the spray
+                    dirt = 0.0 if o.name == "helm" else 0.2
                 else:
                     dirt = 0.9 * (1 - smooth(0.22 + self.lift, 0.68 + self.lift, p.z))
                     for axle in self.s["axles"]:                 # the spray behind each wheel
-                        d = math.hypot((p.x - axle + 0.22) / 1.3, p.z - WHEEL)
+                        d = math.hypot((p.x - axle + 0.22) / 1.3, p.z - self.wheel)
                         dirt = max(dirt, 0.95 * (1 - smooth(0.34, 0.66, d)))
                     dirt = max(dirt, 0.6 * (1 - smooth(self.tail, self.tail + 0.25, p.x)) * (1 - smooth(0.7, 1.05, p.z)))
                     dirt = max(dirt, 0.12)
@@ -876,6 +1089,7 @@ class Car:
         self.lamps()
         self.fittings()
         self.inside()
+        dress(self)
         body = self.join()
         wheels = self.wheels()
         for name, at in self.pose.items():
@@ -885,23 +1099,25 @@ class Car:
         return body, wheels
 
 
-def make(kind, bake=True):
+def make(kind, bake=True, model=Car):
     bpy.ops.wm.read_homefile(use_empty=True)
     with bpy.context.temp_override(window=bpy.context.window_manager.windows[0]):
-        car = Car(kind)
+        car = model(kind)
         body, wheels = car.build()
         if bake:
-            car.shade([body] + wheels)
-        tris = sum(len(p.vertices) - 2 for o in [body] + wheels for p in o.data.polygons)
+            car.shade([body] + wheels + car.loose)
+        tris = sum(len(p.vertices) - 2 for o in [body] + wheels + car.loose for p in o.data.polygons)
         print(f"{kind}: {tris} triangles, {[round(d, 2) for d in body.dimensions]} m")
         OUT.mkdir(parents=True, exist_ok=True)
         bpy.ops.wm.save_as_mainfile(filepath=str(HERE / f"{kind}.blend"), compress=True)
         bpy.ops.export_scene.gltf(filepath=str(OUT / f"{kind}.glb"), export_format="GLB", export_yup=True, export_apply=True,
-                                  export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_animations=False)
+                                  export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_animations=False,
+                                  export_image_format="NONE")          # the game hangs the pictures itself
         print("wrote", OUT / f"{kind}.glb", (OUT / f"{kind}.glb").stat().st_size // 1024, "KB")
 
 
 if __name__ == "__main__":
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    for kind in [a for a in args if a in KINDS] or KINDS:
-        make(kind, "--no-bake" not in args)
+    from bus import Bus                                  # it needs this module's Car: only now
+    for kind in [a for a in args if a in KINDS or a == "bus"] or [*KINDS, "bus"]:
+        make(kind, "--no-bake" not in args, Bus if kind == "bus" else Car)

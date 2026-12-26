@@ -19,6 +19,7 @@ var map: WalkMap
 var talk: Talk
 var eye := Vector3.ZERO              # the camera
 var guest := Vector3.INF             # the player, INF when there is none to notice
+var ear := Vector3.INF               # where the player hears from: they may sit in their car
 var fire: DrumFire
 
 var _by_name := {}
@@ -37,7 +38,7 @@ static func wanted() -> bool:
 	for arg in OS.get_cmdline_user_args():
 		if arg == "--no-life":
 			return false
-		if arg.ends_with("-selftest") and not arg in ["--life-selftest", "--wildlife-selftest"]:
+		if arg.ends_with("-selftest") and not arg in ["--life-selftest", "--wildlife-selftest", "--cars-selftest"]:
 			return false
 	return true
 
@@ -56,6 +57,8 @@ static func come_out(world_root: Node3D) -> void:
 		WildlifeTest.run(world_root)
 	if "--life-selftest" in OS.get_cmdline_user_args():
 		LifeTest.run(world_root)
+	if "--cars-selftest" in OS.get_cmdline_user_args():
+		CarsTest.run(world_root)
 
 
 static func attach(world_root: Node3D) -> Townsfolk:
@@ -174,18 +177,7 @@ func is_road_ahead(at: Vector3, ahead: Vector3) -> bool:
 ## A car that will be at this point of the road in a moment.
 func car_coming(at: Vector3) -> Node3D:
 	var traffic := world.get_node_or_null("StreetTraffic") as StreetTraffic
-	if traffic == null:
-		return null
-	for d in traffic.drives:
-		if d.resting or absf(d.v) < 0.6:
-			continue
-		var to := at - d.car.global_position
-		to.y = 0.0
-		var gap := to.length()
-		var way_ := d.car.global_basis.z * (-1.0 if traffic.routes[d.leg].back else 1.0)
-		if gap < 5.0 + absf(d.v) * 2.4 and (to / maxf(gap, 0.1)).dot(way_) > 0.45:
-			return d.car
-	return null
+	return traffic.coming(at) if traffic else null
 
 
 ## How far to turn aside for whoever is ahead: everybody keeps to the right.
@@ -281,6 +273,7 @@ func _look_round() -> void:
 	var main := get_tree().current_scene
 	var p: Node3D = main.get("player") if main and "player" in main else null
 	guest = p.global_position if p and p.visible else Vector3.INF
+	ear = MyCar.at_wheel.global_position if MyCar.at_wheel else guest
 
 
 func _process(delta: float) -> void:
@@ -310,6 +303,20 @@ func _process(delta: float) -> void:
 		if n > _shots and player:
 			alarm(player.global_position)
 		_shots = n
+
+
+## The player at the horn of a car.
+func horn_near(car: Node3D) -> void:
+	var nearest: Townsperson = null
+	var at := car.global_position + car.global_basis.z * 1.4
+	for p in people:
+		var gap := p.position.distance_to(at)
+		if p.visible and gap < 24.0:
+			p.glance(at + Vector3(0, 1.0, 0))
+			if gap < 13.0 and (nearest == null or gap < nearest.position.distance_to(at)):
+				nearest = p
+	if nearest:
+		Talk.remark(nearest, "horn")
 
 
 func alarm(at: Vector3) -> void:

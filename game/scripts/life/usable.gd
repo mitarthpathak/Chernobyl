@@ -29,7 +29,7 @@ static func nearest(player: Node3D) -> Node3D:
 		var facing := Vector2(ahead.x, ahead.z).dot(to / maxf(gap, 0.01))
 		if facing < 0.35 and gap > 0.6:
 			continue
-		var score := gap - facing
+		var score := gap - facing + (1.0 if n is StreetCar and n.get("locked") else 0.0)       # rather the neighbour than the car they stand by
 		if score < best_score and not String(n.use_hint()).is_empty():
 			best_score = score
 			best = n

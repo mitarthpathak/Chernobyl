@@ -81,6 +81,7 @@ var strength := 1.0                    # the wind now, gusts included
 var gust := 0.0
 var wind := Vector2(0.87, 0.49)        # the way it blows: x east, y south
 var temperature := 8.0                 # degrees Celsius
+var cabin := 0.0                       # the camera is in a car: metres round it where nothing falls (life/my_car.gd)
 
 var _still := false                    # a test or a camera run: the old air, nothing changes
 var _no_save := false
@@ -324,7 +325,9 @@ func _show(cam: Camera3D, delta: float) -> void:
 	var sky := p.ambient_color.srgb_to_linear() * p.outdoor_ambient_energy * 0.95
 	falling.update(cam, rain, snowing, snow, Vector3(sky.r, sky.g, sky.b) + Vector3.ONE * lightning.glow * 0.5)
 	var at := cam.global_position
-	var covered := heights.shelter(at)
+	var covered := maxf(heights.shelter(at), 1.0 if cabin > 0.0 else 0.0)
+	falling.keep_out(cabin)
+	sound.in_car = cabin > 0.0
 	sound.update(delta, covered, rain, snowing, falling.flow, strength, gust, 1.0 - wet)
 	if absf(wet - _wet_shown) > 0.01:
 		_wet_shown = wet

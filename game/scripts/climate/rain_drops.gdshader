@@ -12,6 +12,7 @@ render_mode blend_mix, depth_draw_never, cull_disabled, shadows_disabled, specul
 uniform vec3 eye;
 uniform vec3 box = vec3(20.0, 12.0, 20.0);
 uniform vec3 sky_light = vec3(0.4);     // what a drop shows of the sky (climate.gd)
+uniform float cabin = 0.0;              // the camera sits in a car: no drop nearer than this
 
 varying float strength;
 
@@ -29,7 +30,7 @@ void vertex() {
 	// never thinner than a pixel, only fainter
 	float pixel = 2.0 * away / (VIEWPORT_SIZE.y * abs(PROJECTION_MATRIX[1][1]));
 	float wide = max(0.0034, pixel * 0.95);
-	strength = clamp(0.0034 / wide, 0.22, 1.0) * smoothstep(0.5, 1.3, away) * (1.0 - smoothstep(box.x * 0.36, box.x * 0.5, away));
+	strength = clamp(0.0034 / wide, 0.22, 1.0) * smoothstep(max(0.5, cabin), max(1.3, cabin + 0.5), away) * (1.0 - smoothstep(box.x * 0.36, box.x * 0.5, away));
 	vec3 world = p + side * VERTEX.x * wide + fall * VERTEX.y * len;
 	float ground = surface_at(p.xz).r;
 	if (s.w > climate_rain * 1.05 || p.y + fall.y * len * 0.5 < ground) {

@@ -16,6 +16,7 @@
    "fog": ["Can't see the stack tonight. I don't mind that. I don't mind it one bit."],
    "cold": ["Feel that? That's an ache with the weather in it."],
    "tone": ["Did you hear it? Tell me you didn't hear the horn.|There's no steam in that place. There hasn't been for three years."],
+   "bus": ["Line four. So it still keeps to the timetable.|Somebody ought to tell it there's nobody left down there to fetch."],
    "log": ["You read his book? Then you know as much as the county does.|More. You went and looked."],
    "bye": ["Mind how you go.", "Get some sleep. One of us should."],
    "greet_night": ["Evening. Or whatever this is.", "You're up late."],
@@ -37,6 +38,7 @@
    "fog": ["In this stuff you hear people before you see them.|I heard you way before I saw you."],
    "storm": ["You see that one? It hit up by the radio mast!"],
    "tone": ["That was the horn. That was the end of the shift horn.|I'm staying right here. She'd come up this road."],
+   "bus": ["Tonight? It came by tonight? Was there a woman on it, dark hair, blue coat? By the window. She always sits by the window.|...No. Okay. Did it slow down, at least?"],
    "log": ["Did it say anything about a Linda? Linda Pruitt?|...No. Okay. Thanks for looking."],
    "bye": ["See you around.", "I'll be here."],
    "greet_night": ["Hey.", "Watch the puddle."],
@@ -71,6 +73,7 @@
     "The Harmons put the tables out for their yard sale on the Saturday. By Sunday they were gone.|Left the lamp and everything.",
     "Thirteen belonged to the Ashgroves. They owned the mill. They were the first to leave.|I think about that more than I should."
    ],
+   "children": ["In number twelve? At the back.|They always sat at the back. I'd know every one of those voices. So please don't tell me what they were singing."],
    "rain": ["My mother called this good weather for ducks and undertakers."],
    "snow": ["School's cancelled. Well. It was cancelled anyway."],
    "fog": ["You could lose a whole town in this. We're halfway there."],
@@ -138,6 +141,7 @@
    "snow": ["Used to be a crew for this. I ran the crew for this."],
    "fog": ["I like it. You can pretend they're all still out there."],
    "tone": ["You heard that. Good. Then there's two of us.|Write down the time. Always write down the time."],
+   "bus": ["You saw the four. With your own eyes. And who was driving?|...Nobody. Right. Write that down, put the time to it and sign it. Box twelve."],
    "log": ["You've got the foreman's log? Don't give it to the county. I mean it.|Things you give the county go into a drawer."],
    "bye": ["Thursday. Seven o'clock. Grange Hall.", "Sign the sheet."],
    "greet_night": ["Who's that? Oh, it's you.", "Evening."],
@@ -207,6 +211,7 @@
     "I told her there's nobody on the mill road.|I told her that from inside, with the curtains shut."
    ],
    "pumpkin": ["Somebody put a hole through one of my pumpkins. With a gun. I'm not asking.|I'm just saying it out loud, and looking at you."],
+   "children": ["Emma says they keep a seat for her. On the school bus. The one that doesn't go anywhere.|I drive her to Ridge myself. I drive her every single day."],
    "rain": ["There go my candles."],
    "snow": ["Pumpkins in the snow. It looks like the calendar from the bank."],
    "bye": ["Take a pumpkin if you like. Please. Take three.", "Say hi to Emma if she's at the window."],
@@ -306,6 +311,7 @@
    "snow": ["You know what cold does to a starter motor? Nothing. That's not what this is."],
    "fog": ["You'd think there'd be nobody on the road in this. There's one car that keeps going by."],
    "tone": ["She started! Did you hear that? The horn went and she started!|...I'm not getting in it."],
+   "bus": ["That was a bus? I heard a diesel go by and every light on my dash came on. No key in her.|I've still got the key in my hand. Look."],
    "bye": ["If you hear an engine, that's me, gone.", "Pass me that. No, the other one."],
    "greet_night": ["You know anything about distributors?", "Hey."],
    "greet_day": ["Hey."]
@@ -342,6 +348,7 @@
    "fog": ["I've got the lights on so nobody walks into me. Also so I can find the car."],
    "storm": ["Get inside. That's not advice."],
    "tone": ["You heard it too. What time do you have? Ten past what?|...I'm not writing that down."],
+   "bus": ["There's been no bus in this town since the thirty-first of October, ninety-five. I have that in writing.|...Did it signal, before the corner? It always signals. That's the part I can't get past."],
    "log": ["You've been inside. I'm going to pretend you said library.|What did he put for the thirtieth? ...That's what I thought he put."],
    "bye": ["Drive safe. Walk safe. You know what I mean.", "Lock that door."],
    "greet_night": ["Evening. You all right?", "Keep to the pavement."],
@@ -379,6 +386,7 @@
    "snow": ["They put chains on it for the hill. You can hear it a mile off. Listen."],
    "fog": ["You see the lamps first. Two of them, quite far apart."],
    "tone": ["That's one.|Don't count. Please don't count."],
+   "bus": ["It came? And I was sitting here with my eyes shut. Was there a seat?|No. Don't tell me. If there was a seat, don't tell me."],
    "bye": ["You go on. I'll wait.", "If it comes while you're gone, I'll ask him to hold it."],
    "greet_night": ["Are you for the four?", "Good evening."],
    "greet_day": ["Good morning. Is it morning?"]
@@ -405,6 +413,8 @@
   "gun": ["Whoa. Whoa. Easy. I live here.", "Please don't point that at me.", "Okay. Okay. Hands are up. See?", "Put it down. Please. Just put it down."],
   "shot": ["Was that you? What are you shooting at?", "There's nobody there. Is there?", "My ears are ringing."],
   "in_way": ["Excuse me.", "Sorry, could I get by?", "After you. No? All right.", "Don't mind me."],
+  "car": ["Hey! Hey! There's people here!", "Slow down!", "Are you out of your mind?", "Watch it!"],
+  "horn": ["All right, all right.", "I heard you.", "What? What is it?", "Some of us live here."],
   "greet_day": ["Hello.", "Morning."],
   "greet_night": ["Evening."]
  },

@@ -17,6 +17,7 @@ var heights: SkyHeights
 var stats := {}
 var flow := 0.0                      # how much still runs off the roofs
 
+var _kept_out := 0.0
 var _drops: MultiMeshInstance3D
 var _splashes: MultiMeshInstance3D
 var _flakes: MultiMeshInstance3D
@@ -138,6 +139,15 @@ func set_quality(level: String) -> void:
 	_drops.multimesh.visible_instance_count = DROPS.get(level, 3000)
 	_splashes.multimesh.visible_instance_count = SPLASHES.get(level, 600)
 	_flakes.multimesh.visible_instance_count = FLAKES.get(level, 3400)
+
+
+## No drop nearer to the camera than this: it sits in a car, and the rain is outside.
+func keep_out(metres: float) -> void:
+	if metres == _kept_out:
+		return
+	_kept_out = metres
+	for m: MultiMeshInstance3D in [_drops, _flakes]:
+		(m.material_override as ShaderMaterial).set_shader_parameter("cabin", metres)
 
 
 ## Once a frame. `rain`, `snowing` and `lying` are 0..1; `sky` is the light a drop shows.

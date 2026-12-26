@@ -42,6 +42,8 @@ var _blocked := 0.0
 var _dodge := 0.0
 var _car: Node3D                     # they wait for
 var _scare := 0.0
+var _fled := false                   # running to a place that is none of their stops
+var _aside := false                  # and only out of a car's way
 var _aimed := 0.0                    # somebody points a gun at them
 var _after := ""                     # what follows a turn
 var _turn_from := 0.0
@@ -300,6 +302,8 @@ func go(which: int) -> void:
 
 
 func _set_off(goal: Vector3, running := false) -> void:
+	_fled = running
+	_aside = false
 	_take(stop.get("hold", ""))
 	var here := position
 	if Vector2(goal.x - here.x, goal.z - here.z).length() < 0.2:
@@ -339,7 +343,16 @@ func _set_state(s: String) -> void:
 
 func _arrive() -> void:
 	_speed = 0.0
-	if state == "run":
+	if _fled:
+		_fled = false
+		if _aside or _scare <= 0.0:                    # only a car, or it is over: stand and look
+			_aside = false
+			state = "stand"
+			_timer = 3.5
+			body.play("look", 0.4)
+			_clip_time = 3.0
+			_after_scare()
+			return
 		_set_state("duck")
 		body.play("duck", 0.3)
 		return
@@ -800,6 +813,34 @@ func _bolt(from: Vector3, nerve: String) -> void:
 	body.play("duck", 0.25)
 
 
+## A car comes straight at them: out of its way, at a run, and a word after it.
+func jump_aside(car: Node3D) -> void:
+	if not state in ["stand", "walk", "wait", "chat", "turn"] or _scare > 0.0:
+		return
+	var across := car.global_basis.x
+	var side := signf((position - car.global_position).dot(across))
+	for s: float in [side, -side]:
+		var goal := position + across * s * 2.6
+		if folk.map.clear(position, goal):
+			Talk.stop_with(self)
+			_scare = 2.6
+			state = "stand"
+			_set_off(goal, true)
+			_aside = true
+			glance(car.global_position + Vector3(0, 1.0, 0))
+			Talk.remark(self, "car")
+			return
+
+
+## Something near by makes them look up.
+func glance(at: Vector3) -> void:
+	_glance = at
+	_glancing = _rng.randf_range(1.8, 3.5)
+
+var _glance := Vector3.INF
+var _glancing := 0.0
+
+
 ## When it is quiet again they go back to what they did.
 func _after_scare() -> void:
 	if _front(stop).distance_to(Vector3(position.x, 0.0, position.z)) > 0.6:
@@ -941,6 +982,9 @@ func _watch(delta: float) -> void:
 				at = guest + Vector3(0, 1.6, 0)
 		else:
 			_stare = 0.0
+	_glancing = maxf(_glancing - delta, 0.0)
+	if _glancing > 0.0 and at == Vector3.INF:
+		at = _glance
 	if state == "wait" and _car and is_instance_valid(_car):
 		at = _car.global_position + Vector3(0, 1.1, 0)
 	body.target = at

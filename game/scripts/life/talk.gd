@@ -25,6 +25,8 @@ const NEWS := {
 	"biscuit": "tell %s about the dog",
 	"log": "tell %s about the foreman's log",
 	"tone": "ask %s about the horn",
+	"bus": "tell %s about the bus",
+	"children": "tell %s about the school bus",
 	"pumpkin": "talk to %s",
 }
 
@@ -310,7 +312,7 @@ func _remark(p: Townsperson, key: String) -> void:
 
 func _can_hear(p: Townsperson) -> bool:
 	var folk := _folk()
-	return folk != null and folk.guest != Vector3.INF and folk.guest.distance_to(p.position) < EAR
+	return folk != null and folk.ear != Vector3.INF and folk.ear.distance_to(p.position) < (EAR if folk.guest != Vector3.INF else EAR + 5.0)
 
 
 # --- Overhearing two ------------------------------------------------------------------

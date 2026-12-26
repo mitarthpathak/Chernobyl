@@ -1,0 +1,150 @@
+extends SceneTree
+## Look at the cars of the town: one load, any number of pictures.
+##
+##   godot --path game --script res://tools/car_views.gd -- --world=town --no-title
+##       --out=<folder> --shot=name:foggy:3:scene:px,py,pz:tx,ty,tz:fov ... [--wait=seconds] [--torch]
+##
+## Each shot is a kind of weather, an hour, a scene, a place, a target and a
+## field of view. Scenes:
+##   -                      the town as it is
+##   four@s  four@s,1       the last bus, s metres along its way; with 1 it stands there, door open,
+##   four@s,2,t             t seconds after the fog began to close over it
+##   seat@x,z,degrees,v     the player's own car there, seen from the seat, at v m/s; instead of place
+##   behind@x,z,degrees,v   and target give where they look: yaw:pitch:0 (radians); behind is the other view
+##   mine@x,z,degrees,v     the same car, seen from place
+
+var main: Node
+var traffic: StreetTraffic
+var player: CharacterBody3D
+var cam: Camera3D
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _vector(text: String) -> Vector3:
+	var p := text.split_floats(",")
+	return Vector3(p[0], p[1], p[2])
+
+
+func _run() -> void:
+	change_scene_to_file("res://main.tscn")
+	await process_frame
+	await process_frame
+	while current_scene == null or current_scene.find_child("Wildlife", true, false) == null:
+		await process_frame
+	main = current_scene
+	var climate: Node = main.get_node("Climate")
+	var presets: Node = main.get_node("LightingPresets")
+	traffic = main.find_child("StreetTraffic", true, false)
+	player = main.get("player")
+	for i in 30:
+		await process_frame
+	var toast := presets.get("_toast") as Label
+	if toast:
+		toast.self_modulate.a = 0.0
+	for n in ["_hud", "_prompt"]:
+		if main.get(n):
+			main.get(n).visible = false
+	traffic.set_physics_process(false)
+	cam = Camera3D.new()
+	cam.far = 600.0
+	cam.near = 0.03
+	cam.cull_mask = 0xFFFFF & ~HouseLights.ACTOR_LAYER          # the player is where the camera is
+	cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	main.add_child(cam)
+	var out := "user://"
+	var wait := 0.8
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--out="):
+			out = arg.get_slice("=", 1)
+		elif arg.begins_with("--wait="):
+			wait = float(arg.get_slice("=", 1))
+	DirAccess.make_dir_recursive_absolute(out)
+	for arg in OS.get_cmdline_user_args():
+		if not arg.begins_with("--shot="):
+			continue
+		var p := arg.substr(arg.find("=") + 1).split(":")
+		presets.set("time_hours", float(p[2]))
+		climate.call("choose", p[1], true, false)
+		presets.call("_show_target")
+		climate.call("settle")
+		main.find_child("Townsfolk", true, false)._hours(true)
+		traffic._clock(true)
+		var scene := p[3].get_slice("@", 0)
+		var data := p[3].get_slice("@", 1).split_floats(",") if "@" in p[3] else PackedFloat64Array()
+		if MyCar.at_wheel:
+			MyCar.at_wheel.get_out(Vector3(3, 0.5, -3))
+		if traffic.line_four.bus:
+			traffic.line_four.vanish(false)
+			await process_frame
+		if scene in ["seat", "behind", "mine"]:
+			await _sit(scene, data)
+			if scene != "mine":
+				traffic.mine._look_at = Vector2(float(p[4]), float(p[5]))
+		if not scene in ["seat", "behind"]:
+			cam.fov = float(p[6])
+			cam.look_at_from_position(_vector(p[4]), _vector(p[5]))
+			cam.make_current()
+			if scene != "mine":
+				player.set_physics_process(false)
+				player.global_position = cam.global_position - Vector3(0, 1.6, 0)
+		if player.get("flashlight"):
+			(player.get("flashlight") as Light3D).visible = "--torch" in OS.get_cmdline_user_args()
+		if scene == "four":
+			_four(data)
+		var until := Time.get_ticks_msec() + int(wait * 1000.0)
+		var frames := 0
+		while Time.get_ticks_msec() < until or frames < 8:
+			if scene in ["seat", "behind"]:
+				traffic.mine._look_still = -9.0
+			await process_frame
+			frames += 1
+		await RenderingServer.frame_post_draw
+		var path := out.path_join(p[0] + ".png")
+		root.get_viewport().get_texture().get_image().save_png(path)
+		print("VIEW ", path, " ", climate.call("describe"), "   draws %d" % RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+	quit()
+
+
+func _four(data: PackedFloat64Array) -> void:
+	var l := traffic.line_four
+	l.come()
+	l.set_physics_process(false)
+	l.drive.s = data[0]
+	l._place()
+	l.bus.reset_physics_interpolation()
+	l.bus.signal_to(l.route.turn[int(data[0] / StreetTraffic.STEP)])
+	for r: Array in l._riders:
+		r[3] = 1.0 if l.bus.global_position.distance_to(player.global_position) < 17.0 else 0.0
+	if data.size() > 1 and data[1] == 2.0:
+		l.vanish(true)
+		l._cloud.preprocess = data[2]                        # as it is then, standing still
+		l._cloud.speed_scale = 0.0
+		l._cloud.restart()
+		for i in int(data[2] * 50.0):
+			if l.bus:
+				l._fade(0.02)
+	elif data.size() > 1:
+		l.bus.open_door(1.0)
+		l.bus.braking = true
+		l.bus._show_lamps()
+
+
+func _sit(scene: String, data: PackedFloat64Array) -> void:
+	var car := traffic.mine
+	car.told = {"gas": 0.0}
+	car.global_position = Vector3(data[0], -0.4, data[1])
+	car._yaw = deg_to_rad(data[2])
+	car._warm = true
+	car.get_in(player)
+	car.start(car._dark())
+	car._lit = car._dark()
+	car.set_view(scene == "seat")
+	for i in 60:
+		await physics_frame
+	var v := data[3] if data.size() > 3 else 0.0
+	if v > 0.0:
+		car.velocity = Vector3(sin(car._yaw), 0, cos(car._yaw)) * v
+		car.told = {"gas": 0.3}

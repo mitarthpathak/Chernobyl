@@ -137,31 +137,36 @@ func _build(hooves: bool) -> AStarGrid2D:
 	g.fill_solid_region(g.region, true)
 	for j in g.region.size.y:
 		for i in g.region.size.x:
-			var k := (j * WIDE + i) * COARSE
-			var worst := 0
-			var shut := false
-			var tight := false
-			for n: int in [k, k + 1, k + WIDE, k + WIDE + 1]:
-				var c := cells[n] & 15
-				tight = tight or cells[n] & TIGHT
-				if c == BLOCKED:
-					shut = true
-					break
-				if c == FENCE:
-					worst = FENCE
-				elif c == ROAD and worst == 0:
-					worst = ROAD
-			if shut or (worst == FENCE and not hooves):
-				continue
-			var id := Vector2i(i, j)
-			g.set_point_solid(id, false)
-			if worst == FENCE:
-				g.set_point_weight_scale(id, 6.0)
-			elif tight and not hooves:
-				g.set_point_weight_scale(id, 2.6)          # nobody walks along a wall with a shoulder on it
-			elif worst == ROAD:
-				g.set_point_weight_scale(id, 1.5)
+			_set_point(g, Vector2i(i, j), hooves)
 	return g
+
+
+## Open or shut, and what it costs to go there, from the cells under one point of the grid.
+func _set_point(g: AStarGrid2D, id: Vector2i, hooves: bool) -> void:
+	var k := (id.y * WIDE + id.x) * COARSE
+	var worst := 0
+	var shut := false
+	var tight := false
+	for n: int in [k, k + 1, k + WIDE, k + WIDE + 1]:
+		var c := cells[n] & 15
+		tight = tight or cells[n] & TIGHT
+		if c == BLOCKED:
+			shut = true
+			break
+		if c == FENCE:
+			worst = FENCE
+		elif c == ROAD and worst == 0:
+			worst = ROAD
+	shut = shut or (worst == FENCE and not hooves)
+	g.set_point_solid(id, shut)
+	if shut:
+		return
+	if worst == FENCE:
+		g.set_point_weight_scale(id, 6.0)
+	elif tight and not hooves:
+		g.set_point_weight_scale(id, 2.6)                  # nobody walks along a wall with a shoulder on it
+	else:
+		g.set_point_weight_scale(id, 1.5 if worst == ROAD else 1.0)
 
 
 func _grid(hooves: bool) -> AStarGrid2D:
@@ -175,12 +180,17 @@ func _grid(hooves: bool) -> AStarGrid2D:
 
 
 ## Close the ground under something put down later: a box of `half` metres (x, z) turned like `xf`.
-func block(xf: Transform3D, half: Vector2) -> void:
+## What was there comes back, for `unblock` when the thing is taken away again.
+func block(xf: Transform3D, half: Vector2) -> Dictionary:
+	var before := {}
 	var reach := half.length() + STEP
 	var back := xf.affine_inverse()
 	var j0 := floori((xf.origin.z - reach - Z0) / STEP)
 	var i0 := floori((xf.origin.x - reach - X0) / STEP)
 	var n := ceili(2.0 * reach / STEP) + 1
+	for j in range(maxi(j0 - 2, 0), mini(j0 + n + 2, DEEP)):
+		for i in range(maxi(i0 - 2, 0), mini(i0 + n + 2, WIDE)):
+			before[j * WIDE + i] = cells[j * WIDE + i]
 	for j in range(maxi(j0, 0), mini(j0 + n, DEEP)):
 		for i in range(maxi(i0, 0), mini(i0 + n, WIDE)):
 			var p := back * Vector3(X0 + (i + 0.5) * STEP, xf.origin.y, Z0 + (j + 0.5) * STEP)
@@ -195,6 +205,21 @@ func block(xf: Transform3D, half: Vector2) -> void:
 			for i in range(maxi(i0 - 1, 0), mini(i0 + n + 1, WIDE)):
 				if cells[j * WIDE + i] & TIGHT:
 					_feet.set_point_weight_scale(Vector2i(i / COARSE, j / COARSE), 2.6)
+	return before
+
+
+## It is gone: open the ground again. `before` is what `block` gave back.
+func unblock(before: Dictionary) -> void:
+	var touched := {}
+	for k: int in before:
+		cells[k] = before[k]
+		touched[Vector2i((k % WIDE) / COARSE, (k / WIDE) / COARSE)] = true
+	for hooves: bool in [false, true]:
+		var g := _hooves if hooves else _feet
+		if g:
+			for id: Vector2i in touched:
+				if g.is_in_boundsv(id):
+					_set_point(g, id, hooves)
 
 
 func _cell(p: Vector3) -> Vector2i:

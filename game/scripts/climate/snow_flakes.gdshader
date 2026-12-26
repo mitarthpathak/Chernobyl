@@ -10,6 +10,7 @@ global uniform float climate_snowing;
 uniform vec3 eye;
 uniform vec3 box = vec3(18.0, 10.0, 18.0);
 uniform vec3 sky_light = vec3(0.5);
+uniform float cabin = 0.0;
 
 varying float strength;
 
@@ -24,7 +25,7 @@ void vertex() {
 	float pixel = 2.0 * away / (VIEWPORT_SIZE.y * abs(PROJECTION_MATRIX[1][1]));
 	float real = mix(0.007, 0.015, s.w * s.w);
 	float size = max(real, pixel * 1.7);
-	strength = clamp(real / size + 0.15, 0.0, 1.0) * smoothstep(0.35, 0.9, away) * (1.0 - smoothstep(box.x * 0.38, box.x * 0.5, away));
+	strength = clamp(real / size + 0.15, 0.0, 1.0) * smoothstep(max(0.35, cabin), max(0.9, cabin + 0.5), away) * (1.0 - smoothstep(box.x * 0.38, box.x * 0.5, away));
 	vec3 right = INV_VIEW_MATRIX[0].xyz;
 	vec3 up = INV_VIEW_MATRIX[1].xyz;
 	vec3 world = p + (right * VERTEX.x + up * VERTEX.y) * size;

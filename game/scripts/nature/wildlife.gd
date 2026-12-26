@@ -99,9 +99,6 @@ func _let_out() -> void:
 	for s: Node in world.find_children("WorldSurround", "", true, false):
 		surround = s as WorldSurround
 	traffic = world.get_node_or_null("StreetTraffic") as StreetTraffic
-	for car: StreetCar in (traffic.parked if traffic else []):
-		var middle := (car.front - car.back) / 2.0
-		map.block(Transform3D(car.global_basis, car.global_position + car.global_basis.z * middle), Vector2(car.half, (car.front + car.back) / 2.0))
 	_look_round()
 	_deer()
 	for at: Vector2 in RABBITS:
@@ -114,7 +111,7 @@ func _let_out() -> void:
 	_cats()
 	dog = StrayDog.new()
 	add_child(dog)
-	dog.ready_to_go(self, Vector2(6.4, 11.6))
+	dog.ready_to_go(self, Vector2(9.4, 11.6))
 	animals.append(dog)
 	_owls()
 	_birds()
@@ -248,7 +245,7 @@ func sees_far(by_day: float) -> float:
 func traffic_near(at: Vector3, reach: float) -> Array:
 	var out: Array = []
 	if traffic:
-		for d in traffic.drives:
+		for d in traffic.everyone:
 			if not d.resting and d.car.global_position.distance_to(at) < reach:
 				out.append(d)
 	return out

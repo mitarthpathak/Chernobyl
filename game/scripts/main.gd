@@ -105,6 +105,7 @@ func _exit_tree() -> void:
 	PersonBody.forget()
 	Things.forget()
 	Talk.forget()
+	CarLooks.forget()
 	if _catcher == null:
 		return
 	var errs := _catcher.taken()

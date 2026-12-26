@@ -111,6 +111,14 @@ func _drop(kind: String, from: Vector3, district := false) -> void:
 	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 8.0)
 	q.collision_mask = 1 | LAYER
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	for again in 8:                                          # beside a parked car, not on its roof
+		if hit.is_empty() or not hit["collider"] is StreetCar:
+			break
+		var car := hit["collider"] as StreetCar
+		var side := car.global_basis.x * signf((from - car.global_position).dot(car.global_basis.x) + 0.001)
+		q.from += side * (car.half + 0.45 - absf((q.from - car.global_position).dot(side)))
+		q.to = q.from + Vector3.DOWN * 8.0
+		hit = get_world_3d().direct_space_state.intersect_ray(q)
 	if hit.is_empty():
 		return
 	var k: Array = KINDS[kind]

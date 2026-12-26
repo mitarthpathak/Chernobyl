@@ -225,6 +225,9 @@ func _input(event: InputEvent) -> void:
 		menu.dev.player_to_free_camera()
 		get_viewport().set_input_as_handled()
 		return
+	if MyCar.at_wheel and MyCar.at_wheel.key(event, BASE_SENSITIVITY * float(settings["sensitivity"]), bool(settings["invert_y"])):
+		get_viewport().set_input_as_handled()        # hands on a wheel: the keys are the car's
+		return
 	# mouse look with the player's sensitivity and invert-Y; the free camera keeps its own
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and player_has_control():
 		var pivot: Node3D = player.get("_pivot")

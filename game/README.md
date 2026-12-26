@@ -15,13 +15,15 @@ Open `game/` in Godot 4.7.2, or run the Windows build in `build/`
 | Shift / Space | Run / jump; Space at a ledge up to chest height climbs onto it. Steps and kerbs are walked up |
 | Mouse | Look (Esc frees the pointer, click recaptures) |
 | V | First person / over the shoulder |
-| E or gamepad X | Use a door or switch, inspect a marked shelf object, or put it back |
+| E or gamepad X | Use a door or switch, talk to somebody, get into the red car at number 14's gate, inspect a marked shelf object, or put it back |
 | Drag or arrows, wheel or +/− | Turn and zoom an inspected object. Esc also puts it back. |
 | Right stick, bumpers, B | Turn, zoom and return an object on a gamepad. |
 | F | Flashlight |
 | Right / left mouse | Aim / fire (only once the character is installed, see below) |
+| In the car | W S gas and brake, A D steer, Space handbrake, H horn, L lamps, V view, E get out ([more](../docs/TOWNSFOLK.md#the-players-own-car)) |
 | F1 | Cycle graphics quality through Low, Medium, High and Ultra (remembered) |
 | F3 | FPS counter |
+| F5 | The next weather |
 | F11 / Alt+Enter | Fullscreen or a window (remembered; Esc > Settings > Display also offers exclusive fullscreen). The game starts fullscreen the first time |
 
 ## How it is put together

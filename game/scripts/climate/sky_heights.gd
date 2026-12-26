@@ -44,7 +44,8 @@ func _read(world: Node3D) -> void:
 	_ray.collision_mask = 1
 	var skip: Array[RID] = []
 	for body in world.get_tree().get_nodes_in_group("street_cars"):
-		skip.append((body as CollisionObject3D).get_rid())
+		if not body.get("stays"):                                      # it rains on the roof of a car that never moves
+			skip.append((body as CollisionObject3D).get_rid())
 	for body: Node in world.find_children("*", "StaticBody3D", true, false):
 		if body.name.begins_with("col_") or body.name.begins_with("edge_wall"):
 			skip.append((body as CollisionObject3D).get_rid())         # trunks, poles, bins; the unseen walls round the map

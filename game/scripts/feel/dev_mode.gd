@@ -17,6 +17,11 @@ const PLACES_TOWN := [
 	["County road", Vector3(4.0, -1.8, 90.0), PI],
 	["Mill yard", Vector3(3.0, -3.1, 128.0), PI],
 	["Inside the mill", Vector3(4.5, -2.4, 160.0), PI],
+	["Police car", Vector3(17.6, -0.5, 13.8), deg_to_rad(-72.0)],
+	["School bus", Vector3(-55.45, -0.35, 18.3), 0.0],
+	["Market", Vector3(-68.0, -0.35, -1.0), deg_to_rad(-70.0)],
+	["Garages", Vector3(-60.5, -0.5, 43.0), deg_to_rad(120.0)],
+	["Station", Vector3(15.0, -0.4, 50.0), deg_to_rad(125.0)],
 ]
 const VIEWS := [["Normal", Viewport.DEBUG_DRAW_DISABLED], ["Unshaded", Viewport.DEBUG_DRAW_UNSHADED],
 	["Lighting", Viewport.DEBUG_DRAW_LIGHTING], ["Overdraw", Viewport.DEBUG_DRAW_OVERDRAW]]
@@ -150,6 +155,16 @@ func setup(feel_menu: FeelMenu) -> void:
 		flow.add_child(_small(p[0], func() -> void:
 			menu.resume()
 			teleport(p[1], p[2])))
+	var traffic := get_tree().current_scene.find_child("StreetTraffic", true, false) as StreetTraffic
+	if traffic and traffic.mine:
+		row = _row(grid, "Cars")
+		row.add_child(_small("To your own car", func() -> void:
+			menu.resume()
+			teleport(traffic.mine.global_transform * Vector3(traffic.mine.half + 0.6, 0.1, 1.0), traffic.mine.rotation.y + PI / 2.0)))
+		row.add_child(_small("The last bus comes", func() -> void:
+			menu.resume()
+			teleport(Vector3(8.0, -0.35, 24.0), PI + 0.25)
+			traffic.line_four.call_now()))
 	var back := Button.new()
 	back.text = "Back"
 	back.set_meta("menu", true)
@@ -219,6 +234,8 @@ func teleport(at: Vector3, yaw: float) -> void:
 	if p and p.get("free_camera"):
 		p.call("toggle_free_camera")
 	var player := feel.player
+	if MyCar.at_wheel:
+		MyCar.at_wheel.get_out(at)
 	player.global_position = at
 	player.velocity = Vector3.ZERO
 	player.face(yaw)
