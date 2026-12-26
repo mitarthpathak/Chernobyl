@@ -7,6 +7,12 @@ flannel shirt, denim, a ribbed watch cap, leather gloves and boots. The
 shoulder strap follows the coat when the rifle is on the player's back.
 The original rig and all the existing animation clips are still in use.
 
+The neutral portrait uses the original skin, stubble and iris maps.
+[CharacterLook](../../game/scripts/character_look.gd) and the Blender
+preview halve the pore normal strength and use a broader reflection on
+the skin than on the eye. Skin at IOR 1.40 reflects about 2.8% of direct
+light at normal incidence. Forward+ also uses skin scattering.
+
 From the repository root, with the Git LFS files present, Python with
 NumPy and Pillow, Blender 5.2.3 and Godot 4.7.2 installed, run
 
