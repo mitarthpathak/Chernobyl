@@ -161,6 +161,7 @@ var _late_cylinders: Array = []  # [position, radius, height, name] for LATE_CYL
 
 
 func _enter_tree() -> void:
+	add_to_group("weather_surfaces")
 	add_to_group("outdoor_world")       # LightingPresets: no SDFGI sky light out here
 	process_priority = 10               # after LightingPresets: _update_indoor_fog has the last word
 

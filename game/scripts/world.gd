@@ -29,16 +29,31 @@ const FILL_WITH_LIGHTMAPS := 0.0
 var _environment: Environment
 var _fills := {}                 # light -> its energy in the scene file
 var _outside := 0.0
+var _yards: YardSurfaces
+var _paving: WetPaving
 
 
 func _ready() -> void:
 	if has_node("House"):
 		HouseLights.apply($House)
+		if not Engine.is_editor_hint():
+			_yards = YardSurfaces.new()
+			_yards.lawn($House/yard_ground)
+			_paving = WetPaving.new()
+			$House/street_road.material_override = _paving.surface("road")
+			$House/yard_paths.material_override = _paving.surface("sidewalk")
+			add_to_group("weather_surfaces")
 	for child in get_children():
 		if child is Light3D and child.is_in_group("night_fill"):
 			_fills[child] = (child as Light3D).light_energy
 			if not Engine.is_editor_hint():
 				(child as Light3D).light_energy = 0.0     # set every frame in _process; never a "lamp" to the presets
+
+
+func update_paving(preset: LightingPreset, detailed: bool) -> void:
+	var wetness := WetPaving.moisture(preset)
+	_yards.weather(wetness, detailed)
+	_paving.weather(wetness, detailed)
 
 
 func _process(delta: float) -> void:

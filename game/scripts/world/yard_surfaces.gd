@@ -49,6 +49,8 @@ func lawn(node: MeshInstance3D) -> void:
 			_bind(mat, "grass", "dead_lawn")
 			_bind(mat, "dirt", "mud_ground")
 			_decay(mat)
+			# The standalone porch uses a plain quad without vertex paint.
+			mat.set_shader_parameter("painted", name != "m_ground_grass")
 			mat.set_shader_parameter("leaf_amount", 0.85 if name.contains("leafy") else 0.45)
 			mat.set_shader_parameter("tint_gain", 1.35 if name.contains("dead") else 0.8)
 			_materials[name] = mat

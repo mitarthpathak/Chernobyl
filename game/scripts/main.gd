@@ -716,9 +716,29 @@ func _take_screenshots(args: PackedStringArray) -> void:
 
 ## `-- --selftest`: walk the player up the stairs and open the front door,
 ## with no rendering needed. Prints what happened and quits.
+func _test_porch() -> void:
+	var looks := get_node("LightingPresets") as LightingPresets
+	var lawn := house.get_node("yard_ground").get_active_material(0) as ShaderMaterial
+	var road := house.get_node("street_road").material_override as ShaderMaterial
+	var path := house.get_node("yard_paths").material_override as ShaderMaterial
+	var saved := looks.look_id()
+	var ok := lawn != null and road != null and path != null
+	for id in ["1000_clear", "0300_foggy"]:
+		looks.set_preset(id, false)
+		var wet := WetPaving.moisture(looks.preset())
+		ok = ok and not lawn.get_shader_parameter("painted")
+		ok = ok and is_equal_approx(lawn.get_shader_parameter("wetness"), wet)
+		ok = ok and is_equal_approx(road.get_shader_parameter("moisture"), wet)
+		ok = ok and is_equal_approx(path.get_shader_parameter("moisture"), wet)
+	looks.set_preset(saved, false)
+	print("TEST porch ground follows the weather: ", "PASS" if ok else "FAIL")
+
+
 func _self_test() -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
+	if house.has_node("yard_ground"):
+		_test_porch()
 	var front: Node3D = null
 	for door in _doors:
 		if String(door.name) == "door_front":

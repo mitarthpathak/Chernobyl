@@ -140,7 +140,6 @@ const TOWN_SWAPS := {
 const HOUSE_SWAPS := {
 	"m_floor_bedroom": ["carpet_worn.png", 0.95], "m_floor_landing": ["carpet_worn.png", 0.95],
 	"m_floor_kitchen": ["kitchen_lino.png", 0.45],
-	"m_ground_road": ["asphalt_wet.png", 0.6], "m_ground_dirt": ["mud_ground.png", 0.9],
 }
 
 
@@ -178,6 +177,11 @@ static func apply_house(house: Node) -> int:
 				continue
 			seen[m] = true
 			SurfacePlates.match_filter(m)
+			if m.resource_name == "m_ground_dirt":
+				SurfacePlates.bind_maps(m, "mud_ground", 0.6, GEN)
+				m.uv1_scale = Vector3(0.65, 0.65, 1.0)
+				changes += 1
+				continue
 			if SurfacePlates.architecture(m) or SurfacePlates.interior(m):
 				changes += 1
 				continue

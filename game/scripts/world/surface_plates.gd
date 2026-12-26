@@ -22,7 +22,6 @@ const ARCHITECTURE := {
 	"m_ext_brick": ["kiln", Vector2(0.76, 0.81), 0.85],
 	"m_porch_boards": ["sheathing", Vector2(0.65, 0.65), 0.82],
 	"m_roof": ["shingle", Vector2(0.38, 0.4), 0.72],
-	"m_ground_path": ["aggregate", Vector2(0.53, 0.53), 0.84],
 	"m_metal_painted": ["enamel", Vector2(0.71, 0.71), 0.77],
 }
 # Metres in one image and relief strength. The same plates are already
@@ -87,6 +86,12 @@ static func architecture(m: BaseMaterial3D) -> bool:
 	var repeat: Vector2 = data[1]
 	m.uv1_scale = Vector3(repeat.x, repeat.y, 1.0)
 	bind_maps(m, data[0], data[2])
+	# The original house has no vertex dye on the whitewashed boards.
+	# Leave room for a highlight under the porch light and in direct sun.
+	if m.resource_name == "m_ext_clapboard":
+		m.albedo_color = Color(0.76, 0.79, 0.81)
+	elif m.resource_name == "m_ext_trim":
+		m.albedo_color = Color(0.87, 0.86, 0.82)
 	return true
 
 

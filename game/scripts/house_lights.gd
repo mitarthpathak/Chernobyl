@@ -134,4 +134,5 @@ static func apply_low_fog(env: Environment, outside: float, indoor_color := LOW_
 	env.fog_sun_scatter = 0.0
 	env.fog_aerial_perspective = 0.0
 	env.fog_height = -0.45 + 1.6                 # ground fog: thickest in the first metre and a half
-	env.fog_height_density = lerpf(0.0, 0.35, outside)
+	# A clear morning was getting the same knee-high bank as a foggy night.
+	env.fog_height_density = 0.35 * outside * smoothstep(0.008, 0.055, indoor_density)

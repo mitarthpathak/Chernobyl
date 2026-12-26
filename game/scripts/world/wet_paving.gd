@@ -26,9 +26,13 @@ func dress(town: Node3D) -> void:
 			var key := source.resource_name
 			if key == "road_patch" and not cut:
 				continue
-			if not _materials.has(key):
-				_materials[key] = _make(key)
-			node.set_surface_override_material(i, _materials[key])
+			node.set_surface_override_material(i, surface(key))
+
+
+func surface(key: String) -> ShaderMaterial:
+	if not _materials.has(key):
+		_materials[key] = _make(key)
+	return _materials[key]
 
 
 static func moisture(preset: LightingPreset) -> float:

@@ -718,10 +718,9 @@ func _push(p: LightingPreset, key_basis: Basis) -> void:
 		_push_town_sky(env, p)
 	else:
 		env.background_mode = Environment.BG_COLOR
-	if outdoor:
-		get_tree().call_group(
-			"outdoor_world", "update_paving", p, GraphicsQuality.detailed(main.quality)
-		)
+	get_tree().call_group(
+		"weather_surfaces", "update_paving", p, GraphicsQuality.detailed(main.quality)
+	)
 	env.volumetric_fog_density = p.outdoor_volumetric_fog_density if outdoor else p.volumetric_fog_density
 	env.volumetric_fog_albedo = p.volumetric_fog_albedo
 	env.volumetric_fog_length = p.volumetric_fog_length

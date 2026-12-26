@@ -17,6 +17,7 @@ uniform float leaf_amount : hint_range(0.0, 1.0) = 0.35;
 uniform float tint_gain = 0.8;
 uniform float wetness = 0.6;
 uniform bool detailed = true;
+uniform bool painted = true;
 
 varying vec2 world;
 
@@ -52,7 +53,8 @@ void fragment() {
 	hay *= COLOR.rgb * tint_gain;
 	vec2 d = turn(world, 0.4) / 2.0;
 	vec2 l = turn(world, 1.9) / 1.8;
-	float bare = smoothstep(0.39, 0.72, COLOR.a + (fine - 0.5) * 0.39);
+	float wear = painted ? COLOR.a : 0.6 * (1.0 - slow);
+	float bare = smoothstep(0.39, 0.72, wear + (fine - 0.5) * 0.39);
 	float bank = slow * 0.63 + fine * 0.37 + leaf_amount;
 	// Break the blend on individual leaves instead of dissolving the
 	// whole picture evenly into the grass.
