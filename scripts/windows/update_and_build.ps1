@@ -23,6 +23,12 @@ $Repo = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 Set-Location $Repo
 
 function Step($text) { Write-Host "`n=== $text" -ForegroundColor Cyan }
+function Stop-Here($text) { Write-Host "`nSTOPPED: $text" -ForegroundColor Red; exit 1 }
+
+# --- The game must be closed ----------------------------------------------------
+# Windows locks a running .exe and its .pck: the build could not replace them.
+$running = Get-Process -Name "Chernobyl", "ChernobylDay" -ErrorAction SilentlyContinue
+if ($running) { Stop-Here "the game is still running ($(($running.Name | Sort-Object -Unique) -join ', ')). Close it and start this again." }
 
 # --- Godot -------------------------------------------------------------------
 Step "Finding Godot $Version"
@@ -55,6 +61,9 @@ if (-not (Test-Path (Join-Path $templates "windows_release_x86_64.exe"))) {
 }
 
 # --- Pull ----------------------------------------------------------------------
+# A merge that somebody left half done is theirs to finish; Godot cannot read
+# files with conflict marks in them either.
+if (Test-Path (git rev-parse --git-path MERGE_HEAD)) { Stop-Here "a merge is still open in this folder. Finish it (git commit) or drop it (git merge --abort), then start this again." }
 if (-not $NoPull) {
     Step "Getting the latest work ($Branch)"
     # Godot rewrites line endings in some files; those changes would block the pull.
@@ -62,16 +71,26 @@ if (-not $NoPull) {
         git diff --ignore-cr-at-eol --quiet -- $_
         if ($LASTEXITCODE -eq 0) { git checkout -- $_ }
     }
-    git pull origin $Branch
+    # --no-rebase: on a branch with commits of its own, plain "git pull" refuses to choose
+    git pull --no-rebase --no-edit origin $Branch
     if ($LASTEXITCODE -ne 0) {
-        Write-Host "Pull failed. If it says local changes would be overwritten, run:" -ForegroundColor Yellow
+        $both = git diff --name-only --diff-filter=U
+        if ($both) {
+            git merge --abort
+            Stop-Here "nothing was updated. Your branch and $Branch both changed:`n  $($both -join "`n  ")`nYour own work is as it was. Merge these by hand, then start this again."
+        }
+        Write-Host "Pull failed, so the game was NOT updated. If it says local changes would be overwritten, run:" -ForegroundColor Yellow
         Write-Host '  git stash push -u -m "before-pull"' -ForegroundColor Yellow
         Write-Host "and start this again." -ForegroundColor Yellow
         exit 1
     }
     git lfs pull
+    if ($LASTEXITCODE -ne 0) { Stop-Here "git lfs pull failed: models and textures are missing." }
 }
-git log --oneline -1
+$on = git rev-parse --abbrev-ref HEAD
+$commit = git log -1 --format="%h  %cd  %s" --date=short
+Write-Host "Building: $commit"
+if ($on -ne $Branch) { Write-Host "Note: this folder is on '$on', not on '$Branch'." -ForegroundColor Yellow }
 
 # --- Import --------------------------------------------------------------------
 Step "Importing (this takes a few minutes the first time)"
@@ -90,8 +109,19 @@ foreach ($b in $builds) {
     Step "Building $($b.Name)"
     $exe = Join-Path $Repo $b.Exe
     New-Item -ItemType Directory -Force (Split-Path $exe) | Out-Null
-    & $Godot --headless --path game --export-release $b.Preset (Join-Path $Repo $b.Exe)
-    if (-not (Test-Path $exe)) { Write-Host "Build failed: $($b.Exe) was not made" -ForegroundColor Red; exit 1 }
+    # Take the old build away first. If it stayed, a failed build would look like
+    # a good one and the shortcut would go on opening the old game.
+    $pck = [IO.Path]::ChangeExtension($exe, ".pck")
+    foreach ($old in @($exe, $pck)) {
+        if (Test-Path $old) {
+            try { Remove-Item $old -Force } catch { Stop-Here "cannot replace $old. Is the game open?" }
+        }
+    }
+    & $Godot --headless --path game --export-release $b.Preset $exe
+    $code = $LASTEXITCODE
+    if (-not (Test-Path $exe) -or -not (Test-Path $pck)) {
+        Stop-Here "$($b.Name) was not built (Godot's exit code: $code). The reason is in the lines above."
+    }
     foreach ($dir in @($Repo, $desktop)) {
         $lnk = $shell.CreateShortcut((Join-Path $dir "$($b.Name).lnk"))
         $lnk.TargetPath = $exe
@@ -123,5 +153,6 @@ foreach ($exe in $current) {
 }
 
 Step "Done"
+Write-Host "Built from: $commit"
 Write-Host "Double-click 'Chernobyl (Night)' or 'Chernobyl (Day)' in $Repo or on the Desktop."
 Write-Host "In the game: V = first person / third person, F4 = time and weather."
