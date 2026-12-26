@@ -7,7 +7,7 @@ Godot inspector and tuned by hand. Normal and Hazy are made from those two when 
 game starts (see [Weather](#weather-sunny-normal-hazy-foggy)); `game/scripts/lighting_preset.gd` documents
 every field. `game/scripts/lighting_presets.gd` applies them.
 
-![All eight looks on Low: front door, junction, living room](../game/screenshots/time_weather/sheet_all.jpg)
+![Eight original looks on Low at the front door, junction and living room](../game/screenshots/time_weather/sheet_all.jpg)
 
 (In each pair of rows: 03:00 Clear, 03:00 Foggy, 06:00 Clear, 06:00 Foggy,
 then 10:00 Clear, 10:00 Foggy, 17:00 Clear, 17:00 Foggy. The sheet was made
@@ -170,9 +170,13 @@ contrast eases to retain detail between pools of lamplight. On leaving,
 the camera restores the street's current light. On the standalone
 porch the night fog boost tapers away in daylight.
 
-In the standalone house, looks with `sky_gradient` use the same cloud
-plates as the street. Thick fog keeps the original flat `background_color`.
-Colours in the preset files are sRGB.
+In the standalone house, looks with `sky_gradient` use the street’s cloud
+plates. Below them, the [sky shader](../game/scripts/sky.gdshader) takes
+the bare tree line and meadow from a [CC0 panorama](ASSET_CREDITS.md#visual-remaster).
+The tree line stays fixed as the clouds move. The reflection shows the same
+horizon. Dense fog keeps the original flat `background_color`. The town
+has its own hills and woods and never loads the panorama. Colours in the
+preset files are sRGB.
 
 Outdoors every look, fog included, uses `scripts/sky.gdshader`.
 The preset's **Sky (town world only)** group supplies the following values.
@@ -199,16 +203,12 @@ renders each look from three places in the street.
 
 ## Lightmaps
 
-The sun and the moon are one dynamic light (`BAKE_DYNAMIC`): direct light
-and shadows are computed live, which is what lets the time change. Only
-what does not change should be baked: the bounce light of the fixed lamps
-and the shape of the rooms. The trade-off is the same as before, and
-bigger now that there are eight looks: a bake holds the bounce of one
-moment (the editor bakes with 03:00 Foggy's lights), so at 10:00 Clear the
-direct sun is right but the baked bounce is still the night's. The presets'
-ambient colour, the room probes' ambient and, on High, SDFGI carry the
-difference. A lightmap per time would fix it at four times the memory and a
-swap on every change; it is not done.
+The same dynamic light (`BAKE_DYNAMIC`) serves as sun and moon. The angle
+and shadows change live. A bake holds one moment of indirect light. For
+example, a house baked at 03:00 Foggy retains that bounce at 10:00 Clear.
+The ambient colour, room probes and window lights follow the clock. The
+standalone house also uses SDFGI on Forward+ High and Ultra. There are no
+separate lightmaps to load when changing the time or weather.
 
 ## Frame rate
 

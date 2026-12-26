@@ -6,6 +6,8 @@ shader_type sky;
 
 uniform sampler2D fair_sky : filter_linear_mipmap, repeat_disable;
 uniform sampler2D low_cloud : filter_linear_mipmap, repeat_disable;
+uniform sampler2D meadow : filter_linear_mipmap, repeat_enable;
+uniform float meadow_visibility = 0.0;
 uniform vec3 top_color : source_color = vec3(0.22, 0.38, 0.66);
 uniform vec3 horizon_color : source_color = vec3(0.62, 0.7, 0.8);
 uniform vec3 haze_color : source_color = vec3(0.6, 0.65, 0.7);
@@ -87,6 +89,31 @@ vec4 base_sky(vec3 d, vec3 l, vec3 light, float energy, vec2 sphere, float lod) 
 	return vec4(col, cover);
 }
 
+// The house preview ends at the edge of a single lot. Its sky continues
+// the brown lawn into the woods. Keep the moving sky above the branches.
+vec4 field_edge(vec4 sky, vec3 d, vec2 sphere, float lod) {
+	if (meadow_visibility <= 0.0 || d.y > 0.59) {
+		return sky;
+	}
+	// Wrap east to west only. Keep even the cubemap mip below the
+	// last texel centre so the sky cannot wrap into the ground.
+	float v = min(0.5 + (sphere.y - 0.5) * 1.05, 0.995);
+	vec2 uv = vec2(sphere.x + 0.24, v);
+	vec3 land = textureLod(meadow, uv, lod).rgb;
+	float y = dot(land, vec3(0.2126, 0.7152, 0.0722));
+	// The sky is several stops brighter than the field. Key it out in
+	// linear space and limit the fringe on partly covered pixels.
+	float coverage = 1.0 - smoothstep(0.19, 0.69, y);
+	coverage *= 1.0 - smoothstep(0.46, 0.59, d.y);
+	float grass = smoothstep(0.007, 0.106, -d.y);
+	vec3 colour = mix(vec3(y), land, 0.79) * min(1.0, 0.187 / max(y, 0.001));
+	colour *= mix(vec3(1.12, 1.0, 0.85), vec3(1.27, 1.01, 0.79), grass);
+	float haze = mix(0.071, 0.013, grass) + 0.68 * (haze_height - 0.19);
+	float gain = mix(1.46, 4.1, grass);
+	colour = haze_color * mix(colour * gain, vec3(1.0), haze);
+	return mix(sky, vec4(colour, 1.0), coverage * meadow_visibility);
+}
+
 void sky() {
 	vec3 d = EYEDIR;
 	vec3 l = LIGHT0_ENABLED ? LIGHT0_DIRECTION : vec3(0.0, 1.0, 0.0);
@@ -95,7 +122,9 @@ void sky() {
 
 	// Compatibility has no half-resolution sky subpass. A single pass
 	// also keeps wispy edges at display resolution on Forward+.
-	vec4 sky_layer = base_sky(d, l, l_col, l_energy, SKY_COORDS, AT_CUBEMAP_PASS ? 3.0 : 0.0);
+	float lod = AT_CUBEMAP_PASS ? 3.0 : 0.0;
+	vec4 sky_layer = base_sky(d, l, l_col, l_energy, SKY_COORDS, lod);
+	sky_layer = field_edge(sky_layer, d, SKY_COORDS, lod);
 	if (AT_CUBEMAP_PASS) {
 		COLOR = sky_layer.rgb;
 	} else {

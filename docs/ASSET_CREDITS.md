@@ -2,10 +2,19 @@
 
 ## Visual remaster
 
-The new [material images](../game/assets/finishes/) were generated specifically
-for Chernobyl with OpenAI image generation. No third-party files or sample
-libraries were downloaded for this pass. The new images are project artwork
-under the applicable OpenAI terms. No third-party CC0 licence is claimed.
+The [finish library](../game/assets/finishes/) contains 22 original colour,
+cloud and coverage images made for Chernobyl with OpenAI image generation.
+Those images are project artwork under the applicable OpenAI terms.
+The standalone house also uses one CC0 panorama.
+
+[Hausdorf Meadow](https://polyhaven.com/a/hausdorf_meadow) by Grzegorz Wronkowski,
+via [Poly Haven](https://polyhaven.com/license), is available under
+[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+The [2K Radiance file](https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/hausdorf_meadow_2k.hdr)
+is stored unchanged as [hausdorf_meadow_2k.hdr](../game/assets/finishes/hausdorf_meadow_2k.hdr)
+at 2048 × 1024. Its checksum matches
+[the provider’s file record](https://api.polyhaven.com/files/hausdorf_meadow).
+The sky shader uses the field and bare trees behind the standalone lot.
 
 | Files | Use |
 | --- | --- |

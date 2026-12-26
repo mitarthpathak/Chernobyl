@@ -1,7 +1,7 @@
 class_name LightingPresets
 extends Node
 ## Time of day and weather for free roam, applied on top of what main.gd sets
-## up. Six times (03:00, 06:00, 10:00, 13:00, 17:00, 20:00) by three weathers
+## up. Six times (03:00, 06:00, 10:00, 13:00, 17:00, 20:00) by four weathers
 ## (Sunny, Normal, Hazy, Foggy) make twenty-four looks. Sunny ("clear") and Foggy are
 ## LightingPreset resources in res://presets/ that can be tuned by hand in the
 ## inspector; Normal is made from the two at load (normal_of()): some of the
@@ -244,7 +244,10 @@ func _look_selftest() -> void:
 	fog_ok = fog_ok and is_equal_approx(probe.fog_density, outdoor_density)
 	fog_ok = fog_ok and probe.fog_light_color.is_equal_approx(TownAtmosphere.horizon(thick))
 	print("TEST town fog follows weather and doorway: ", "PASS" if fog_ok else "FAIL")
-	ok = ok and fog_ok
+	var meadow := _town_sky_material.get_shader_parameter("meadow") as Texture2D
+	var sky_ok := (meadow == null) == outdoor
+	print("TEST meadow loaded only for the standalone house: ", "PASS" if sky_ok else "FAIL")
+	ok = ok and fog_ok and sky_ok
 	# the sun: due south at 12:15, up at about 07:00 and down at about 17:35
 	var noon := sun_angles(SOLAR_NOON)
 	var rise := 0.0
@@ -360,7 +363,7 @@ func _set_look_id(id: String) -> bool:
 	return true
 
 
-## The look on screen now: one of the twelve presets, or a blend while fading
+## The look on screen now: one of the twenty-four looks, or a blend while fading
 ## or while the clock runs. (world.gd reads its fog values from this.)
 func preset() -> LightingPreset:
 	return _shown if _shown else presets[look_id()]
@@ -370,7 +373,7 @@ func _basis_of(p: LightingPreset) -> Basis:
 	return _model_key_basis if p.use_model_angle else p.key_basis()
 
 
-## The look for the current clock time and weather: one of the twelve presets
+## The look for the current clock time and weather: one of the twenty-four looks
 ## exactly on the hour, a blend of the two nearest in between. Between two
 ## daylight times the sun is put where it really is at that minute.
 func _target() -> Array:
@@ -595,7 +598,7 @@ func set_frozen(value: bool, save := true) -> void:
 		_save_settings()
 
 
-## Show one of the twelve looks at once, with no fade (screenshots, checks).
+## Show one of the twenty-four looks at once, with no fade (screenshots, checks).
 func set_preset(id: String, save := true) -> void:
 	if not _set_look_id(id):
 		return
@@ -670,12 +673,19 @@ func _push_town_sky(env: Environment, p: LightingPreset) -> void:
 		_town_sky_material.shader = load("res://scripts/sky.gdshader")
 		_town_sky_material.set_shader_parameter("fair_sky", load("res://assets/finishes/altocumulus.png"))
 		_town_sky_material.set_shader_parameter("low_cloud", load("res://assets/finishes/stratus.png"))
+		if not outdoor:
+			var path := "res://assets/finishes/hausdorf_meadow_2k.hdr"
+			_town_sky_material.set_shader_parameter("meadow", load(path))
 		_town_sky = Sky.new()
 		_town_sky.sky_material = _town_sky_material
 		_town_sky.radiance_size = Sky.RADIANCE_SIZE_64
 		# the clouds move a little every frame: spread the reflection update over frames
 		_town_sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
 	var m := _town_sky_material
+	if not outdoor:
+		# Fade the trees before dense fog switches to a flat background.
+		var visibility := 1.0 - smoothstep(0.50, 0.98, p.distance_fog_sky_affect)
+		m.set_shader_parameter("meadow_visibility", visibility)
 	m.set_shader_parameter("top_color", p.sky_top_color)
 	m.set_shader_parameter("horizon_color", p.sky_horizon_color)
 	m.set_shader_parameter("haze_color", TownAtmosphere.horizon(p))
