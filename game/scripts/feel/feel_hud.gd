@@ -186,7 +186,7 @@ func _build() -> void:
 	_controls.add_child(grid)
 	for row in [["W A S D", "move"], ["Shift", "run"], ["Space", "jump, climb"], ["Mouse", "look"], ["E", "use, open, read"],
 			["F", "flashlight"], ["V", "first person / over the shoulder"], ["Right mouse", "aim"], ["Left mouse", "fire"],
-			["Tab", "objective"], ["Esc", "pause, settings"], ["F1", "graphics Low / High"], ["F2 / F4", "time of day / world"],
+			["Tab", "objective"], ["Esc", "pause, settings"], ["F1", "next graphics level"], ["F2 / F4", "time of day / world"],
 			["F6", "free camera"], ["F7", "player to free camera"], ["F10", "Dev Mode"], ["H", "hide this"],
 			["In your car", ""], ["W S  A D", "gas, brake, steer"], ["Space", "handbrake"], ["H  L", "horn, lamps"], ["V  E", "view, get out"]]:
 		var k := _label(row[0], 15)

@@ -521,21 +521,32 @@ func _build_controls() -> void:
 	_controls_box.add_theme_constant_override("separation", 16)
 	_root.add_child(_controls_box)
 	_heading(_controls_box, "Controls", 40)
+	var columns := HBoxContainer.new()
+	columns.add_theme_constant_override("separation", 80)
+	_controls_box.add_child(columns)
+	_controls_grid(columns, [["", "Keyboard and mouse", "Gamepad"], ["Move", "W A S D", "Left stick"], ["Look", "Mouse", "Right stick"],
+			["Run", "Shift", "Left stick click"], ["Jump, climb a ledge", "Space", "A"], ["Use, open, read", "E", "X"], ["Flashlight", "F", "Y"],
+			["First person", "V", "Back"], ["Aim / fire", "Right / left mouse", "LT / RT"], ["Rifle up / slung", "G", "D-pad down"], ["Objective", "Tab", "D-pad up"],
+			["Pause", "Esc", "Start"]])
+	_controls_grid(columns, [["", "In the car", "Gamepad"], ["Gas / brake", "W / S", "RT / LT"], ["Steer", "A D", "Left stick"],
+			["Handbrake", "Space", "A"], ["Horn", "H", "Left stick click"], ["Lamps", "L", "Y"],
+			["", "Any time", ""], ["Next graphics level", "F1", ""], ["Frame rate", "F3", ""], ["Next weather", "F5", ""],
+			["Fullscreen / window", "F11 or Alt+Enter", ""], ["Dev Mode", "F10", ""], ["Player to free camera", "F7", ""]])
+	_button(_controls_box, "Back", func() -> void:
+		_click()
+		_show(_back_to))
+
+
+func _controls_grid(parent: Control, rows: Array) -> void:
 	var grid := GridContainer.new()
 	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 30)
 	grid.add_theme_constant_override("v_separation", 6)
-	_controls_box.add_child(grid)
-	for row in [["", "Keyboard and mouse", "Gamepad"], ["Move", "W A S D", "Left stick"], ["Look", "Mouse", "Right stick"],
-			["Run", "Shift", "Left stick click"], ["Jump, climb a ledge", "Space", "A"], ["Use, open, read", "E", "X"], ["Flashlight", "F", "Y"],
-			["First person", "V", "Back"], ["Aim / fire", "Right / left mouse", "LT / RT"], ["Rifle up / slung", "G", "D-pad down"], ["Objective", "Tab", "D-pad up"],
-			["Pause", "Esc", "Start"], ["Fullscreen / window", "F11 or Alt+Enter", ""], ["Dev Mode", "F10", ""], ["Player to free camera", "F7", ""]]:
+	parent.add_child(grid)
+	for row in rows:
 		for i in 3:
 			var l := Label.new()
 			l.text = row[i]
 			l.add_theme_font_size_override("font_size", 17)
 			l.add_theme_color_override("font_color", Color(0.95, 0.82, 0.55) if i > 0 and row[0] != "" else Color(0.85, 0.82, 0.75))
 			grid.add_child(l)
-	_button(_controls_box, "Back", func() -> void:
-		_click()
-		_show(_back_to))
